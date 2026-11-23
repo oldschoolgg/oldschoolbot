@@ -82,6 +82,7 @@ const fellingAxe = resolveItems([
 
 const source: [string, (string | number)[]][] = [
 	['Shelldon', ['Count Shelldon']],
+	['Snappy the Turtle', ['Count Snappy']],
 	['Bronze felling axe', fellingAxe],
 	['Bronze axe', ['Bronze felling axe']],
 	['Iron axe', ['Iron felling axe']],

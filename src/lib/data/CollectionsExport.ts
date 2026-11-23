@@ -2307,7 +2307,7 @@ export const allPetIDs = [
 	...petIdsFromVariations,
 	...allDOAPets,
 	...mumpkinMetamorphPets,
-	...resolveItems(['Count Shelldon'])
+	...resolveItems(['Count Shelldon', 'Count Snappy'])
 ];
 
 export const antiSantaOutfit = new Bank({

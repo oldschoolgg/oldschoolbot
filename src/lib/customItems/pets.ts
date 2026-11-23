@@ -680,3 +680,11 @@ setCustomItem(
 	{ tradeable: false, tradeable_on_ge: false, customItemData: { isPet: true, cantDropFromMysteryBoxes: true } },
 	1
 );
+
+setCustomItem(
+	73_996,
+	'Count Snappy',
+	'Snappy the Turtle',
+	{ tradeable: false, tradeable_on_ge: false, customItemData: { isPet: true, cantDropFromMysteryBoxes: true } },
+	1
+);
