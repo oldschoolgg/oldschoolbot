@@ -22,7 +22,8 @@ import { Redis } from 'ioredis';
 import type { Guild, Prisma } from '@/prisma/main.js';
 import { BitField, BOT_TYPE, globalConfig } from '@/lib/constants.js';
 import type { RobochimpUser } from '@/lib/roboChimp.js';
-import { type IExtraSettings, type StaffGrants, ZExtraSettings, ZStaffGrants } from '@/lib/staffBestow.js';
+import { type IExtraSettings, ZExtraSettings } from '@/lib/settings/extraSettings.js';
+import { type StaffGrants, ZStaffGrants } from '@/lib/staffBestow.js';
 import { makeBadgeString } from '@/lib/util/makeBadgeString.js';
 
 type LockStatus = 'locked' | 'unlocked';

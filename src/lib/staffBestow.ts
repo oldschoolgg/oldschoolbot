@@ -54,26 +54,7 @@ export const ZStaffGrants = z
 	})
 	.strict();
 
-export const ZExtraSettings = z
-	.object({
-		tradeEnableEmbed: z.boolean().default(false),
-		tradeMaxPull: z.number().int().positive().default(70),
-		tradeTimeout: z.number().int().positive().default(15),
-		tradeEmbedTimeout: z.number().int().positive().default(25),
-		tradeAllowAll: z.boolean().default(false),
-		admFancyRates: z
-			.boolean()
-			.nullish()
-			.transform(value => value ?? true),
-		return_ephemeral: z.enum(['default', 'explicit']).default('default'),
-		edit_reply: z.enum(['edit', 'noedit']).default('edit'),
-		metamorph_random_default: z.boolean().default(false),
-		return_behavior: z.enum(['prefer_webhooks', 'prefer_followUps']).default('prefer_followUps')
-	})
-	.strict();
-
 export type StaffGrants = z.infer<typeof ZStaffGrants>;
-export type IExtraSettings = z.infer<typeof ZExtraSettings>;
 
 export function canUserBestow(user: MUser) {
 	return user.bitfield.some(bit => StaffBestowBits.includes(bit));
