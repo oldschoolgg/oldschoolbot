@@ -26,9 +26,6 @@ RoboChimp: `packages/robochimp/prisma/robochimp_schema.prisma` is truth. Keep `p
 
 - When changing schemas, check `migrateUser` and the `/minion ironman` commands; they handle complete user records and must remain compatible.
 
-## Item icons
-
-- All item icons must be at most 34×34 pixels, hand-drawn pixel art created directly at their final size with a Python script. Do not scale them. Revise until they look right.
 
 ## SQL scripts
 
@@ -37,3 +34,7 @@ RoboChimp: `packages/robochimp/prisma/robochimp_schema.prisma` is truth. Keep `p
 ## Event state
 
 - Do not create new bitfields. Store Thanksgiving 2026 state in one temporary `user_stats` field.
+
+## Further context
+
+- Read AGENTS/TOC.md if it exists, it may contact additional instructions that are not always needed.

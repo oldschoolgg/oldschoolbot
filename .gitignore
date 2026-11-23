@@ -58,5 +58,6 @@ src/prisma/migrations
 itx
 
 .claude
+AGENTS/
 
 diffs
