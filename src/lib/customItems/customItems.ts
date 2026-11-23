@@ -16317,3 +16317,11 @@ export const discontinuedItems = resolveItems([
 export function removeDiscontinuedItems(arr: number[]) {
 	return arr.filter(i => !discontinuedItems.includes(i));
 }
+
+setCustomItem(
+	73_995,
+	'Cornucopia of the night',
+	'Cornucopia',
+	{ tradeable: false, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
+	1
+);

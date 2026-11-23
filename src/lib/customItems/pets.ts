@@ -672,3 +672,11 @@ setCustomItem(
 	},
 	1_000_000
 );
+
+setCustomItem(
+	73_994,
+	'Count Shelldon',
+	'Shelldon',
+	{ tradeable: false, tradeable_on_ge: false, customItemData: { isPet: true, cantDropFromMysteryBoxes: true } },
+	1
+);
