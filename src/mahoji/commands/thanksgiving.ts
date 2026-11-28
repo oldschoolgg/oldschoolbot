@@ -75,7 +75,7 @@ export const thanksgivingCommand = defineCommand({
 				itemsToRemove: feathers,
 				otherQueries: [setStage(user.id, 2)]
 			});
-			return 'You lay a trail of feathers past eight abandoned lanterns and find the flock hiding in the cabbage patch. The turkeys follow it to the feast and leave their fallen feathers for decorations.\n\nBring **3 onions and 3 cadava berries** and use `/thanksgiving action:Prepare the feast`.';
+			return 'You lay a trail of breadcrumbs past eight abandoned lanterns and find the flock hiding in the cabbage patch. The turkeys follow it to the feast and leave their fallen feathers for decorations.\n\nBring **3 onions and 3 cadava berries** and use `/thanksgiving action:Prepare the feast`.';
 		}
 		if (stage < 2) return 'Find the flock first with `/thanksgiving action:Gather the turkey feathers`.';
 		if (action === 'prepare') {
