@@ -6,11 +6,11 @@ import { resolveBotSendableMessage } from '@/discord/utils.js';
 export async function sendCommandResponse(interaction: OSInteraction, response: SendableMessage): Promise<void> {
 	const extraSettings = await Cache.getExtraSettings();
 	let message = await resolveBotSendableMessage(response);
-	const acknowledged = interaction.replied || interaction.deferred;
-	const initialEphemeral = acknowledged && interaction.ephemeral;
+	const { deferred, replied } = interaction;
+	const initialEphemeral = (replied || deferred) && interaction.ephemeral;
 	const ephemeral = message.ephemeral === true || (initialEphemeral && extraSettings.return_ephemeral === 'default');
-	const visibilityMatches = !acknowledged || ephemeral === initialEphemeral;
-	const edit = acknowledged && extraSettings.edit_reply === 'edit' && visibilityMatches;
+	const visibilityMatches = ephemeral === initialEphemeral;
+	const edit = replied && extraSettings.edit_reply === 'edit' && visibilityMatches;
 
 	if (edit && initialEphemeral && message.ephemeral !== true && (message.content?.length ?? 0) > 2000) {
 		message = {
@@ -23,13 +23,13 @@ export async function sendCommandResponse(interaction: OSInteraction, response: 
 
 	message = { ...message, ephemeral };
 	const parts = splitSendableMessage(message);
-	if (!acknowledged || edit) {
+	if (!replied && deferred && !visibilityMatches) {
+		// Discord locks visibility at deferral. Complete and clear the loading reply before sending the result.
+		///p	qawait interaction.baseReply({ content: '\u200b', ephemeral: initialEphemeral });
+		await interaction.deleteReply().catch(err => Logging.logError(err as Error));
+		await interaction.followUp(parts.shift()!);
+	} else if (!replied || edit) {
 		await interaction.reply(parts.shift()!);
-	} else if (interaction.deferred && !interaction.replied) {
-		await interaction.reply({
-			content: ephemeral ? 'Results follow privately.' : 'Results follow.',
-			ephemeral: initialEphemeral
-		});
 	}
 
 	for (const part of parts) {
