@@ -3651,6 +3651,14 @@
 		}
 	},
 	{
+		"name": "Rock",
+		"gp_cost": 500000,
+		"ironman_price": 100000,
+		"output_items": {
+			"968": 1
+		}
+	},
+	{
 		"name": "Rolling pin",
 		"gp_cost": 70000,
 		"ironman_price": 18720,

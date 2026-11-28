@@ -33,10 +33,10 @@ export function registerMetamorphAliases(setItemAlias: (id: number, name: string
 	setItemAlias(24_561, 'Tangleroot (redwood)');
 	setItemAlias(24_563, 'Tangleroot (white lily)');
 
-	setItemAlias(24_483, 'Phoenix (blue)');
-	setItemAlias(24_484, 'Phoenix (green)');
-	setItemAlias(24_485, 'Phoenix (purple)');
-	setItemAlias(24_486, 'Phoenix (white)');
+	setItemAlias(24_483, 'Phoenix (green)');
+	setItemAlias(24_484, 'Phoenix (blue)');
+	setItemAlias(24_485, 'Phoenix (white)');
+	setItemAlias(24_486, 'Phoenix (purple)');
 
 	setItemAlias(13_323, 'Baby chinchompa (red)');
 	setItemAlias(13_324, 'Baby chinchompa (grey)');

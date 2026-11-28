@@ -1,6 +1,6 @@
 {
-	"hash": "f25bc4804be81a52f31e14f6e71d4f33",
-	"date": "2026-11-27T11:20:18.363Z",
+	"hash": "667496412397a4cb6cd279f374bb0d3b",
+	"date": "2026-11-28T22:36:57.866Z",
 	"data": [
 		{
 			"name": "3rd age felling axe",
@@ -797,16 +797,6 @@
 			}
 		},
 		{
-			"name": "Baby mole-rat",
-			"items_created": {
-				"Baby mole-rat": 1
-			},
-			"items_required": {
-				"Baby mole": 1,
-				"Mole claw": 1
-			}
-		},
-		{
 			"name": "Banana",
 			"items_created": {
 				"Banana": 5
@@ -1236,16 +1226,6 @@
 			},
 			"required_stats": {
 				"fletching": 35
-			}
-		},
-		{
-			"name": "Bone Squirrel",
-			"items_created": {
-				"Bone squirrel": 1
-			},
-			"items_required": {
-				"Calcified acorn": 1,
-				"Giant squirrel": 1
 			}
 		},
 		{
@@ -1816,15 +1796,6 @@
 			}
 		},
 		{
-			"name": "Corrupted youngllef",
-			"items_created": {
-				"Corrupted youngllef": 1
-			},
-			"items_required": {
-				"Youngllef": 1
-			}
-		},
-		{
 			"name": "Craw's bow",
 			"items_created": {
 				"Craw's bow": 1
@@ -2151,16 +2122,6 @@
 			"items_required": {
 				"Dark infinity colour kit": 1,
 				"Infinity top": 1
-			}
-		},
-		{
-			"name": "Dark squirrel",
-			"items_created": {
-				"Dark squirrel": 1
-			},
-			"items_required": {
-				"Dark acorn": 1,
-				"Giant squirrel": 1
 			}
 		},
 		{
@@ -2575,8 +2536,7 @@
 				"Elidinis' damaged guardian": 1
 			},
 			"items_required": {
-				"Ancient remnant": 1,
-				"Tumeken's guardian": 1
+				"Ancient remnant": 1
 			}
 		},
 		{
@@ -2668,6 +2628,15 @@
 			"qp_required": 150
 		},
 		{
+			"name": "Enraged tektiny",
+			"items_created": {
+				"Enraged tektiny": 1
+			},
+			"items_required": {
+				"Metamorphic dust": 1
+			}
+		},
+		{
 			"name": "Eternal boots",
 			"items_created": {
 				"Eternal boots": 1
@@ -2728,6 +2697,15 @@
 			}
 		},
 		{
+			"name": "Flying vespina",
+			"items_created": {
+				"Flying vespina": 1
+			},
+			"items_required": {
+				"Metamorphic dust": 1
+			}
+		},
+		{
 			"name": "Forestry basket",
 			"items_created": {
 				"Forestry basket": 1
@@ -2745,7 +2723,7 @@
 		{
 			"name": "Fox",
 			"items_created": {
-				"Fox": 1
+				"Beaver (fox)": 1
 			},
 			"items_required": {
 				"Beaver": 1,
@@ -3037,16 +3015,6 @@
 			"items_required": {
 				"Heron": 1,
 				"Spirit flakes": 3000
-			}
-		},
-		{
-			"name": "Greatish guardian",
-			"items_created": {
-				"Greatish guardian": 1
-			},
-			"items_required": {
-				"Guardian's eye": 1,
-				"Rift guardian": 1
 			}
 		},
 		{
@@ -3931,7 +3899,6 @@
 				"Little parasite": 1
 			},
 			"items_required": {
-				"Little nightmare": 1,
 				"Parasitic egg": 1
 			}
 		},
@@ -4168,15 +4135,6 @@
 				"Medium pouch": 1
 			},
 			"items_required": {}
-		},
-		{
-			"name": "Midnight",
-			"items_created": {
-				"Midnight": 1
-			},
-			"items_required": {
-				"Noon": 1
-			}
 		},
 		{
 			"name": "Mithril felling axe",
@@ -4994,16 +4952,6 @@
 			}
 		},
 		{
-			"name": "Red",
-			"items_created": {
-				"Red": 1
-			},
-			"items_required": {
-				"Redberries": 1,
-				"Rocky": 1
-			}
-		},
-		{
 			"name": "Red dragonhide set",
 			"items_created": {
 				"Red dragonhide set": 1
@@ -5375,17 +5323,6 @@
 			"noCl": true
 		},
 		{
-			"name": "Revert baby mole-rat",
-			"items_created": {
-				"Baby mole": 1
-			},
-			"items_required": {
-				"Baby mole-rat": 1,
-				"Mole skin": 1
-			},
-			"noCl": true
-		},
-		{
 			"name": "Revert bandos chestplate",
 			"items_created": {
 				"Bandosian components": 3
@@ -5490,17 +5427,6 @@
 				"crafting": 82
 			},
 			"qp_required": 150
-		},
-		{
-			"name": "Revert Bone Squirrel",
-			"items_created": {
-				"Calcified acorn": 1,
-				"Giant squirrel": 1
-			},
-			"items_required": {
-				"Bone squirrel": 1
-			},
-			"noCl": true
 		},
 		{
 			"name": "Revert Book of balance (or)",
@@ -5697,16 +5623,6 @@
 			},
 			"items_required": {
 				"Cannon stand (or)": 1
-			},
-			"noCl": true
-		},
-		{
-			"name": "Revert Corrupted youngllef",
-			"items_created": {
-				"Youngllef": 1
-			},
-			"items_required": {
-				"Corrupted youngllef": 1
 			},
 			"noCl": true
 		},
@@ -5912,17 +5828,6 @@
 			},
 			"items_required": {
 				"Dark infinity top": 1
-			},
-			"noCl": true
-		},
-		{
-			"name": "Revert Dark squirrel",
-			"items_created": {
-				"Dark acorn": 1,
-				"Giant squirrel": 1
-			},
-			"items_required": {
-				"Dark squirrel": 1
 			},
 			"noCl": true
 		},
@@ -6194,17 +6099,6 @@
 			"noCl": true
 		},
 		{
-			"name": "Revert Elidinis' damaged guardian",
-			"items_created": {
-				"Ancient remnant": 1,
-				"Tumeken's guardian": 1
-			},
-			"items_required": {
-				"Elidinis' damaged guardian": 1
-			},
-			"noCl": true
-		},
-		{
 			"name": "Revert Elidinis' ward (f)",
 			"items_created": {
 				"Arcane sigil": 1,
@@ -6298,7 +6192,7 @@
 				"Fox whistle": 1
 			},
 			"items_required": {
-				"Fox": 1
+				"Beaver (fox)": 1
 			},
 			"noCl": true
 		},
@@ -6491,27 +6385,6 @@
 			"items_required": {
 				"Graceful top": 1
 			}
-		},
-		{
-			"name": "Revert great blue heron",
-			"items_created": {
-				"Heron": 1
-			},
-			"items_required": {
-				"Great blue heron": 1
-			},
-			"noCl": true
-		},
-		{
-			"name": "Revert greatish guardian",
-			"items_created": {
-				"Guardian's eye": 1,
-				"Rift guardian": 1
-			},
-			"items_required": {
-				"Greatish guardian": 1
-			},
-			"noCl": true
 		},
 		{
 			"name": "Revert green slayer helmet",
@@ -6919,17 +6792,6 @@
 			"noCl": true
 		},
 		{
-			"name": "Revert little parasite",
-			"items_created": {
-				"Little nightmare": 1,
-				"Parasitic egg": 1
-			},
-			"items_required": {
-				"Little parasite": 1
-			},
-			"noCl": true
-		},
-		{
 			"name": "Revert Lovakengj graceful",
 			"items_created": {
 				"Graceful boots": 1,
@@ -7037,16 +6899,6 @@
 			},
 			"items_required": {
 				"Masori assembler": 1
-			},
-			"noCl": true
-		},
-		{
-			"name": "Revert midnight",
-			"items_created": {
-				"Noon": 1
-			},
-			"items_required": {
-				"Midnight": 1
 			},
 			"noCl": true
 		},
@@ -7301,17 +7153,6 @@
 			},
 			"items_required": {
 				"Rax": 1
-			},
-			"noCl": true
-		},
-		{
-			"name": "Revert red",
-			"items_created": {
-				"Rocky": 1
-			},
-			"items_required": {
-				"Red": 1,
-				"White berries": 1
 			},
 			"noCl": true
 		},
@@ -7898,17 +7739,6 @@
 			"noCl": true
 		},
 		{
-			"name": "Revert Tumeken's damaged guardian",
-			"items_created": {
-				"Ancient remnant": 1,
-				"Tumeken's guardian": 1
-			},
-			"items_required": {
-				"Tumeken's damaged guardian": 1
-			},
-			"noCl": true
-		},
-		{
 			"name": "Revert turquoise slayer helmet",
 			"items_created": {
 				"Slayer helmet": 1,
@@ -8017,16 +7847,6 @@
 			},
 			"items_required": {
 				"Tzkal slayer helmet (i)": 1
-			},
-			"noCl": true
-		},
-		{
-			"name": "Revert tzrek-zuk",
-			"items_created": {
-				"Jal-nib-rek": 1
-			},
-			"items_required": {
-				"Tzrek-zuk": 1
 			},
 			"noCl": true
 		},
@@ -8467,17 +8287,6 @@
 			},
 			"items_required": {
 				"Zebo": 1
-			},
-			"noCl": true
-		},
-		{
-			"name": "Revert ziggy",
-			"items_created": {
-				"Rocky": 1
-			},
-			"items_required": {
-				"White berries": 1,
-				"Ziggy": 1
 			},
 			"noCl": true
 		},
@@ -9648,8 +9457,7 @@
 				"Tumeken's damaged guardian": 1
 			},
 			"items_required": {
-				"Ancient remnant": 1,
-				"Tumeken's guardian": 1
+				"Ancient remnant": 1
 			}
 		},
 		{
@@ -9773,15 +9581,6 @@
 			},
 			"items_required": {
 				"Slayer helmet (i)": 1
-			}
-		},
-		{
-			"name": "Tzrek-zuk",
-			"items_created": {
-				"Tzrek-zuk": 1
-			},
-			"items_required": {
-				"Jal-nib-rek": 1
 			}
 		},
 		{
@@ -11754,16 +11553,6 @@
 			"items_required": {
 				"Remnant of zebak": 1,
 				"Tumeken's guardian": 1
-			}
-		},
-		{
-			"name": "Ziggy",
-			"items_created": {
-				"Ziggy": 1
-			},
-			"items_required": {
-				"Poison ivy berries": 1,
-				"Rocky": 1
 			}
 		},
 		{
