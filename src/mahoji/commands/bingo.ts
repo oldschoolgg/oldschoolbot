@@ -99,7 +99,7 @@ async function bingoTeamLeaderboard(interaction: MInteraction, bingo: BingoManag
 		ironmanOnly: false,
 		interaction,
 		users,
-		title: `${bingo.title} — Team Leaderboard`,
+		title: `${bingo.title} - Team Leaderboard`,
 		formatter: v => v.toLocaleString()
 	});
 }

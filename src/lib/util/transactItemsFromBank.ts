@@ -54,8 +54,7 @@ async function unqueuedTransactItems({
 	const currentBank = new Bank(user.user.bank as ItemBank);
 	const previousCL = new Bank(user.user.collectionLogBank as ItemBank);
 
-	let clUpdates: Partial<Record<'temp_cl' | 'collectionLogBank', ItemBank>> = {};
-	let clLootBank: Bank | null = null;
+	let clLootBank = collectionLog instanceof Bank ? collectionLog : null;
 	if (itemsToAdd) {
 		const errors = itemsToAdd.validate();
 		if (errors.length > 0) {
@@ -66,11 +65,11 @@ async function unqueuedTransactItems({
 		const { bankLoot, clLoot } = filterLoot
 			? filterLootReplace({ currentBank, itemsToAdd })
 			: { bankLoot: itemsToAdd, clLoot: itemsToAdd };
-		clLootBank = collectionLog instanceof Bank ? collectionLog : clLoot;
+		clLootBank ??= clLoot;
 		itemsToAdd = bankLoot;
-
-		clUpdates = collectionLog ? user.calculateAddItemsToCLUpdates({ items: clLootBank, dontAddToTempCL }) : {};
 	}
+	const clUpdates =
+		collectionLog && clLootBank ? user.calculateAddItemsToCLUpdates({ items: clLootBank, dontAddToTempCL }) : {};
 
 	let gpUpdate: { increment: number } | undefined;
 	if (itemsToAdd) {

@@ -1,7 +1,6 @@
 import { Bank, deepResolveItems, EItem, type ItemBank, Items, itemID } from 'oldschooljs';
 
 import { BitField } from '@/lib/constants.js';
-import { chambersOfXericMetamorphPets, tobMetamorphPets } from '@/lib/data/CollectionsExport.js';
 import { amrodCreatables } from '@/lib/data/creatables/amrod.js';
 import { armorAndItemPacks } from '@/lib/data/creatables/armorPacks.js';
 import { caCreatables } from '@/lib/data/creatables/caCreatables.js';
@@ -21,6 +20,7 @@ import { slayerCreatables } from '@/lib/data/creatables/slayer.js';
 import { toaCreatables } from '@/lib/data/creatables/toa.js';
 import { tobCreatables } from '@/lib/data/creatables/tob.js';
 import { blisterwoodRequirements, ivandisRequirements } from '@/lib/minions/data/templeTrekking.js';
+import { petMetamorphUnlockableMap } from '@/lib/petVariations.js';
 import { SlayerTaskUnlocksEnum } from '@/lib/slayer/slayerUnlocks.js';
 import type { Skills } from '@/lib/types/index.js';
 import { formatList } from '@/lib/util/smallUtils.js';
@@ -34,6 +34,7 @@ export interface Createable {
 	QPRequired?: number;
 	noCl?: boolean;
 	forceAddToCl?: boolean;
+	metamorphUnlockItem?: number;
 	GPCost?: number;
 	requiredSlayerUnlocks?: SlayerTaskUnlocksEnum[];
 	maxCanOwn?: number;
@@ -233,25 +234,24 @@ for (const [uWep, cWep, uUPWep, cUPWep] of [
 	});
 }
 
-const metamorphPetCreatables: Createable[] = chambersOfXericMetamorphPets.map(pet => ({
-	name: Items.itemNameFromId(pet)!,
-	inputItems: {
-		[itemID('Metamorphic dust')]: 1
-	},
-	outputItems: {
-		[pet]: 1
-	}
-}));
+const metamorphRecipeItems = new Set([
+	itemID('Metamorphic dust'),
+	itemID('Sanguine dust'),
+	itemID('Ancient remnant'),
+	itemID('Parasitic egg')
+]);
 
-const tobMetamorphPetCreatables: Createable[] = tobMetamorphPets.map(pet => ({
-	name: Items.itemNameFromId(pet)!,
-	inputItems: {
-		[itemID('Sanguine dust')]: 1
-	},
-	outputItems: {
-		[pet]: 1
-	}
-}));
+export const metamorphPetCreatables: Createable[] = Object.values(petMetamorphUnlockableMap).flatMap(variation =>
+	variation.metamorphs.flatMap(({ pet, requires }) => {
+		if (requires === undefined || !metamorphRecipeItems.has(requires)) return [];
+		return {
+			name: Items.getOrThrow(pet).name,
+			metamorphUnlockItem: requires,
+			inputItems: new Bank().add(requires),
+			outputItems: new Bank().add(pet)
+		};
+	})
+);
 
 const twistedAncestral: Createable[] = [
 	{
@@ -625,378 +625,6 @@ const camdozaalItems: Createable[] = [
 		inputItems: new Bank({ 'Imcando hammer (broken)': 1, 'Barronite shards': 1500 }),
 		outputItems: new Bank({ 'Imcando hammer': 1 }),
 		noCl: false
-	}
-];
-
-export const metamorphPets: Createable[] = [
-	{
-		name: 'Kalphite princess',
-		inputItems: { [itemID('Kalphite Princess (flying)')]: 1 },
-		outputItems: { [itemID('Kalphite princess')]: 1 }
-	},
-	{
-		name: 'Pet smoke devil (smoke)',
-		inputItems: { [itemID('Pet smoke devil')]: 1 },
-		outputItems: { [itemID('Pet smoke devil (smoke)')]: 1 }
-	},
-	{
-		name: 'Pet corporeal critter',
-		inputItems: { [itemID('Pet dark core')]: 1 },
-		outputItems: { [itemID('Pet corporeal critter')]: 1 }
-	},
-	{
-		name: 'Pet snakeling (mutated)',
-		inputItems: { [itemID('Pet snakeling')]: 1 },
-		outputItems: { [itemID('Pet snakeling (mutated)')]: 1 }
-	},
-	{
-		name: 'Pet snakeling (tanzanite)',
-		inputItems: { [itemID('Pet snakeling')]: 1 },
-		outputItems: { [itemID('Pet snakeling (tanzanite)')]: 1 }
-	},
-	{
-		name: 'Venenatis spiderling (orphan)',
-		inputItems: { [itemID('Venenatis spiderling')]: 1 },
-		outputItems: { [itemID('Venenatis spiderling (orphan)')]: 1 }
-	},
-	{
-		name: 'Callisto cub (orphan)',
-		inputItems: { [itemID('Callisto cub')]: 1 },
-		outputItems: { [itemID('Callisto cub (orphan)')]: 1 }
-	},
-	{
-		name: "Vet'ion jr. (skeletal)",
-		inputItems: { [itemID("Vet'ion jr.")]: 1 },
-		outputItems: { [itemID("Vet'ion jr. (skeletal)")]: 1 }
-	},
-	{
-		name: "Vet'ion jr. (reanimated)",
-		inputItems: { [itemID("Vet'ion jr.")]: 1 },
-		outputItems: { [itemID("Vet'ion jr. (reanimated)")]: 1 }
-	},
-	{
-		name: 'Ikkle hydra (magna)',
-		inputItems: { [itemID('Ikkle hydra')]: 1 },
-		outputItems: { [itemID('Ikkle hydra (magna)')]: 1 }
-	},
-	{
-		name: 'Ikkle hydra (serpentine)',
-		inputItems: { [itemID('Ikkle hydra')]: 1 },
-		outputItems: { [itemID('Ikkle hydra (serpentine)')]: 1 }
-	},
-	{
-		name: 'Ikkle hydra (icy)',
-		inputItems: { [itemID('Ikkle hydra')]: 1 },
-		outputItems: { [itemID('Ikkle hydra (icy)')]: 1 }
-	},
-	{
-		name: "Lil' destructor",
-		inputItems: { [itemID("Lil' creator")]: 1 },
-		outputItems: { [itemID("Lil' destructor")]: 1 }
-	},
-	{
-		name: 'Midnight',
-		inputItems: {
-			[itemID('Noon')]: 1
-		},
-		outputItems: {
-			[itemID('Midnight')]: 1
-		}
-	},
-	{
-		name: 'Baby mole-rat',
-		inputItems: {
-			[itemID('Baby mole')]: 1,
-			[itemID('Mole claw')]: 1
-		},
-		outputItems: {
-			[itemID('Baby mole-rat')]: 1
-		}
-	},
-	{
-		name: 'Tzrek-zuk',
-		inputItems: {
-			[itemID('Jal-nib-rek')]: 1
-		},
-		outputItems: {
-			[itemID('Tzrek-zuk')]: 1
-		}
-	},
-	{
-		name: 'Little parasite',
-		inputItems: {
-			[itemID('Parasitic egg')]: 1,
-			[itemID('Little nightmare')]: 1
-		},
-		outputItems: {
-			[itemID('Little parasite')]: 1
-		}
-	},
-	{
-		name: 'Ziggy',
-		inputItems: {
-			[itemID('Rocky')]: 1,
-			[itemID('Poison ivy berries')]: 1
-		},
-		outputItems: {
-			[itemID('Ziggy')]: 1
-		}
-	},
-	{
-		name: 'Red',
-		inputItems: {
-			[itemID('Rocky')]: 1,
-			[itemID('Redberries')]: 1
-		},
-		outputItems: {
-			[itemID('Red')]: 1
-		}
-	},
-	{
-		name: 'Great blue heron',
-		inputItems: {
-			[itemID('Heron')]: 1,
-			[itemID('Spirit flakes')]: 3000
-		},
-		outputItems: {
-			[itemID('Great blue heron')]: 1
-		}
-	},
-	{
-		name: 'Greatish guardian',
-		inputItems: {
-			[itemID('Rift guardian (air)')]: 1,
-			[itemID("Guardian's eye")]: 1
-		},
-		outputItems: {
-			[itemID('Greatish guardian')]: 1
-		}
-	},
-	{
-		name: 'Dark squirrel',
-		inputItems: {
-			[itemID('Dark acorn')]: 1,
-			[itemID('Giant squirrel')]: 1
-		},
-		outputItems: {
-			[itemID('Dark squirrel')]: 1
-		}
-	},
-	{
-		name: 'Bone squirrel',
-		inputItems: {
-			[itemID('Calcified acorn')]: 1,
-			[itemID('Giant squirrel')]: 1
-		},
-		outputItems: {
-			[itemID('Bone squirrel')]: 1
-		}
-	},
-	{
-		name: 'Corrupted youngllef',
-		inputItems: new Bank().add('Youngllef').freeze(),
-		outputItems: new Bank().add('Corrupted youngllef').freeze(),
-		customReq: async user => {
-			const [kcName, kcAmount] = await user.getKCByName('Corrupted gauntlet');
-			if (kcAmount < 1) {
-				return `You need to have at least 1 ${kcName} KC.`;
-			}
-			return null;
-		}
-	}
-];
-
-export const revertMetamorphPets: Createable[] = [
-	{
-		name: 'Revert kalphite princess',
-		inputItems: { [itemID('Kalphite princess')]: 1 },
-		outputItems: { [itemID('Kalphite Princess (flying)')]: 1 },
-		noCl: true
-	},
-	{
-		name: 'Revert pet smoke devil',
-		inputItems: { [itemID('Pet smoke devil (smoke)')]: 1 },
-		outputItems: { [itemID('Pet smoke devil')]: 1 },
-		noCl: true
-	},
-	{
-		name: 'Revert pet corporeal critter',
-		inputItems: { [itemID('Pet corporeal critter')]: 1 },
-		outputItems: { [itemID('Pet dark core')]: 1 },
-		noCl: true
-	},
-	{
-		name: 'Revert Pet snakeling (mutated)',
-		inputItems: { [itemID('Pet snakeling (mutated)')]: 1 },
-		outputItems: { [itemID('Pet snakeling')]: 1 },
-		noCl: true
-	},
-	{
-		name: 'Revert Pet snakeling (tanzanite)',
-		inputItems: { [itemID('Pet snakeling (tanzanite)')]: 1 },
-		outputItems: { [itemID('Pet snakeling')]: 1 },
-		noCl: true
-	},
-	{
-		name: 'Revert Venenatis spiderling',
-		inputItems: { [itemID('Venenatis spiderling (orphan)')]: 1 },
-		outputItems: { [itemID('Venenatis spiderling')]: 1 },
-		noCl: true
-	},
-	{
-		name: 'Revert Callisto cub',
-		inputItems: { [itemID('Callisto cub (orphan)')]: 1 },
-		outputItems: { [itemID('Callisto cub')]: 1 },
-		noCl: true
-	},
-	{
-		name: "Revert Vet'ion jr. skeletal",
-		inputItems: { [itemID("Vet'ion jr. (skeletal)")]: 1 },
-		outputItems: { [itemID("Vet'ion jr.")]: 1 },
-		noCl: true
-	},
-	{
-		name: "Revert Vet'ion jr. reanimated",
-		inputItems: { [itemID("Vet'ion jr. (reanimated)")]: 1 },
-		outputItems: { [itemID("Vet'ion jr.")]: 1 },
-		noCl: true
-	},
-	{
-		name: 'Revert Ikkle hydra (magna)',
-		inputItems: { [itemID('Ikkle hydra (magna)')]: 1 },
-		outputItems: { [itemID('Ikkle hydra')]: 1 },
-		noCl: true
-	},
-	{
-		name: 'Revert Ikkle hydra serpentine',
-		inputItems: { [itemID('Ikkle hydra (serpentine)')]: 1 },
-		outputItems: { [itemID('Ikkle hydra')]: 1 },
-		noCl: true
-	},
-	{
-		name: 'Revert Ikkle hydra icy',
-		inputItems: { [itemID('Ikkle hydra (icy)')]: 1 },
-		outputItems: { [itemID('Ikkle hydra')]: 1 },
-		noCl: true
-	},
-	{
-		name: 'Revert Lil’ creator',
-		inputItems: { [itemID("Lil' destructor")]: 1 },
-		outputItems: { [itemID("Lil' creator")]: 1 },
-		noCl: true
-	},
-	{
-		name: 'Revert midnight',
-		inputItems: {
-			[itemID('Midnight')]: 1
-		},
-		outputItems: {
-			[itemID('Noon')]: 1
-		},
-		noCl: true
-	},
-	{
-		name: 'Revert baby mole-rat',
-		inputItems: {
-			[itemID('Baby mole-rat')]: 1,
-			[itemID('Mole skin')]: 1
-		},
-		outputItems: {
-			[itemID('Baby mole')]: 1
-		},
-		noCl: true
-	},
-	{
-		name: 'Revert tzrek-zuk',
-		inputItems: {
-			[itemID('Tzrek-zuk')]: 1
-		},
-		outputItems: {
-			[itemID('Jal-nib-rek')]: 1
-		},
-		noCl: true
-	},
-	{
-		name: 'Revert little parasite',
-		inputItems: {
-			[itemID('Little parasite')]: 1
-		},
-		outputItems: {
-			[itemID('Little nightmare')]: 1,
-			[itemID('Parasitic egg')]: 1
-		},
-		noCl: true
-	},
-	{
-		name: 'Revert ziggy',
-		inputItems: {
-			[itemID('Ziggy')]: 1,
-			[itemID('White berries')]: 1
-		},
-		outputItems: {
-			[itemID('Rocky')]: 1
-		},
-		noCl: true
-	},
-	{
-		name: 'Revert red',
-		inputItems: {
-			[itemID('Red')]: 1,
-			[itemID('White berries')]: 1
-		},
-		outputItems: {
-			[itemID('Rocky')]: 1
-		},
-		noCl: true
-	},
-	{
-		name: 'Revert great blue heron',
-		inputItems: {
-			[itemID('Great blue heron')]: 1
-		},
-		outputItems: {
-			[itemID('Heron')]: 1
-		},
-		noCl: true
-	},
-	{
-		name: 'Revert greatish guardian',
-		inputItems: {
-			[itemID('Greatish guardian')]: 1
-		},
-		outputItems: {
-			[itemID('Rift guardian (air)')]: 1,
-			[itemID("Guardian's eye")]: 1
-		},
-		noCl: true
-	},
-	{
-		name: 'Revert Dark squirrel',
-		inputItems: {
-			[itemID('Dark squirrel')]: 1
-		},
-		outputItems: {
-			[itemID('Dark acorn')]: 1,
-			[itemID('Giant squirrel')]: 1
-		},
-		noCl: true
-	},
-	{
-		name: 'Revert Bone squirrel',
-		inputItems: {
-			[itemID('Bone squirrel')]: 1
-		},
-		outputItems: {
-			[itemID('Calcified acorn')]: 1,
-			[itemID('Giant squirrel')]: 1
-		},
-		noCl: true
-	},
-	{
-		name: 'Revert Corrupted youngllef',
-		inputItems: new Bank().add('Corrupted youngllef').freeze(),
-		outputItems: new Bank().add('Youngllef').freeze(),
-		noCl: true
 	}
 ];
 
@@ -1594,8 +1222,7 @@ const Reverteables: Createable[] = [
 			[itemID('Big bones')]: 30
 		},
 		noCl: true
-	},
-	...revertMetamorphPets
+	}
 ];
 
 const Createables: Createable[] = [
@@ -3048,8 +2675,16 @@ const Createables: Createable[] = [
 	...hunterClothing,
 	...twistedAncestral,
 	...metamorphPetCreatables,
-	...tobMetamorphPetCreatables,
-	...metamorphPets,
+	{
+		name: 'Great blue heron',
+		inputItems: {
+			[itemID('Heron')]: 1,
+			[itemID('Spirit flakes')]: 3000
+		},
+		outputItems: {
+			[itemID('Great blue heron')]: 1
+		}
+	},
 	...slayerCreatables,
 	...capeCreatables,
 	...dragonFireShieldCreatables,

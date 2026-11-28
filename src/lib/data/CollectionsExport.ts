@@ -1,4 +1,4 @@
-import { objectEntries } from '@oldschoolgg/toolkit';
+import { objectEntries, uniqueArr } from '@oldschoolgg/toolkit';
 import { type Bank, EItem, type Item, ItemGroups, Items, resolveItems } from 'oldschooljs';
 
 import type { Minigame } from '@/prisma/main.js';
@@ -12,7 +12,7 @@ import {
 } from '@/lib/data/gracefulVariants.js';
 import { growablePets } from '@/lib/growablePets.js';
 import { implings } from '@/lib/implings.js';
-import { allPetVariations } from '@/lib/petVariations.js';
+import { petIdsFromVariations } from '@/lib/petVariations.js';
 import type { MinigameScore } from '@/lib/settings/minigames.js';
 import type { MUserStats } from '@/lib/structures/MUserStats.js';
 
@@ -375,7 +375,6 @@ export const chambersOfXericMetamorphPets = resolveItems([
 	'Vespina'
 ]);
 export const tobMetamorphPets = resolveItems(["Lil' Maiden", "Lil' Bloat", "Lil' Nylo", "Lil' Sot", "Lil' Xarp"]);
-export const toaMetamorphPets = resolveItems(['Zebo', "Tumeken's guardian", 'Kephriti', 'Babi', 'Akkhito']);
 export const chambersOfXericNormalCL = resolveItems([
 	'Olmlet',
 	'Twisted bow',
@@ -2061,35 +2060,11 @@ export const gracefulCL = resolveItems([
 	...gracefulCapes
 ]).filter(id => !resolveItems(['Max cape', 'Agility cape', 'Agility cape(t)']).includes(id));
 
-const metamorphPets = resolveItems([
-	'Little parasite',
-	'Dark squirrel',
-	'Baby mole-rat',
-	'Midnight',
-	'Tzrek-zuk',
-	'Ziggy',
-	'Red',
-	'Great blue heron',
-	'Greatish guardian',
-	28_670, // use id to not get mixed up with the "Fox" quest item
-	'Pheasant'
-]);
-
-export const allPetIDs = [
-	...allPetVariations.flatMap(variation => [
-		variation.base,
-		...variation.metamorphs.flatMap(morph => [
-			...(Array.isArray(morph.random) ? morph.random.map(pet => pet.petId) : []),
-			...(morph.cost ?? []).map(pet => pet.petId)
-		])
-	]),
+export const allPetIDs = uniqueArr([
+	...petIdsFromVariations,
 	...allPetsCL,
-	...chambersOfXericMetamorphPets,
-	...tobMetamorphPets,
-	...growablePets.flatMap(petSeries => petSeries.stages),
-	...metamorphPets,
-	...toaMetamorphPets
-];
+	...growablePets.flatMap(petSeries => petSeries.stages)
+]);
 
 export const allClueItems = [
 	...cluesBeginnerCL,

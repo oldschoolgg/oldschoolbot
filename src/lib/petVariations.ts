@@ -1,418 +1,436 @@
 import { Bank, itemID } from 'oldschooljs';
 
-import { BitField } from '@/lib/constants.js';
-import { fetchUserStats } from '@/lib/util/fetchUserStats.js';
-
-export type PetMetamorphs = {
-	random?:
-		| { petId: number; chance: 1 | number }[]
-		| ((user: MUser, currentPetId: number) => number[] | Promise<number[]>);
-	cost?: { petId: number; costOption: number | Bank[] }[];
-	requirement?: (user: MUser, petId: number) => boolean;
+type PetForm = {
+	pet: number;
+	requires?: number;
+	addToCollectionLog?: true;
+	customRequirement?: (user: MUser) => true | string | Promise<true | string>;
 };
 
-export function petCostBanks(cost: number | Bank[]): Bank[] {
-	return typeof cost === 'number' ? [new Bank().add(cost)] : cost;
-}
-
-export const toaMetamorphUnlockableMap = [
-	{ pet: itemID("Tumeken's guardian"), unlockable: null },
-	{ pet: itemID("Elidinis' guardian"), unlockable: null },
-	{ pet: itemID('Zebo'), unlockable: itemID('Remnant of Zebak') },
-	{ pet: itemID('Kephriti'), unlockable: itemID('Remnant of Kephri') },
-	{ pet: itemID('Babi'), unlockable: itemID('Remnant of Ba-Ba') },
-	{ pet: itemID('Akkhito'), unlockable: itemID('Remnant of Akkha') },
-	{ pet: itemID("Tumeken's damaged guardian"), unlockable: itemID('Ancient remnant') },
-	{ pet: itemID("Elidinis' damaged guardian"), unlockable: itemID('Ancient remnant') }
-] as const;
-
-export const toaGuardianPetIds = toaMetamorphUnlockableMap.map(entry => entry.pet);
+type RandomPetForm = PetForm & { chance: number; cost?: never; freeFrom?: never };
+type CostPetForm = PetForm & { cost: Bank[]; freeFrom?: number[]; chance?: never };
+type PetMetamorph = RandomPetForm | CostPetForm;
 
 export type PetVariation = {
 	base: number;
-	randomForms?: readonly number[];
-	metamorphs: PetMetamorphs[];
+	metamorphs: PetMetamorph[];
 	costNotice?: string;
 };
 
-export const allPetVariations: PetVariation[] = [
-	{
+export const petMetamorphUnlockableMap = {
+	toa: {
+		base: itemID("Tumeken's guardian"),
+		metamorphs: [
+			{ pet: itemID("Tumeken's guardian"), chance: 1 },
+			{ pet: itemID("Elidinis' guardian"), chance: 1 },
+			{ pet: itemID('Zebo'), chance: 1, requires: itemID('Remnant of Zebak') },
+			{ pet: itemID('Kephriti'), chance: 1, requires: itemID('Remnant of Kephri') },
+			{ pet: itemID('Babi'), chance: 1, requires: itemID('Remnant of Ba-Ba') },
+			{ pet: itemID('Akkhito'), chance: 1, requires: itemID('Remnant of Akkha') },
+			{ pet: itemID("Tumeken's damaged guardian"), chance: 1, requires: itemID('Ancient remnant') },
+			{ pet: itemID("Elidinis' damaged guardian"), chance: 1, requires: itemID('Ancient remnant') }
+		]
+	},
+	nightmare: {
+		base: itemID('Little nightmare'),
+		metamorphs: [
+			{ pet: itemID('Little nightmare'), chance: 1 },
+			{ pet: itemID('Little parasite'), chance: 1, requires: itemID('Parasitic egg') }
+		]
+	},
+	araxxor: {
+		base: itemID('Nid'),
+		metamorphs: [
+			{ pet: itemID('Nid'), chance: 1 },
+			{ pet: itemID('Rax'), chance: 1, requires: itemID('Coagulated venom') }
+		]
+	},
+	chambers: {
+		base: itemID('Olmlet'),
+		metamorphs: [
+			{ pet: itemID('Olmlet'), chance: 1 },
+			{ pet: itemID('Puppadile'), chance: 1, requires: itemID('Metamorphic dust') },
+			{ pet: itemID('Tektiny'), chance: 1, requires: itemID('Metamorphic dust') },
+			{ pet: itemID('Enraged tektiny'), chance: 1, requires: itemID('Metamorphic dust') },
+			{ pet: itemID('Vanguard'), chance: 1, requires: itemID('Metamorphic dust') },
+			{ pet: itemID('Vasa minirio'), chance: 1, requires: itemID('Metamorphic dust') },
+			{ pet: itemID('Vespina'), chance: 1, requires: itemID('Metamorphic dust') },
+			{ pet: itemID('Flying vespina'), chance: 1, requires: itemID('Metamorphic dust') }
+		]
+	},
+	theatre: {
+		base: itemID("Lil' zik"),
+		metamorphs: [
+			{ pet: itemID("Lil' zik"), chance: 1 },
+			{ pet: itemID("Lil' Maiden"), chance: 1, requires: itemID('Sanguine dust') },
+			{ pet: itemID("Lil' Bloat"), chance: 1, requires: itemID('Sanguine dust') },
+			{ pet: itemID("Lil' Nylo"), chance: 1, requires: itemID('Sanguine dust') },
+			{ pet: itemID("Lil' Sot"), chance: 1, requires: itemID('Sanguine dust') },
+			{ pet: itemID("Lil' Xarp"), chance: 1, requires: itemID('Sanguine dust') }
+		]
+	},
+	squirrel: {
+		base: itemID('Giant squirrel'),
+		metamorphs: [
+			{ pet: itemID('Giant squirrel'), chance: 1 },
+			{ pet: itemID('Dark squirrel'), chance: 1, requires: itemID('Dark acorn') },
+			{ pet: itemID('Bone squirrel'), chance: 1, requires: itemID('Calcified acorn') }
+		]
+	},
+	sraracha: {
+		base: itemID('Sraracha'),
+		metamorphs: [
+			{ pet: itemID('Sraracha'), chance: 1 },
+			{ pet: itemID('Sraracha (orange)'), chance: 1, requires: itemID('Orange egg sac') },
+			{ pet: itemID('Sraracha (blue)'), chance: 1, requires: itemID('Blue egg sac') }
+		]
+	},
+	muspah: {
+		base: itemID('Muphin'),
+		metamorphs: [
+			{ pet: itemID('Muphin'), chance: 1 },
+			{ pet: itemID('Muphin (melee)'), chance: 1, requires: itemID('Charged ice') },
+			{ pet: itemID('Muphin (shielded)'), chance: 1, requires: itemID('Charged ice') }
+		]
+	},
+	beaver: {
 		base: itemID('Beaver'),
 		metamorphs: [
 			{
-				requirement: user => user.bitfield.includes(BitField.FUNKY_SHAPED_LOG_USED),
-				cost: [
-					{ petId: itemID('Beaver'), costOption: [new Bank().add('Logs').freeze()] },
-					...[
-						'oak',
-						'willow',
-						'teak',
-						'jatoba',
-						'maple',
-						'mahogany',
-						'arctic pine',
-						'yew',
-						'camphor',
-						'magic',
-						'ironwood',
-						'redwood',
-						'rosewood'
-					].map(variant => ({
-						petId: itemID(`Beaver (${variant})`),
-						costOption: itemID(`${variant} logs`)
-					}))
-				]
-			}
+				pet: itemID('Beaver'),
+				cost: [new Bank().add('Logs')],
+				requires: itemID('Funky shaped log'),
+				freeFrom: [itemID('Beaver (pheasant)'), itemID('Beaver (fox)')]
+			},
+			{ pet: itemID('Beaver (oak)'), cost: [new Bank().add('Oak logs')], requires: itemID('Funky shaped log') },
+			{
+				pet: itemID('Beaver (willow)'),
+				cost: [new Bank().add('Willow logs')],
+				requires: itemID('Funky shaped log')
+			},
+			{ pet: itemID('Beaver (teak)'), cost: [new Bank().add('Teak logs')], requires: itemID('Funky shaped log') },
+			{
+				pet: itemID('Beaver (jatoba)'),
+				cost: [new Bank().add('Jatoba logs')],
+				requires: itemID('Funky shaped log')
+			},
+			{
+				pet: itemID('Beaver (maple)'),
+				cost: [new Bank().add('Maple logs')],
+				requires: itemID('Funky shaped log')
+			},
+			{
+				pet: itemID('Beaver (mahogany)'),
+				cost: [new Bank().add('Mahogany logs')],
+				requires: itemID('Funky shaped log')
+			},
+			{
+				pet: itemID('Beaver (arctic pine)'),
+				cost: [new Bank().add('Arctic pine logs')],
+				requires: itemID('Funky shaped log')
+			},
+			{ pet: itemID('Beaver (yew)'), cost: [new Bank().add('Yew logs')], requires: itemID('Funky shaped log') },
+			{
+				pet: itemID('Beaver (camphor)'),
+				cost: [new Bank().add('Camphor logs')],
+				requires: itemID('Funky shaped log')
+			},
+			{
+				pet: itemID('Beaver (magic)'),
+				cost: [new Bank().add('Magic logs')],
+				requires: itemID('Funky shaped log')
+			},
+			{
+				pet: itemID('Beaver (ironwood)'),
+				cost: [new Bank().add('Ironwood logs')],
+				requires: itemID('Funky shaped log')
+			},
+			{
+				pet: itemID('Beaver (redwood)'),
+				cost: [new Bank().add('Redwood logs')],
+				requires: itemID('Funky shaped log')
+			},
+			{
+				pet: itemID('Beaver (rosewood)'),
+				cost: [new Bank().add('Rosewood logs')],
+				requires: itemID('Funky shaped log')
+			},
+			{ pet: itemID('Beaver (pheasant)'), chance: 1, requires: itemID('Golden pheasant egg') },
+			{ pet: itemID('Beaver (fox)'), chance: 1, requires: itemID('Fox whistle') }
 		]
 	},
+	rift: {
+		base: itemID('Rift guardian'),
+		costNotice:
+			"This is a temporary cost while we're considering how best to handle Rift guardian metamorph mechanics.",
+		metamorphs: [
+			{ pet: itemID('Greatish guardian'), chance: 1, requires: itemID("Guardian's eye") },
+			{
+				pet: itemID('Rift guardian (air)'),
+				cost: [new Bank().add('Air rune', 10_000).add('Coins', 1_000_000)],
+				freeFrom: [itemID('Greatish guardian')]
+			},
+			{
+				pet: itemID('Rift guardian (mind)'),
+				cost: [new Bank().add('Mind rune', 10_000).add('Coins', 1_000_000)]
+			},
+			{
+				pet: itemID('Rift guardian (water)'),
+				cost: [new Bank().add('Water rune', 10_000).add('Coins', 1_000_000)]
+			},
+			{
+				pet: itemID('Rift guardian (earth)'),
+				cost: [new Bank().add('Earth rune', 10_000).add('Coins', 1_000_000)]
+			},
+			{
+				pet: itemID('Rift guardian (fire)'),
+				cost: [new Bank().add('Fire rune', 10_000).add('Coins', 1_000_000)]
+			},
+			{
+				pet: itemID('Rift guardian (body)'),
+				cost: [new Bank().add('Body rune', 10_000).add('Coins', 1_000_000)]
+			},
+			{
+				pet: itemID('Rift guardian (cosmic)'),
+				cost: [new Bank().add('Cosmic rune', 10_000).add('Coins', 1_000_000)]
+			},
+			{
+				pet: itemID('Rift guardian (chaos)'),
+				cost: [new Bank().add('Chaos rune', 10_000).add('Coins', 1_000_000)]
+			},
+			{
+				pet: itemID('Rift guardian (nature)'),
+				cost: [new Bank().add('Nature rune', 10_000).add('Coins', 1_000_000)]
+			},
+			{ pet: itemID('Rift guardian (law)'), cost: [new Bank().add('Law rune', 10_000).add('Coins', 1_000_000)] },
+			{
+				pet: itemID('Rift guardian (death)'),
+				cost: [new Bank().add('Death rune', 10_000).add('Coins', 1_000_000)]
+			},
+			{
+				pet: itemID('Rift guardian (soul)'),
+				cost: [new Bank().add('Soul rune', 10_000).add('Coins', 1_000_000)]
+			},
+			{
+				pet: itemID('Rift guardian (astral)'),
+				cost: [new Bank().add('Astral rune', 10_000).add('Coins', 1_000_000)]
+			},
+			{
+				pet: itemID('Rift guardian (blood)'),
+				cost: [new Bank().add('Blood rune', 10_000).add('Coins', 1_000_000)]
+			},
+			{
+				pet: itemID('Rift guardian (wrath)'),
+				cost: [new Bank().add('Wrath rune', 10_000).add('Coins', 1_000_000)]
+			}
+		]
+	}
+} satisfies Record<string, PetVariation>;
+
+export const allPetVariations: PetVariation[] = [
+	...Object.values(petMetamorphUnlockableMap),
 	{
 		base: itemID('Rock golem'),
 		metamorphs: [
+			{ pet: itemID('Rock golem'), cost: [new Bank().add('Rock')] },
 			{
+				pet: itemID('Rock golem (granite)'),
 				cost: [
-					{ petId: itemID('Rock golem'), costOption: itemID('Rock') },
-					{
-						petId: itemID('Rock golem (granite)'),
-						costOption: ['Granite (500g)', 'Granite (2kg)', 'Granite (5kg)'].map(item =>
-							new Bank().add(item)
-						)
-					},
-					{ petId: itemID('Rock golem (tin)'), costOption: itemID('Tin ore') },
-					{ petId: itemID('Rock golem (copper)'), costOption: itemID('Copper ore') },
-					{ petId: itemID('Rock golem (iron)'), costOption: itemID('Iron ore') },
-					{ petId: itemID('Rock golem (silver)'), costOption: itemID('Silver ore') },
-					{ petId: itemID('Rock golem (coal)'), costOption: itemID('Coal') },
-					{ petId: itemID('Rock golem (gold)'), costOption: itemID('Gold ore') },
-					{ petId: itemID('Rock golem (mithril)'), costOption: itemID('Mithril ore') },
-					{ petId: itemID('Rock golem (adamant)'), costOption: itemID('Adamantite ore') },
-					{ petId: itemID('Rock golem (runite)'), costOption: itemID('Runite ore') },
-					{ petId: itemID('Rock golem (lovakite)'), costOption: itemID('Lovakite ore') },
-					{ petId: itemID('Rock golem (daeyalt)'), costOption: itemID('Daeyalt ore') },
-					{ petId: itemID('Rock golem (blurite)'), costOption: itemID('Blurite ore') },
-					{ petId: itemID('Rock golem (amethyst)'), costOption: itemID('Amethyst') },
-					{ petId: itemID('Rock golem (elemental)'), costOption: itemID('Elemental ore') },
-					{ petId: itemID('Rock golem (lead)'), costOption: itemID('Lead ore') },
-					{ petId: itemID('Rock golem (nickel)'), costOption: itemID('Nickel ore') },
-					{ petId: itemID('Rock golem (rubium)'), costOption: itemID('Rubium splinters') }
+					new Bank().add('Granite (500g)'),
+					new Bank().add('Granite (2kg)'),
+					new Bank().add('Granite (5kg)')
 				]
-			}
+			},
+			{ pet: itemID('Rock golem (tin)'), cost: [new Bank().add('Tin ore')] },
+			{ pet: itemID('Rock golem (copper)'), cost: [new Bank().add('Copper ore')] },
+			{ pet: itemID('Rock golem (iron)'), cost: [new Bank().add('Iron ore')] },
+			{ pet: itemID('Rock golem (silver)'), cost: [new Bank().add('Silver ore')] },
+			{ pet: itemID('Rock golem (coal)'), cost: [new Bank().add('Coal')] },
+			{ pet: itemID('Rock golem (gold)'), cost: [new Bank().add('Gold ore')] },
+			{ pet: itemID('Rock golem (mithril)'), cost: [new Bank().add('Mithril ore')] },
+			{ pet: itemID('Rock golem (adamant)'), cost: [new Bank().add('Adamantite ore')] },
+			{ pet: itemID('Rock golem (runite)'), cost: [new Bank().add('Runite ore')] },
+			{ pet: itemID('Rock golem (lovakite)'), cost: [new Bank().add('Lovakite ore')] },
+			{ pet: itemID('Rock golem (daeyalt)'), cost: [new Bank().add('Daeyalt ore')] },
+			{ pet: itemID('Rock golem (blurite)'), cost: [new Bank().add('Blurite ore')] },
+			{ pet: itemID('Rock golem (amethyst)'), cost: [new Bank().add('Amethyst')] },
+			{ pet: itemID('Rock golem (elemental)'), cost: [new Bank().add('Elemental ore')] },
+			{ pet: itemID('Rock golem (lead)'), cost: [new Bank().add('Lead ore')] },
+			{ pet: itemID('Rock golem (nickel)'), cost: [new Bank().add('Nickel ore')] },
+			{ pet: itemID('Rock golem (rubium)'), cost: [new Bank().add('Rubium splinters')] }
 		]
 	},
 	{
 		base: itemID('Tangleroot'),
 		metamorphs: [
-			{
-				random: ['Herb', 'Crystal', 'Dragonfruit', 'Redwood', 'White lily'].map(kind => ({
-					petId: itemID(`Tangleroot (${kind.toLowerCase()})`),
-					chance: 1 as const
-				}))
-			}
+			{ pet: itemID('Tangleroot'), chance: 1 },
+			{ pet: itemID('Tangleroot (herb)'), chance: 1 },
+			{ pet: itemID('Tangleroot (crystal)'), chance: 1 },
+			{ pet: itemID('Tangleroot (dragonfruit)'), chance: 1 },
+			{ pet: itemID('Tangleroot (redwood)'), chance: 1 },
+			{ pet: itemID('Tangleroot (white lily)'), chance: 1 }
 		]
 	},
 	{
 		base: itemID('Phoenix'),
 		metamorphs: [
-			{
-				cost: [
-					{ petId: itemID('Phoenix'), costOption: itemID('Red firelighter') },
-					...['Blue', 'Green', 'Purple', 'White'].map(color => ({
-						petId: itemID(`Phoenix (${color.toLowerCase()})`),
-						costOption: itemID(`${color} firelighter`)
-					}))
-				]
-			}
+			{ pet: itemID('Phoenix'), cost: [new Bank().add('Red firelighter')] },
+			{ pet: itemID('Phoenix (blue)'), cost: [new Bank().add('Blue firelighter')] },
+			{ pet: itemID('Phoenix (green)'), cost: [new Bank().add('Green firelighter')] },
+			{ pet: itemID('Phoenix (purple)'), cost: [new Bank().add('Purple firelighter')] },
+			{ pet: itemID('Phoenix (white)'), cost: [new Bank().add('White firelighter')] }
 		]
 	},
 	{
 		base: itemID('Rocky'),
 		metamorphs: [
-			{
-				cost: [
-					{ petId: itemID('Rocky'), costOption: [new Bank().add(itemID('White berries'))] },
-					{ petId: itemID('Red'), costOption: [new Bank().add(itemID('Redberries'))] },
-					{ petId: itemID('Ziggy'), costOption: [new Bank().add(itemID('Poison ivy berries'))] }
-				]
-			}
+			{ pet: itemID('Rocky'), cost: [new Bank().add('White berries')] },
+			{ pet: itemID('Red'), cost: [new Bank().add('Redberries')] },
+			{ pet: itemID('Ziggy'), cost: [new Bank().add('Poison ivy berries')] }
 		]
 	},
 	{
-		base: itemID('Baby chinchompa'),
+		base: itemID('Baby chinchompa (grey)'),
 		metamorphs: [
-			{
-				random: [
-					{ petId: itemID('Baby chinchompa (red)'), chance: 1 },
-					{ petId: itemID('Baby chinchompa (black)'), chance: 1 },
-					{ petId: itemID('Baby chinchompa (gold)'), chance: 10_000 }
-				]
-			}
+			{ pet: itemID('Baby chinchompa (grey)'), chance: 1 },
+			{ pet: itemID('Baby chinchompa (red)'), chance: 1 },
+			{ pet: itemID('Baby chinchompa (black)'), chance: 1 },
+			{ pet: itemID('Baby chinchompa (gold)'), chance: 10_000 }
 		]
 	},
 	{
 		base: itemID('Noon'),
-		metamorphs: [{ cost: [{ petId: itemID('Midnight'), costOption: [new Bank().add(itemID('Noon'))] }] }]
+		metamorphs: [
+			{ pet: itemID('Noon'), chance: 1 },
+			{ pet: itemID('Midnight'), chance: 1 }
+		]
 	},
 	{
 		base: itemID('Kalphite princess'),
 		metamorphs: [
-			{
-				random: [
-					{ petId: itemID('Kalphite princess'), chance: 1 },
-					{ petId: itemID('Kalphite Princess (flying)'), chance: 1 }
-				]
-			}
+			{ pet: itemID('Kalphite princess'), chance: 1 },
+			{ pet: itemID('Kalphite Princess (flying)'), chance: 1 }
 		]
 	},
 	{
 		base: itemID('Pet smoke devil'),
 		metamorphs: [
-			{
-				cost: [
-					{
-						petId: itemID('Pet smoke devil (smoke)'),
-						costOption: [new Bank().add(itemID('Pet smoke devil'))]
-					}
-				]
-			}
+			{ pet: itemID('Pet smoke devil'), chance: 1 },
+			{ pet: itemID('Pet smoke devil (smoke)'), chance: 1 }
 		]
 	},
 	{
 		base: itemID('Pet snakeling'),
 		metamorphs: [
-			{
-				random: [itemID('Pet snakeling (mutated)'), itemID('Pet snakeling (tanzanite)')].map(petId => ({
-					petId,
-					chance: 1 as const
-				}))
-			}
+			{ pet: itemID('Pet snakeling'), chance: 1 },
+			{ pet: itemID('Pet snakeling (mutated)'), chance: 1 },
+			{ pet: itemID('Pet snakeling (tanzanite)'), chance: 1 }
 		]
 	},
 	{
 		base: itemID('Venenatis spiderling'),
 		metamorphs: [
-			{
-				cost: [{ petId: itemID('Venenatis spiderling (orphan)'), costOption: itemID('Venenatis spiderling') }]
-			}
+			{ pet: itemID('Venenatis spiderling'), chance: 1 },
+			{ pet: itemID('Venenatis spiderling (orphan)'), chance: 1 }
 		]
 	},
 	{
 		base: itemID('Callisto cub'),
-		metamorphs: [{ cost: [{ petId: itemID('Callisto cub (orphan)'), costOption: itemID('Callisto cub') }] }]
+		metamorphs: [
+			{ pet: itemID('Callisto cub'), chance: 1 },
+			{ pet: itemID('Callisto cub (orphan)'), chance: 1 }
+		]
 	},
 	{
 		base: itemID("Vet'ion jr."),
 		metamorphs: [
-			{
-				cost: [
-					{ petId: itemID("Vet'ion jr. (skeletal)"), costOption: itemID("Vet'ion jr.") },
-					{ petId: itemID("Vet'ion jr. (reanimated)"), costOption: itemID("Vet'ion jr.") }
-				]
-			}
+			{ pet: itemID("Vet'ion jr."), chance: 1 },
+			{ pet: itemID("Vet'ion jr. (skeletal)"), chance: 1 },
+			{ pet: itemID("Vet'ion jr. (reanimated)"), chance: 1 }
 		]
 	},
 	{
 		base: itemID('Ikkle hydra'),
 		metamorphs: [
-			{
-				cost: ['serpentine', 'icy', 'magna'].map(variant => ({
-					petId: itemID(`Ikkle hydra (${variant})`),
-					costOption: [new Bank().add(itemID('Ikkle hydra'))]
-				}))
-			}
+			{ pet: itemID('Ikkle hydra'), chance: 1 },
+			{ pet: itemID('Ikkle hydra (serpentine)'), chance: 1 },
+			{ pet: itemID('Ikkle hydra (icy)'), chance: 1 },
+			{ pet: itemID('Ikkle hydra (magna)'), chance: 1 }
 		]
 	},
 	{
 		base: itemID("Lil' creator"),
 		metamorphs: [
-			{ cost: [{ petId: itemID("Lil' destructor"), costOption: [new Bank().add(itemID("Lil' creator"))] }] }
+			{ pet: itemID("Lil' creator"), chance: 1 },
+			{ pet: itemID("Lil' destructor"), chance: 1 }
 		]
 	},
 	{
 		base: itemID('Pet dark core'),
 		metamorphs: [
-			{
-				cost: [
-					{ petId: itemID('Pet corporeal critter'), costOption: [new Bank().add(itemID('Pet dark core'))] }
-				]
-			}
+			{ pet: itemID('Pet dark core'), chance: 1 },
+			{ pet: itemID('Pet corporeal critter'), chance: 1 }
 		]
 	},
 	{
 		base: itemID('Jal-nib-rek'),
-		metamorphs: [{ cost: [{ petId: itemID('Tzrek-zuk'), costOption: [new Bank().add(itemID('Jal-nib-rek'))] }] }]
+		metamorphs: [
+			{ pet: itemID('Jal-nib-rek'), chance: 1 },
+			{ pet: itemID('Tzrek-zuk'), chance: 1 }
+		]
 	},
 	{
 		base: itemID('Baby mole'),
-		metamorphs: [{ cost: [{ petId: itemID('Baby mole-rat'), costOption: [new Bank().add(itemID('Mole claw'))] }] }]
-	},
-	{
-		base: itemID('Little nightmare'),
 		metamorphs: [
-			{ cost: [{ petId: itemID('Little parasite'), costOption: [new Bank().add(itemID('Parasitic egg'))] }] }
+			{ pet: itemID('Baby mole'), cost: [new Bank().add('Mole skin')] },
+			{ pet: itemID('Baby mole-rat'), cost: [new Bank().add('Mole claw')] }
 		]
 	},
 	{
 		base: itemID('Heron'),
 		metamorphs: [
+			{ pet: itemID('Heron'), chance: 1 },
 			{
-				cost: [
-					{ petId: itemID('Great blue heron'), costOption: [new Bank().add(itemID('Spirit flakes'), 3000)] }
-				]
+				pet: itemID('Great blue heron'),
+				chance: 1,
+				customRequirement: user => {
+					if (user.cl.has('Great blue heron')) return true;
+					return `You need to unlock Great blue heron with ${globalClient.mentionCommand('create')} first.`;
+				}
 			}
 		]
 	},
 	{
-		base: itemID('Olmlet'),
+		base: itemID('Youngllef'),
 		metamorphs: [
+			{ pet: itemID('Youngllef'), chance: 1 },
 			{
-				cost: [
-					{ petId: itemID('Puppadile'), costOption: [new Bank().add(itemID('Metamorphic dust'))] },
-					{ petId: itemID('Tektiny'), costOption: [new Bank().add(itemID('Metamorphic dust'))] },
-					{ petId: itemID('Vanguard'), costOption: [new Bank().add(itemID('Metamorphic dust'))] },
-					{ petId: itemID('Vasa minirio'), costOption: [new Bank().add(itemID('Metamorphic dust'))] },
-					{ petId: itemID('Vespina'), costOption: [new Bank().add(itemID('Metamorphic dust'))] }
-				]
+				pet: itemID('Corrupted youngllef'),
+				chance: 1,
+				addToCollectionLog: true,
+				customRequirement: async user => {
+					const [kcName, kcAmount] = await user.getKCByName('Corrupted gauntlet');
+					if (kcAmount < 1) return `You need to have at least 1 ${kcName} KC.`;
+					return true;
+				}
 			}
 		]
-	},
-	{
-		base: itemID("Lil' zik"),
-		metamorphs: [
-			{
-				cost: [
-					...["Lil' Maiden", "Lil' Bloat", "Lil' Nylo", "Lil' Sot", "Lil' Xarp"].map(name => ({
-						petId: itemID(name),
-						costOption: [new Bank().add(itemID('Sanguine dust'))]
-					}))
-				]
-			}
-		]
-	},
-	{
-		base: itemID("Tumeken's guardian"),
-		randomForms: toaGuardianPetIds,
-		metamorphs: [
-			{
-				random: async (user, currentPetId) => {
-					const unlocked = (await fetchUserStats(user.id)).unlocked_toa_pets;
-					const eligible = [
-						itemID("Tumeken's guardian"),
-						...unlocked.filter(id => toaGuardianPetIds.includes(id))
-					];
-					return eligible.filter(id => id !== currentPetId);
-				},
-				cost: [
-					{
-						petId: itemID("Tumeken's damaged guardian"),
-						costOption: [new Bank().add(itemID('Ancient remnant'))]
-					},
-					{
-						petId: itemID("Elidinis' damaged guardian"),
-						costOption: [new Bank().add(itemID('Ancient remnant'))]
-					}
-				]
-			}
-		]
-	},
-	{
-		base: itemID('Rift guardian'),
-		costNotice:
-			"This is a temporary cost while we're considering how best to handle Rift guardian metamorph mechanics.",
-		metamorphs: [
-			{
-				cost: [
-					'Air',
-					'Mind',
-					'Water',
-					'Earth',
-					'Fire',
-					'Body',
-					'Cosmic',
-					'Chaos',
-					'Nature',
-					'Law',
-					'Death',
-					'Soul',
-					'Astral',
-					'Blood',
-					'Wrath'
-				].map(rune => ({
-					petId: itemID(`Rift guardian (${rune.toLowerCase()})`),
-					costOption: [new Bank().add(`${rune} rune`, 10_000).add('Coins', 1_000_000).freeze()]
-				}))
-			}
-		]
-	},
-	{
-		base: itemID('Giant squirrel'),
-		metamorphs: [
-			{
-				cost: [
-					{ petId: itemID('Dark squirrel'), costOption: [new Bank().add(itemID('Dark acorn'))] },
-					{ petId: itemID('Bone squirrel'), costOption: [new Bank().add(itemID('Calcified acorn'))] }
-				]
-			}
-		]
-	},
-	{ base: itemID('Youngllef'), metamorphs: [{ random: [{ petId: itemID('Corrupted youngllef'), chance: 1 }] }] }
+	}
 ];
+
+export const petUnlockItemIds = new Set(
+	allPetVariations.flatMap(variation =>
+		variation.metamorphs.flatMap(form => (form.requires === undefined ? [] : [form.requires]))
+	)
+);
 
 export const petIdsFromVariations = allPetVariations.flatMap(variation => [
 	variation.base,
-	...variation.metamorphs.flatMap(morph => [
-		...(Array.isArray(morph.random) ? morph.random.map(pet => pet.petId) : []),
-		...(morph.cost ?? []).map(pet => pet.petId)
-	])
+	...variation.metamorphs.map(form => form.pet)
 ]);
 
 export function getPetVariation(petId: number) {
 	return allPetVariations.find(
-		variation =>
-			variation.base === petId ||
-			variation.randomForms?.includes(petId) ||
-			variation.metamorphs.some(
-				morph =>
-					(Array.isArray(morph.random) && morph.random.some(pet => pet.petId === petId)) ||
-					morph.cost?.some(pet => pet.petId === petId)
-			)
+		variation => variation.base === petId || variation.metamorphs.some(form => form.pet === petId)
 	);
-}
-
-export async function petMetamorphRandom(
-	currentPetId: number,
-	rng: RNGProvider,
-	user?: MUser,
-	randomRolls = 1
-): Promise<number | false> {
-	const variation = getPetVariation(currentPetId);
-	if (!variation) return false;
-	const isBase = currentPetId === variation.base;
-	const availableMorphs = variation.metamorphs.filter(
-		entry => !entry.requirement || (user && entry.requirement(user, currentPetId))
-	);
-	const random = availableMorphs.find(({ random }) =>
-		Array.isArray(random)
-			? random.some(pet => pet.petId === currentPetId)
-			: typeof random === 'function' && (isBase || variation.randomForms?.includes(currentPetId))
-	)?.random;
-	if (typeof random === 'function') {
-		if (!user) return false;
-		const entries = (await random(user, currentPetId)).filter(petId => petId !== currentPetId);
-		return entries.length > 0 ? rng.pick(entries) : false;
-	}
-	const entries =
-		random ?? (isBase ? availableMorphs.flatMap(entry => (Array.isArray(entry.random) ? entry.random : [])) : []);
-	const weightedEntries = entries.filter(pet => pet.petId !== currentPetId);
-	const commonEntries = weightedEntries.filter(pet => pet.chance === 1);
-	if (commonEntries.length === 0) return false;
-	const rareEntries = weightedEntries.filter(pet => pet.chance > 1);
-	for (let roll = 0; roll < randomRolls; roll++) {
-		for (const pet of rareEntries) {
-			if (rng.roll(pet.chance)) return pet.petId;
-		}
-	}
-	return rng.pick(commonEntries).petId;
-}
-
-export function beaverPetRecolorsUnlocked(user: MUser): boolean {
-	return user.bitfield.includes(BitField.FUNKY_SHAPED_LOG_USED);
 }

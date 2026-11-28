@@ -9,7 +9,10 @@ export const ZExtraSettings = z
 		tradeAllowAll: z.boolean().default(false),
 		return_ephemeral: z.enum(['default', 'explicit']).default('default'),
 		edit_reply: z.enum(['edit', 'noedit']).default('edit'),
-		return_behavior: z.enum(['prefer_webhooks', 'prefer_followUps']).default('prefer_followUps')
+		return_behavior: z.enum(['prefer_webhooks', 'prefer_followUps']).default('prefer_followUps'),
+		metamorph_random_default: z
+			.union([z.enum(['buttons', 'default', 'random']), z.literal([1, 0]), z.boolean()])
+			.default('random')
 	})
 	.strict();
 
