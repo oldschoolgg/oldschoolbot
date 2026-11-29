@@ -1,5 +1,5 @@
 import { calcPerHour, Emoji, Time, uniqueArr } from '@oldschoolgg/toolkit';
-import { Bank, EMonster, type MonsterKillOptions, MonsterSlayerMaster, Monsters } from 'oldschooljs';
+import { Bank, EMonster, type ItemBank, type MonsterKillOptions, MonsterSlayerMaster, Monsters } from 'oldschooljs';
 import { clone, isDeepEqual } from 'remeda';
 
 import type { BitField } from '@/lib/constants.js';
@@ -129,6 +129,7 @@ interface newOptions {
 	hasKourendElite: boolean;
 	kcBank: KCBank;
 	gearBank: GearBank;
+	metamorphUnlocks?: Bank;
 	slayerInfo: CurrentSlayerInfo;
 	slayerUnlocks: SlayerTaskUnlocksEnum[];
 	tertiaryItemPercentageChanges: ReturnType<MUser['buildTertiaryItemChanges']>;
@@ -331,7 +332,14 @@ export function doMonsterTrip(data: newOptions) {
 	const loot = wiped ? new Bank() : monster.table.kill(finalQuantity, killOptions);
 	if (!wiped) {
 		if (monster.specialLoot) {
-			monster.specialLoot({ loot, ownedItems: gearBank.bank, quantity: finalQuantity, cl: data.cl, bitfield });
+			monster.specialLoot({
+				loot,
+				ownedItems: gearBank.bank,
+				metamorphUnlocks: data.metamorphUnlocks,
+				quantity: finalQuantity,
+				cl: data.cl,
+				bitfield
+			});
 		}
 		if (
 			monster.name.toLowerCase() === 'unicorn' &&
@@ -423,6 +431,7 @@ export function doMonsterTrip(data: newOptions) {
 			monster,
 			loot,
 			gearBank,
+			metamorphUnlocks: data.metamorphUnlocks,
 			updateBank,
 			rng
 		});
@@ -456,7 +465,8 @@ export const monsterTask: MinionTask = {
 			},
 			select: {
 				monster_scores: true,
-				recently_killed_monsters: true
+				recently_killed_monsters: true,
+				metamorph_unlocks: true
 			},
 			create: { user_id: BigInt(user.id) },
 			update: {}
@@ -473,6 +483,7 @@ export const monsterTask: MinionTask = {
 				slayerInfo.assignedTask?.monster?.id === data.mi
 			),
 			gearBank: user.gearBank,
+			metamorphUnlocks: new Bank(stats.metamorph_unlocks as ItemBank),
 			kcBank: safelyMakeKCBank(stats.monster_scores),
 			hasKourendHard: user.hasDiary('kourend&kebos.hard'),
 			hasKourendElite: user.hasDiary('kourend&kebos.elite'),

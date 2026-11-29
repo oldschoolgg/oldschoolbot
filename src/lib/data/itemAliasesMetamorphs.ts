@@ -8,6 +8,8 @@ export function registerMetamorphAliases(setItemAlias: (id: number, name: string
 	setItemAlias(28_235, 'Beaver (teak)');
 	setItemAlias(28_236, 'Beaver (mahogany)');
 	setItemAlias(28_237, 'Beaver (arctic pine)');
+	setItemAlias(28_670, 'Beaver (fox)');
+	setItemAlias(28_669, 'Beaver (pheasant)', false);
 
 	setItemAlias(21_187, 'Rock golem (tin)');
 	setItemAlias(21_188, 'Rock golem (copper)');
@@ -31,10 +33,10 @@ export function registerMetamorphAliases(setItemAlias: (id: number, name: string
 	setItemAlias(24_561, 'Tangleroot (redwood)');
 	setItemAlias(24_563, 'Tangleroot (white lily)');
 
-	setItemAlias(24_483, 'Phoenix (blue)');
-	setItemAlias(24_484, 'Phoenix (green)');
-	setItemAlias(24_485, 'Phoenix (purple)');
-	setItemAlias(24_486, 'Phoenix (white)');
+	setItemAlias(24_483, 'Phoenix (green)');
+	setItemAlias(24_484, 'Phoenix (blue)');
+	setItemAlias(24_485, 'Phoenix (white)');
+	setItemAlias(24_486, 'Phoenix (purple)');
 
 	setItemAlias(13_323, 'Baby chinchompa (red)');
 	setItemAlias(13_324, 'Baby chinchompa (grey)');
@@ -70,6 +72,11 @@ export function registerMetamorphAliases(setItemAlias: (id: number, name: string
 	setItemAlias(20_691, 'Rift guardian (blood)');
 	setItemAlias(21_990, 'Rift guardian (wrath)');
 	setItemAlias(20_667, 'Rift guardian', false);
+
+	setItemAlias(25_842, 'Sraracha (orange)');
+	setItemAlias(25_843, 'Sraracha (blue)');
+	setItemAlias(27_592, 'Muphin (melee)');
+	setItemAlias(27_593, 'Muphin (shielded)');
 
 	setItemAlias(12_654, 'Kalphite Princess (flying)');
 }

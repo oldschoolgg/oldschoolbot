@@ -369,7 +369,10 @@ export class OSRSCanvas {
 	private static async loadLocalIcon(itemID: number): Promise<Image> {
 		const cached = OSRSCanvas.LOCAL_ICON_CACHE.get(itemID);
 		if (cached) return cached;
-		const onDisk = await readFile(path.join(OSRSCanvas.ITEM_ICON_CACHE_DIR, `${itemID}.png`)).catch(() => null);
+		const filename = `${itemID}.png`;
+		const onDisk = await readFile(path.join('./src/lib/resources/images/osb_icons', filename)).catch(() =>
+			readFile(path.join(OSRSCanvas.ITEM_ICON_CACHE_DIR, filename)).catch(() => null)
+		);
 		if (onDisk) {
 			const image = await loadImage(onDisk);
 			OSRSCanvas.LOCAL_ICON_CACHE.set(itemID, image);

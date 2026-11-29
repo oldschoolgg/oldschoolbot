@@ -6,12 +6,18 @@ source "$SCRIPT_DIR/deploy-config.sh"
 
 backup=true
 watch=false
+db_sync=always
 for argument in "$@"; do
 	case "$argument" in
 		--bk) backup=true ;;
+		--backup) backup=true ;;
 		--nobk) backup=false ;;
+		--no-backup) backup=false ;;
 		--watch) watch=true ;;
 		--no-watch) watch=false ;;
+		--always-sync-db) db_sync=always ;;
+		--never-sync-db|--advanced) db_sync=never ;;
+		--auto-sync-db) db_sync=auto ;;
 		*) echo "Unknown option: $argument" >&2; exit 2 ;;
 	esac
 done
@@ -112,26 +118,35 @@ else
 fi
 record "Build complete: prisma_generate=$schema_changed"
 
-pnpm shutdown
-sleep 112
-sudo systemctl status "$SERVICE_NAME" --no-pager || true
-sleep 5
-service_stopped || fail "Service did not stop cleanly: $(service_state)"
-record "Service stopped: $SERVICE_NAME"
+if [[ "$db_sync" != 'never' ]]; then
+	pnpm shutdown
+	sleep 112
+	sudo systemctl status "$SERVICE_NAME" --no-pager || true
+	sleep 5
+	service_stopped || fail "Service did not stop cleanly: $(service_state)"
+	record "Service stopped: $SERVICE_NAME"
+fi
 
-[[ "$(git branch --show-current)" == "$BOT_BRANCH" ]] || fail 'Branch changed before database update'
-[[ "$(git rev-parse HEAD)" == "$after_pull" ]] || fail 'Commit changed before database update'
+[[ "$(git branch --show-current)" == "$BOT_BRANCH" ]] || fail 'Branch changed after pull'
+[[ "$(git rev-parse HEAD)" == "$after_pull" ]] || fail 'Commit changed after pull'
 
-if $schema_changed; then
+if [[ "$db_sync" == 'always' ]] || { [[ "$db_sync" == 'auto' ]] && $schema_changed; }; then
 	pnpm prisma db push
 	record 'Prisma database push complete'
-else
+elif [[ "$db_sync" == 'auto' ]]; then
 	record 'Prisma database push skipped: schema unchanged'
+else
+	record 'Prisma database push skipped: database sync disabled'
 fi
 
 if $watch; then
 	bash "$SCRIPT_DIR/deploy-watch.sh" &
 	record "Watcher started: pid=$!"
+fi
+
+if [[ "$db_sync" == 'never' ]]; then
+	record "Deploy complete: service restart skipped for $SERVICE_NAME"
+	exit 0
 fi
 
 err_file="${LOG_DIR}/${BOT_NAME}.err"

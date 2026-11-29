@@ -27,6 +27,7 @@ import type { calculateSimpleMonsterDeathChance } from '@/lib/util/smallUtils.js
 
 export type KillableMonsterEffect = (opts: {
 	gearBank: GearBank;
+	metamorphUnlocks?: Bank;
 	quantity: number;
 	monster: KillableMonster;
 	loot: Bank;
@@ -102,6 +103,7 @@ export interface KillableMonster {
 	specialLoot?: (data: {
 		loot: Bank;
 		ownedItems: Bank;
+		metamorphUnlocks?: Bank;
 		quantity: number;
 		cl: Bank;
 		bitfield?: readonly BitField[];

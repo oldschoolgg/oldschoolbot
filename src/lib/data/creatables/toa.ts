@@ -152,8 +152,6 @@ const transMogPets = [
 	['Remnant of akkha', 'Akkhito'],
 	['Remnant of ba-ba', 'Babi'],
 	['Remnant of kephri', 'Kephriti'],
-	['Ancient remnant', "Tumeken's damaged guardian"],
-	['Ancient remnant', "Elidinis' damaged guardian"],
 	['Remnant of zebak', 'Zebo']
 ] as const;
 

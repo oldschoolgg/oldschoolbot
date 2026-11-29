@@ -545,8 +545,8 @@ export const miscBossKillables: KillableMonster[] = [
 				gearSetup: 'mage'
 			}
 		],
-		effect: ({ quantity, gearBank, rng }) => {
-			if (gearBank.bank.has('Charged ice')) return;
+		effect: ({ quantity, gearBank, metamorphUnlocks, rng }) => {
+			if (gearBank.bank.has('Charged ice') || metamorphUnlocks?.has('Charged ice')) return;
 			const loot = new Bank();
 			for (let i = 0; i < quantity; i++) {
 				if (rng.roll(20)) {
@@ -759,8 +759,13 @@ export const miscBossKillables: KillableMonster[] = [
 				defence_stab: 0
 			}
 		},
-		specialLoot: ({ loot, ownedItems }) => {
-			if (loot.has('Coagulated venom') && (ownedItems.has('Coagulated venom') || ownedItems.has('Rax'))) {
+		specialLoot: ({ loot, ownedItems, metamorphUnlocks }) => {
+			if (
+				loot.has('Coagulated venom') &&
+				(ownedItems.has('Coagulated venom') ||
+					ownedItems.has('Rax') ||
+					metamorphUnlocks?.has('Coagulated venom'))
+			) {
 				loot.set('Coagulated venom', 0);
 			}
 		},
