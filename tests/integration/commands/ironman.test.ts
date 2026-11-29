@@ -188,7 +188,9 @@ describe('Ironman Command', () => {
 		const initialUser = await mUserFetch(userId);
 		expect(initialUser.isIronman).toEqual(true);
 		const result = await ironmanCommand(initialUser, null);
-		expect(result).toEqual('You are already an ironman.');
+		expect(result).toEqual(
+			'You are already an ironman. To start over as a non-ironman, use `delete_account: CONFIRM!` to permanently wipe your BSO account.'
+		);
 		const user = await mUserFetch(userId);
 		expect(user.isIronman).toEqual(true);
 	});

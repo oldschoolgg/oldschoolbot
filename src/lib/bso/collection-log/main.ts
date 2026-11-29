@@ -24,10 +24,10 @@ export const tameGearCL = Items.resolveItems([
 	'Divine ring',
 	'Abyssal jibwings (e)',
 	'Demonic jibwings (e)',
-	'3rd age jibwings (e)',
+	'Third age jibwings (e)',
 	'Abyssal jibwings',
 	'Demonic jibwings',
-	'3rd age jibwings'
+	'Third age jibwings'
 ]);
 
 export const customPetsCL = resolveItems([
