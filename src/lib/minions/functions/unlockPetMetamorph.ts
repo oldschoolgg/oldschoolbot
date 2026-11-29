@@ -2,6 +2,7 @@ import { Bank, type ItemBank, Items } from 'oldschooljs';
 
 import { getPetVariation } from '@/lib/petVariations.js';
 import { fetchUserStats } from '@/lib/util/fetchUserStats.js';
+import type { TransactItemsArgs } from '@/lib/util/transactItemsFromBank.js';
 
 export function recordPetMetamorphUnlock(userId: string, itemId: number, quantity: number) {
 	const itemKey = String(itemId);
@@ -21,14 +22,21 @@ export async function fetchPetMetamorphUnlocks(user: MUser) {
 	return new Bank(stats?.metamorph_unlocks as ItemBank | undefined);
 }
 
-export async function changePetMetamorph(user: MUser, petId: number, cost?: Bank) {
+export async function changePetMetamorph(
+	user: MUser,
+	petId: number,
+	cost?: Bank,
+	options?: { rolledRare: boolean; otherQueries: TransactItemsArgs['otherQueries'] }
+) {
 	const form = getPetVariation(petId)?.metamorphs.find(form => form.pet === petId);
-	const collectionLog = form?.addToCollectionLog && !user.cl.has(petId) ? new Bank().add(petId) : undefined;
-	if (cost || collectionLog) {
+	const collectionLog =
+		options?.rolledRare || (form?.addToCollectionLog && !user.cl.has(petId)) ? new Bank().add(petId) : undefined;
+	if (cost || collectionLog || options?.otherQueries) {
 		await user.transactItems({
 			itemsToRemove: cost,
 			otherUpdates: { minion_equippedPet: petId },
-			collectionLog
+			collectionLog,
+			otherQueries: options?.otherQueries
 		});
 	} else {
 		await user.update({ minion_equippedPet: petId });

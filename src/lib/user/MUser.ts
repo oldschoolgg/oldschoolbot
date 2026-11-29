@@ -23,6 +23,7 @@ import type {
 	UserStats,
 	XpGainSource
 } from '@/prisma/main.js';
+import { invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import { addXP } from '@/lib/addXP.js';
 import { MUTEX_CACHE } from '@/lib/cache.js';
 import { generateAllGearImage, generateGearImage } from '@/lib/canvas/generateGearImage.js';
@@ -70,6 +71,24 @@ import { hasSkillReqsRaw } from '@/lib/util/smallUtils.js';
 import { type TransactItemsArgs, transactItemsFromBank } from '@/lib/util/transactItemsFromBank.js';
 import type { JsonKeys } from '@/lib/util.js';
 import { getParsedStashUnits } from '@/mahoji/lib/abstracted_commands/stashUnitsCommand.js';
+
+const autocompleteUserFields = new Set([
+	'bank',
+	'GP',
+	'bitfield',
+	'collectionLogBank',
+	'combat_options',
+	'completed_achievement_diaries',
+	'favoriteItems',
+	'favorite_bh_seeds',
+	'favorite_food',
+	'finished_quest_ids',
+	'minion_equippedPet',
+	'minion_ironman',
+	'slayer_blocked_ids',
+	'slayer_unlocks',
+	'store_bitfield'
+]);
 
 type SpecialRemoveItemsOptions = {
 	isInWilderness?: boolean;
@@ -163,6 +182,15 @@ export class MUserClass extends BaseUser {
 			...otherQueries
 		]);
 		this._updateRawUser(newUser);
+		if (
+			Object.entries(data).some(
+				([key, value]) =>
+					value !== undefined &&
+					(autocompleteUserFields.has(key) || key.startsWith('gear_') || key.startsWith('skills_'))
+			)
+		) {
+			invalidateAutocompleteCache(this.id);
+		}
 		return this;
 	}
 
@@ -361,6 +389,9 @@ RETURNING (monster_scores->>'${monsterID}')::int AS new_kc;
 			update: { [minigame]: { increment: amountToAdd } },
 			create: { user_id: this.id, [minigame]: amountToAdd }
 		});
+		if (minigame === 'corrupted_gauntlet' && result[minigame] === amountToAdd) {
+			invalidateAutocompleteCache(this.id);
+		}
 
 		return {
 			newScore: result[minigame],
@@ -850,6 +881,7 @@ Charge your items using ${globalClient.mentionCommand('minion', 'charge')}.`
 				user_id: true
 			}
 		});
+		if (data.metamorph_unlocks !== undefined) invalidateAutocompleteCache(this.id);
 	}
 
 	async statsBankUpdate(key: JsonKeys<UserStats>, bank: Bank): Promise<void> {

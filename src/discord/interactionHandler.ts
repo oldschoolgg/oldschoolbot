@@ -20,11 +20,6 @@ export async function interactionHandler(client: OldSchoolBotClient, itx: APIInt
 	const user = (itx.member?.user ?? itx.user)!;
 	const userId = user.id;
 
-	if (!DISCORD_USER_IDS_INSERTED_CACHE.has(userId) && user) {
-		void client.upsertDiscordUser(user);
-	}
-
-	if (user?.username) await Cache.updateUsername(user.id, user.username);
 	if (itx.type === InteractionType.ApplicationCommandAutocomplete) {
 		const d: IAutoCompleteInteraction = {
 			id: itx.id,
@@ -37,8 +32,14 @@ export async function interactionHandler(client: OldSchoolBotClient, itx: APIInt
 			command_name: itx.data.name,
 			options: itx.data.options
 		};
-		return autoCompleteHandler(d);
+		return autoCompleteHandler(d, itx.member?.permissions);
 	}
+
+	if (!DISCORD_USER_IDS_INSERTED_CACHE.has(userId) && user) {
+		void client.upsertDiscordUser(user);
+	}
+
+	if (user?.username) await Cache.updateUsername(user.id, user.username);
 
 	const fullUser = await mUserFetch(userId);
 

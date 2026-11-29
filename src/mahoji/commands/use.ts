@@ -1,12 +1,12 @@
 import { Items } from 'oldschooljs';
 
-import { getPetVariation } from '@/lib/petVariations.js';
-import { allUsableItems, useCommand } from '@/mahoji/lib/abstracted_commands/useCommand.js';
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
+import { allUsableItems, getUseItemPartners, useCommand } from '@/mahoji/lib/abstracted_commands/useCommand.js';
 
-function usableItemChoices(user: MUser, query: string) {
+function usableItemChoices(user: MUser) {
 	return user.bank
 		.items()
-		.filter(([item]) => allUsableItems.has(item.id) && item.name.toLowerCase().includes(query))
+		.filter(([item]) => allUsableItems.has(item.id))
 		.map(([item]) => ({ name: item.name, value: item.name }));
 }
 
@@ -24,25 +24,34 @@ export const mahojiUseCommand = defineCommand({
 			name: 'item',
 			description: 'The item you want to pick.',
 			required: true,
-			autocomplete: async ({ value, user }: StringAutoComplete) =>
-				usableItemChoices(user, value?.toLowerCase() ?? '')
+			autocomplete: cachedAutocomplete({
+				async load({ getUser }) {
+					const user = await getUser();
+					return usableItemChoices(user);
+				},
+				match(candidates, { value }) {
+					return candidates.filter(item => item.name.toLowerCase().includes(value?.toLowerCase() ?? ''));
+				}
+			})
 		},
 		{
 			type: 'String',
 			name: 'secondary_item',
 			description: 'Optional second item to use the first one on.',
 			required: false,
-			autocomplete: async ({ value, user }: StringAutoComplete) => {
-				const query = value?.toLowerCase() ?? '';
-				const choices = usableItemChoices(user, query);
-				const equipped = user.user.minion_equippedPet;
-				const variation = equipped === null ? undefined : getPetVariation(equipped);
-				if (equipped !== null && variation?.metamorphs.some(form => form.requires !== undefined)) {
-					const name = Items.getOrThrow(equipped).name;
-					if (name.toLowerCase().includes(query)) choices.unshift({ name, value: String(equipped) });
+			autocomplete: cachedAutocomplete({
+				load({ getUser }) {
+					return getUser();
+				},
+				match(user, { value, options }) {
+					const first = options.item ? Items.getItem(options.item) : null;
+					if (!first) return [];
+					const query = value?.toLowerCase() ?? '';
+					return getUseItemPartners(user, first)
+						.filter(item => item.name.toLowerCase().includes(query))
+						.map(item => ({ name: item.name, value: String(item.id) }));
 				}
-				return choices;
-			}
+			})
 		}
 	],
 	run: async ({ options, user }) => {

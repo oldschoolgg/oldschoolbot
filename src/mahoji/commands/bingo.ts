@@ -18,13 +18,13 @@ import {
 	seasonalManageOptions
 } from '@/mahoji/lib/bingo/seasonalBingo.js';
 
-const bingoAutocomplete = async ({ value, user, guildId }: StringAutoComplete) => {
+const bingoAutocomplete = async ({ value, userId, guildId }: StringAutoComplete) => {
 	const bingos = await prisma.bingo.findMany({
 		where: {
 			OR: [
-				{ bingo_participant: { some: { user_id: user.id } } },
-				{ creator_id: user.id },
-				{ organizers: { has: user.id } },
+				{ bingo_participant: { some: { user_id: userId } } },
+				{ creator_id: userId },
+				{ organizers: { has: userId } },
 				{ is_global: true },
 				...(guildId ? [{ guild_id: guildId }] : [])
 			]

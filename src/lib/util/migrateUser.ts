@@ -1,5 +1,6 @@
 import { UserError } from '@oldschoolgg/toolkit';
 
+import { invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import { cancelUsersListings } from '@/mahoji/lib/abstracted_commands/cancelGEListingCommand.js';
 
 export async function migrateUser(_source: string | MUser, _dest: string | MUser): Promise<string | true> {
@@ -230,6 +231,8 @@ export async function migrateUser(_source: string | MUser, _dest: string | MUser
 
 	try {
 		await prisma.$transaction(transactions);
+		invalidateAutocompleteCache(sourceUser.id);
+		invalidateAutocompleteCache(destUser.id);
 	} catch (err: unknown) {
 		Logging.logError(err as Error);
 		throw new UserError('Error migrating user. Sorry about that!');

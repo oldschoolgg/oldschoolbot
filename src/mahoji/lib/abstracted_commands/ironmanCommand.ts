@@ -1,6 +1,7 @@
 import type { ItemBank } from 'oldschooljs';
 
 import { Prisma } from '@/prisma/main.js';
+import { invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import { BitField, DELETED_USER_ID } from '@/lib/constants.js';
 import { assert } from '@/lib/util/logError.js';
 
@@ -195,6 +196,7 @@ After becoming an ironman:
 	await prisma.user.create({
 		data: createOptions
 	});
+	invalidateAutocompleteCache(user.id);
 	await user.sync();
 
 	// Refund the leagues points they spent

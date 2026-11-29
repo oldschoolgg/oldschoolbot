@@ -92,7 +92,7 @@ export const pohCommand = defineCommand({
 			description: 'Mount an item into your PoH.',
 			options: [
 				{
-					...ownedItemOption(),
+					...ownedItemOption(item => !['Magic stone', 'Coins'].includes(item.name)),
 					name: 'name',
 					description: 'The item you want to mount.',
 					required: true

@@ -15,6 +15,7 @@ import {
 } from '@oldschoolgg/schemas';
 import { cleanUsername, Time } from '@oldschoolgg/toolkit';
 import { isValidDiscordSnowflake, MockedRedis, RedisKeys } from '@oldschoolgg/util';
+import { Mutex } from 'async-mutex';
 import { Redis } from 'ioredis';
 
 import type { Guild } from '@/prisma/main.js';
@@ -62,6 +63,7 @@ type GuildSettingsUpdate = Partial<{
 
 class CacheManager {
 	private client: Redis;
+	private disabledCommandsMutex = new Mutex();
 
 	constructor() {
 		if (globalConfig.isProduction) {
@@ -578,8 +580,40 @@ class CacheManager {
 		return res;
 	}
 
-	async setDisabledCommands(newDisabledCommands: string[]): Promise<void> {
-		await this.setJson(BotKeys.DisabledCommands, newDisabledCommands);
+	async setCommandDisabled(path: string, disabled: boolean): Promise<boolean> {
+		if (this.client instanceof MockedRedis) {
+			return this.disabledCommandsMutex.runExclusive(async () => {
+				const paths = await this.getDisabledCommands();
+				if (paths.includes(path) === disabled) return false;
+				await this.setJson(
+					BotKeys.DisabledCommands,
+					disabled ? [...paths, path] : paths.filter(p => p !== path)
+				);
+				return true;
+			});
+		}
+
+		const changed = await this.client.eval(
+			`local paths = cjson.decode(redis.call('GET', KEYS[1]) or '[]')
+			local path = ARGV[1]
+			local disable = ARGV[2] == '1'
+			local found = false
+			for i = #paths, 1, -1 do
+				if paths[i] == path then
+					found = true
+					if not disable then table.remove(paths, i) end
+				end
+			end
+			if found == disable then return 0 end
+			if disable then table.insert(paths, path) end
+			redis.call('SET', KEYS[1], #paths == 0 and '[]' or cjson.encode(paths))
+			return 1`,
+			1,
+			BotKeys.DisabledCommands,
+			path,
+			disabled ? '1' : '0'
+		);
+		return changed === 1;
 	}
 
 	async getExtraSettings({ forceRefresh = false }: { forceRefresh?: boolean } = {}): Promise<IExtraSettings> {

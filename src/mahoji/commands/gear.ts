@@ -2,6 +2,7 @@ import { GearSetupTypes, GearStat } from '@oldschoolgg/gear';
 import { toTitleCase } from '@oldschoolgg/toolkit';
 import { Items } from 'oldschooljs';
 
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { choicesOf, equippedItemOption, gearPresetOption, gearSetupOption, ownedItemOption } from '@/discord/index.js';
 import { canvasToBuffer, createCanvas, loadImage } from '@/lib/canvas/canvasUtil.js';
 import { BOT_TYPE } from '@/lib/constants.js';
@@ -21,15 +22,17 @@ import { petChangeCommand, petMorphAutocomplete } from '@/mahoji/lib/abstracted_
 
 const gearValidationChecks = new Set();
 
-const petEquipAutocomplete = async ({ value, user }: StringAutoComplete) =>
-	allPetIDs
-		.filter(id => user.bank.has(id))
-		.map(id => ({ id, name: Items.itemNameFromId(id) }))
-		.filter(item => item.name && (!value || item.name.toLowerCase().includes(value.toLowerCase())))
-		.map(item => ({
-			name: `${item.name}`,
-			value: String(item.id)
-		}));
+const petEquipAutocomplete = cachedAutocomplete({
+	async load({ getUser }) {
+		const user = await getUser();
+		return allPetIDs.filter(id => user.bank.has(id)).map(id => ({ id, name: Items.itemNameFromId(id) }));
+	},
+	match(candidates, { value }) {
+		return candidates
+			.filter(item => item.name && (!value || item.name.toLowerCase().includes(value.toLowerCase())))
+			.map(item => ({ name: `${item.name}`, value: String(item.id) }));
+	}
+});
 
 export const gearCommand = defineCommand({
 	name: 'gear',
@@ -86,15 +89,15 @@ export const gearCommand = defineCommand({
 					required: true
 				},
 				{
-					...equippedItemOption,
-					name: 'item',
-					description: 'The item you want to unequip.',
-					required: false
-				},
-				{
 					type: 'Boolean',
 					name: 'all',
 					description: 'Unequip everything in this setup?',
+					required: false
+				},
+				{
+					...equippedItemOption,
+					name: 'item',
+					description: 'The item you want to unequip.',
 					required: false
 				}
 			]
@@ -135,7 +138,7 @@ export const gearCommand = defineCommand({
 				{
 					type: 'Subcommand',
 					name: 'change',
-					description: 'Change your equipped pet’s appearance.',
+					description: 'Change your equipped petâ€™s appearance.',
 					options: [
 						{
 							type: 'String',

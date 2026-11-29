@@ -19,13 +19,15 @@ export const mixCommand = defineCommand({
 			name: 'name',
 			description: 'The potion you want to mix.',
 			required: true,
-			autocomplete: async ({ value }: StringAutoComplete) => {
-				return Herblore.Mixables.map(i => i.item.name)
-					.filter(name => (!value ? true : name.toLowerCase().includes(value.toLowerCase())))
-					.map(i => ({
-						name: i,
-						value: i
-					}));
+			autocomplete: async ({ value, options }: StringAutoComplete) => {
+				const useWesley = options.wesley === 'true';
+				const useZahur = options.zahur === 'true';
+				const search = value?.toLowerCase() ?? '';
+				return Herblore.Mixables.filter(
+					item =>
+						((!useWesley && !useZahur) || (useWesley && item.wesley) || (useZahur && item.zahur)) &&
+						item.item.name.toLowerCase().includes(search)
+				).map(({ item }) => ({ name: item.name, value: item.name }));
 			}
 		},
 		{

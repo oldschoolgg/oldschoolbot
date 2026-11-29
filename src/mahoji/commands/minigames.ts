@@ -1,3 +1,4 @@
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { choicesOf } from '@/discord/index.js';
 import { NMZ_STRATEGY } from '@/lib/constants.js';
 import TrekShopItems from '@/lib/data/buyables/trekBuyables.js';
@@ -101,7 +102,6 @@ import {
 	volcanicMineShopCommand,
 	volcanicMineStatsCommand
 } from '@/mahoji/lib/abstracted_commands/volcanicMineCommand.js';
-
 export const minigamesCommand = defineCommand({
 	name: 'minigames',
 	description: 'Send your minion to do various minigames.',
@@ -427,17 +427,6 @@ export const minigamesCommand = defineCommand({
 					description: 'Exchange reward tokens.',
 					options: [
 						{
-							name: 'reward',
-							description: 'The reward to purchase.',
-							type: 'String',
-							required: true,
-							autocomplete: async ({ value }: StringAutoComplete) => {
-								return TrekShopItems.filter(i =>
-									!value ? true : i.name.toLowerCase().includes(value.toLowerCase())
-								).map(i => ({ name: i.name, value: i.name }));
-							}
-						},
-						{
 							name: 'difficulty',
 							description: 'The difficulty of token to use',
 							type: 'String',
@@ -456,6 +445,35 @@ export const minigamesCommand = defineCommand({
 									value: 'Hard'
 								}
 							]
+						},
+						{
+							name: 'reward',
+							description: 'The reward to purchase.',
+							type: 'String',
+							required: true,
+							autocomplete: async ({ value, options }: StringAutoComplete) => {
+								const search = value?.toLowerCase() ?? '';
+								return TrekShopItems.filter(
+									item =>
+										item.name.toLowerCase().includes(search) ||
+										item.aliases?.some(alias => alias.includes(search))
+								).map(item => {
+									const range = {
+										Easy: item.easyRange,
+										Medium: item.medRange,
+										Hard: item.hardRange
+									};
+									const difficulty = options.difficulty;
+									const bounds =
+										difficulty === 'Easy' || difficulty === 'Medium' || difficulty === 'Hard'
+											? range[difficulty]
+											: undefined;
+									return {
+										name: bounds ? `${item.name} (${bounds.join('–')} roll per token)` : item.name,
+										value: item.name
+									};
+								});
+							}
 						},
 
 						{
@@ -654,18 +672,24 @@ export const minigamesCommand = defineCommand({
 							name: 'herb',
 							description: 'The herb you want to use for paste.',
 							required: true,
-							autocomplete: async ({ value, user }: StringAutoComplete) => {
-								return mixologyHerbs
-									.filter(h => (!value ? true : h.name.toLowerCase().includes(value.toLowerCase())))
-									.map(h => {
-										const qty = user.bank.amount(h.name);
-										return {
-											name: `${h.name}${qty > 0 ? ` (${qty}x Owned)` : ''}`,
-											value: h.name
-										};
-									})
-									.slice(0, 25);
-							}
+							autocomplete: cachedAutocomplete({
+								async load({ getUser }) {
+									const user = await getUser();
+									return mixologyHerbs.map(herb => ({
+										name: herb.name,
+										quantity: user.bank.amount(herb.name)
+									}));
+								},
+								match(candidates, { value }) {
+									return candidates
+										.filter(herb => !value || herb.name.toLowerCase().includes(value.toLowerCase()))
+										.map(({ name, quantity }) => ({
+											name: quantity > 0 ? `${name} (${quantity}x Owned)` : name,
+											value: name
+										}))
+										.slice(0, 25);
+								}
+							})
 						},
 						{
 							type: 'Integer',
@@ -1140,7 +1164,17 @@ export const minigamesCommand = defineCommand({
 							description: 'The pyre logs you want to use.',
 							type: 'String',
 							required: true,
-							choices: shadesLogs.map(i => ({ name: i.oiledLog.name, value: i.oiledLog.name }))
+							autocomplete: async ({ value, options }: StringAutoComplete) => {
+								const shade = shades.find(candidate => candidate.shadeName === options.shade);
+								const search = value?.toLowerCase() ?? '';
+								return shadesLogs
+									.filter(
+										log =>
+											(!shade || Boolean(log.prayerXP[shade.shadeName])) &&
+											log.oiledLog.name.toLowerCase().includes(search)
+									)
+									.map(log => ({ name: log.oiledLog.name, value: log.oiledLog.name }));
+							}
 						}
 					]
 				},

@@ -2,6 +2,8 @@ import { formatDuration, stringMatches, Time } from '@oldschoolgg/toolkit';
 import { Bank, Monsters } from 'oldschooljs';
 
 import { activity_type_enum } from '@/prisma/main/enums.js';
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
+import { defineOption } from '@/discord/index.js';
 import { TokkulShopItems } from '@/lib/data/buyables/tokkulBuyables.js';
 import type { TokkulShopOptions } from '@/lib/types/minions.js';
 import { formatTripDuration } from '@/lib/util/minionUtils.js';
@@ -10,6 +12,36 @@ const { TzTokJad } = Monsters;
 
 const TIME_PER_50 = Time.Second;
 const TIME_PER_1 = TIME_PER_50 / 50;
+
+const tokkulShopItemOption = (action: 'buy' | 'sell') =>
+	defineOption({
+		name: 'name',
+		description: action === 'buy' ? 'The item you want to purchase.' : 'The item you want to sell.',
+		type: 'String',
+		required: true,
+		autocomplete: cachedAutocomplete({
+			load({ getUser }) {
+				return getUser();
+			},
+			match(user, { value, options }) {
+				const quantity = Number(options.quantity) || 1;
+				const query = value.toLowerCase();
+				const hasDiary = user.hasDiary('karamja.easy');
+				return TokkulShopItems.filter(item => {
+					if (!item.name.toLowerCase().includes(query)) return false;
+					if (action === 'sell') {
+						return (
+							Boolean(item.tokkulReturn && item.diaryTokkulReturn) &&
+							user.bank.amount(item.itemID) >= quantity
+						);
+					}
+					const cost = hasDiary ? item.diaryTokkulCost : item.tokkulCost;
+					if (!item.stock || !item.tokkulCost || !item.diaryTokkulCost || !cost) return false;
+					return user.bank.amount('Tokkul') >= cost * quantity;
+				}).map(item => ({ name: item.name, value: item.name }));
+			}
+		})
+	});
 
 export const tksCommand = defineCommand({
 	name: 'tokkulshop',
@@ -26,25 +58,13 @@ export const tksCommand = defineCommand({
 			description: 'Buy an item in exchange for tokkul',
 			options: [
 				{
-					name: 'name',
-					description: 'The item you want to purchase.',
-					type: 'String',
-					required: true,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						return TokkulShopItems.filter(i =>
-							!value ? true : i.name.toLowerCase().includes(value.toLowerCase())
-						)
-							.filter(i => i.tokkulCost! > 0)
-							.map(i => ({ name: i.name, value: i.name }));
-					}
-				},
-				{
 					name: 'quantity',
 					description: 'The quantity you want to purchase.',
 					type: 'Integer',
 					required: true,
 					min_value: 1
-				}
+				},
+				tokkulShopItemOption('buy')
 			]
 		},
 		{
@@ -53,25 +73,13 @@ export const tksCommand = defineCommand({
 			description: 'Sell an item in exchange for tokkul',
 			options: [
 				{
-					name: 'name',
-					description: 'The item you want to sell.',
-					type: 'String',
-					required: true,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						return TokkulShopItems.filter(i =>
-							!value ? true : i.name.toLowerCase().includes(value.toLowerCase())
-						)
-							.filter(i => i.tokkulReturn! > 0)
-							.map(i => ({ name: i.name, value: i.name }));
-					}
-				},
-				{
 					name: 'quantity',
 					description: 'The quantity you want to sell.',
 					type: 'Integer',
 					required: true,
 					min_value: 1
-				}
+				},
+				tokkulShopItemOption('sell')
 			]
 		}
 	],

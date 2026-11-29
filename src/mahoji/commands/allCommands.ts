@@ -1,3 +1,4 @@
+import { indexCommandPaths } from '@/discord/commands/commandPaths.js';
 import { globalConfig } from '@/lib/constants.js';
 import { activitiesCommand } from '@/mahoji/commands/activities.js';
 import { adminCommand } from '@/mahoji/commands/admin.js';
@@ -183,3 +184,5 @@ for (const cmd of allCommandsDONTIMPORT) {
 	}
 	names.add(cmd.name);
 }
+
+indexCommandPaths(allCommandsDONTIMPORT);

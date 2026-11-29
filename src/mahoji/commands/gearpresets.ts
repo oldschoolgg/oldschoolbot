@@ -120,15 +120,20 @@ const slotOptions = Object.values(EquipmentSlot).map(slot =>
 		name: slot,
 		description: `The item you want to put in the ${slot} slot in this gear setup.`,
 		required: false,
-		autocomplete: async ({ value }: StringAutoComplete) => {
-			const matchingItems = (
-				value
-					? allEquippableItems.filter(i => i.name.toLowerCase().includes(value.toLowerCase()))
-					: allEquippableItems
-			)
-				.filter(i => i.equipment?.slot === slot)
-				.slice(0, 20)
-				.map(i => ({ name: i.name, value: i.name }));
+		autocomplete: async ({ value, options }: StringAutoComplete) => {
+			const twoHandedItem = Items.getItem(options[EquipmentSlot.TwoHanded]);
+			const blockedByTwoHanded =
+				(slot === EquipmentSlot.Weapon || slot === EquipmentSlot.Shield) &&
+				twoHandedItem?.equipment?.slot === EquipmentSlot.TwoHanded;
+			const matchingItems = blockedByTwoHanded
+				? []
+				: (value
+						? allEquippableItems.filter(i => i.name.toLowerCase().includes(value.toLowerCase()))
+						: allEquippableItems
+					)
+						.filter(i => i.equipment?.slot === slot)
+						.slice(0, 20)
+						.map(i => ({ name: i.name, value: i.name }));
 			if (!value || 'none'.includes(value.toLowerCase())) {
 				matchingItems.unshift({ name: 'None', value: 'none' });
 				if (matchingItems.length > 20) matchingItems.pop();

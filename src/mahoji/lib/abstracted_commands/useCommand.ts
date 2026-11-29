@@ -146,6 +146,29 @@ export const allUsableItems = new Set([
 	...petUnlockItemIds
 ]);
 
+export function getUseItemPartners(user: MUser, item: Item) {
+	const equipped = user.user.minion_equippedPet;
+	const variation = equipped === null ? undefined : getPetVariation(equipped);
+
+	if (petUnlockItemIds.has(item.id)) {
+		return equipped !== null && variation?.metamorphs.some(form => form.requires === item.id)
+			? [Items.getOrThrow(equipped)]
+			: [];
+	}
+
+	if (variation && getPetVariation(item.id)?.base === variation.base) {
+		const unlockIds = new Set(variation.metamorphs.map(form => form.requires).filter(notEmpty));
+		return [...unlockIds].filter(id => user.bank.has(id)).map(id => Items.getOrThrow(id));
+	}
+
+	return genericUsables.flatMap(usable => {
+		if (usable.items.length !== 2) return [];
+		const [first, second] = usable.items;
+		const partner = first.id === item.id ? second : second.id === item.id ? first : undefined;
+		return partner && user.bank.has(partner.id) ? [partner] : [];
+	});
+}
+
 export async function useCommand(user: MUser, _firstItem: string, _secondItem?: string) {
 	const firstItem = Items.getItem(_firstItem);
 	const secondItem = _secondItem === undefined ? null : Items.getItem(_secondItem);

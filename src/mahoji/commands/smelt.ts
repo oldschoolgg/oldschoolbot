@@ -20,8 +20,10 @@ export const smeltingCommand = defineCommand({
 			name: 'name',
 			description: 'The name of the thing you want to smelt.',
 			required: true,
-			autocomplete: async ({ value }: StringAutoComplete) => {
-				return Smithing.Bars.filter(bar => bar.name.toLowerCase().includes(value.toLowerCase()))
+			autocomplete: async ({ value, options }: StringAutoComplete) => {
+				const bars = options.blast_furnace === 'true' ? Smithing.BlastableBars : Smithing.Bars;
+				return bars
+					.filter(bar => bar.name.toLowerCase().includes(value.toLowerCase()))
 					.slice(0, 10)
 					.map(i => ({ name: i.name, value: i.name }));
 			}

@@ -1,6 +1,7 @@
-import type { APIApplicationCommandOptionChoice, APIAttachment } from '@oldschoolgg/discord';
+import type { APIAttachment } from '@oldschoolgg/discord';
 import type { IAutoCompleteInteractionOption, IChannel, IMember, IRole, IUser } from '@oldschoolgg/schemas';
 
+import type { AutocompleteCallback } from '../autocompleteCache.js';
 import type { AnyArr, Lit, Simplify, ToObj, UnionToIntersection } from './typeUtils.js';
 
 export interface MahojiUserOption {
@@ -16,8 +17,10 @@ export interface CommandOptions {
 
 export type BaseAutoCompleteOptions = {
 	userId: string;
-	user: MUser;
 	guildId: string | null;
+	channelId?: string | null;
+	memberPermissions?: string;
+	options: Readonly<Record<string, string | undefined>>;
 	rawOptions?: IAutoCompleteInteractionOption[];
 };
 
@@ -33,7 +36,7 @@ export type NumberOption<C extends AnyArr<{ name: string; value: number }> = Any
 	{
 		type: 'Integer' | 'Number';
 		choices?: C;
-		autocomplete?: (options: NumberAutoComplete) => Promise<APIApplicationCommandOptionChoice<number>[]>;
+		autocomplete?: AutocompleteCallback<number>;
 		min_value?: number;
 		max_value?: number;
 	};
@@ -42,7 +45,7 @@ export type StringOption<C extends AnyArr<{ name: string; value: string }> = Any
 	{
 		type: 'String';
 		choices?: C;
-		autocomplete?: (options: StringAutoComplete) => Promise<APIApplicationCommandOptionChoice<string>[]>;
+		autocomplete?: AutocompleteCallback<string>;
 	};
 
 type ChoiceValueUnion<C> = C extends AnyArr<infer E> ? (E extends { value: infer V } ? V : never) : never;

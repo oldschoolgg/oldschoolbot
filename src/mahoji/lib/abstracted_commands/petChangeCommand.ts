@@ -1,10 +1,12 @@
 import { ButtonBuilder, ButtonStyle, collectSingleInteraction, SpecialResponse } from '@oldschoolgg/discord';
-import { sleep, stringMatches, stringSearch, Time } from '@oldschoolgg/toolkit';
+import { Events, formatOrdinal, sleep, stringMatches, stringSearch, Time } from '@oldschoolgg/toolkit';
 import type { RNGProvider } from 'node-rng';
 import { Bank, Items } from 'oldschooljs';
 import { chunk } from 'remeda';
 
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { petMetamorphChatMsg } from '@/lib/canvas/petMetamorphChatMsg.js';
+import { allPetIDs } from '@/lib/data/CollectionsExport.js';
 import { metamorphPetCreatables } from '@/lib/data/createables.js';
 import {
 	changePetMetamorph,
@@ -13,75 +15,106 @@ import {
 } from '@/lib/minions/functions/unlockPetMetamorph.js';
 import { allPetVariations, getPetVariation, type PetVariation } from '@/lib/petVariations.js';
 
-async function getPetTargets(user: MUser, petId: number, variation: PetVariation) {
-	const unlocks = variation.metamorphs.some(form => form.requires !== undefined)
-		? await fetchPetMetamorphUnlocks(user)
-		: new Bank();
-	const bank = user.bankWithGP;
-	return Promise.all(
-		variation.metamorphs.map(async form => {
-			const petName = Items.getOrThrow(form.pet).name;
-			const freeReturn = form.freeFrom?.includes(petId);
-			const unlockItem =
-				!freeReturn && form.requires !== undefined && !unlocks.has(form.requires) ? form.requires : undefined;
-
-			const costs = freeReturn
-				? []
-				: (form.cost ?? []).map(cost =>
-						user.isIronman && cost.amount('Coins') === 5_000_000
-							? cost.clone().remove('Coins', 5_000_000).add('Coins', 500_000)
-							: cost
-					);
-			const affordableCost = costs.find(cost =>
-				bank.has(unlockItem === undefined ? cost : cost.clone().add(unlockItem))
-			);
-			const requirement = await form.customRequirement?.(user);
-			const requirementFailure = typeof requirement === 'string' ? requirement : undefined;
-			const canChoose =
-				requirementFailure === undefined &&
-				(unlockItem === undefined || bank.has(unlockItem)) &&
-				(costs.length === 0 || affordableCost !== undefined);
-			const chance = form.chance ?? 1;
-			const odds = chance > 1 ? ` (1 in ${chance.toLocaleString('en-US')})` : '';
-			const unlockText = unlockItem === undefined ? '' : `${Items.getOrThrow(unlockItem).name} (one-time unlock)`;
-			const costText = [unlockText, costs.join(' **OR** ')].filter(Boolean).join(' + ');
-
-			return {
-				petId: form.pet,
-				petName,
-				name: `${petName}${odds}`,
-				chance,
-				costText,
-				requiredItem: form.requires,
-				requirementFailure,
-				unlockItem,
-				affordableCost,
-				canChoose,
-				costs
-			};
-		})
-	);
-}
-
-type PetTarget = Awaited<ReturnType<typeof getPetTargets>>[number];
-
-export async function petMorphAutocomplete({ value, user }: StringAutoComplete) {
-	const petId = user.user.minion_equippedPet;
-	if (!petId) return [];
-	const variation = getPetVariation(petId);
-	if (!variation) return [];
-	const query = value?.trim() ?? '';
-	const targets = await getPetTargets(user, petId, variation);
-	return targets
-		.filter(
-			target =>
-				target.petId !== petId &&
-				target.canChoose &&
-				(stringSearch(query, target.name) || (target.costText && stringSearch(query, target.costText)))
+async function loadPetTargetState(user: MUser, variations: Iterable<PetVariation>) {
+	const forms = new Set([...variations].flatMap(variation => variation.metamorphs));
+	const requirementFailures = new Map<PetVariation['metamorphs'][number], string>();
+	const [unlocks] = await Promise.all([
+		[...forms].some(form => form.requires !== undefined) ? fetchPetMetamorphUnlocks(user) : new Bank(),
+		Promise.all(
+			[...forms]
+				.filter(form => form.customRequirement)
+				.map(async form => {
+					const requirement = await form.customRequirement?.(user);
+					if (typeof requirement === 'string') requirementFailures.set(form, requirement);
+				})
 		)
-		.map(target => ({ name: target.name, value: String(target.petId) }))
-		.slice(0, 25);
+	]);
+	return { unlocks, requirementFailures, bank: user.bankWithGP, isIronman: user.isIronman };
 }
+
+function getPetTargetsFromState(
+	petId: number,
+	variation: PetVariation,
+	state: Awaited<ReturnType<typeof loadPetTargetState>>
+) {
+	return variation.metamorphs.map(form => {
+		const petName = Items.getOrThrow(form.pet).name;
+		const freeReturn = form.freeFrom?.includes(petId);
+		const unlockItem =
+			!freeReturn && form.requires !== undefined && !state.unlocks.has(form.requires) ? form.requires : undefined;
+
+		const costs = freeReturn
+			? []
+			: (form.cost ?? []).map(cost =>
+					state.isIronman && cost.amount('Coins') === 5_000_000
+						? cost.clone().remove('Coins', 5_000_000).add('Coins', 500_000)
+						: cost
+				);
+		const affordableCost = costs.find(cost =>
+			state.bank.has(unlockItem === undefined ? cost : cost.clone().add(unlockItem))
+		);
+		const requirementFailure = state.requirementFailures.get(form);
+		const canChoose =
+			requirementFailure === undefined &&
+			(unlockItem === undefined || state.bank.has(unlockItem)) &&
+			(costs.length === 0 || affordableCost !== undefined);
+		const chance = form.chance ?? 1;
+		const odds = chance > 1 ? ` (1 in ${chance.toLocaleString('en-US')})` : '';
+		const unlockText = unlockItem === undefined ? '' : `${Items.getOrThrow(unlockItem).name} (one-time unlock)`;
+		const costText = [unlockText, costs.join(' **OR** ')].filter(Boolean).join(' + ');
+
+		return {
+			petId: form.pet,
+			petName,
+			name: `${petName}${odds}`,
+			chance,
+			costText,
+			requiredItem: form.requires,
+			requirementFailure,
+			unlockItem,
+			affordableCost,
+			canChoose,
+			costs
+		};
+	});
+}
+
+async function getPetTargets(user: MUser, petId: number, variation: PetVariation) {
+	return getPetTargetsFromState(petId, variation, await loadPetTargetState(user, [variation]));
+}
+
+type PetTarget = ReturnType<typeof getPetTargetsFromState>[number];
+
+export const petMorphAutocomplete = cachedAutocomplete({
+	async load({ getUser }) {
+		const user = await getUser();
+		const equippedPet = user.user.minion_equippedPet;
+		const petIds = new Set(allPetIDs.filter(id => user.bank.has(id)));
+		if (equippedPet !== null) petIds.add(equippedPet);
+
+		const variations = new Map<number, PetVariation>();
+		for (const petId of petIds) {
+			const variation = getPetVariation(petId);
+			if (variation) variations.set(petId, variation);
+		}
+
+		return { equippedPet, variations, state: await loadPetTargetState(user, variations.values()) };
+	},
+	match({ equippedPet, variations, state }, { value }) {
+		const variation = equippedPet === null ? undefined : variations.get(equippedPet);
+		if (equippedPet === null || !variation) return [];
+		const query = value?.trim() ?? '';
+		return getPetTargetsFromState(equippedPet, variation, state)
+			.filter(
+				target =>
+					target.petId !== equippedPet &&
+					target.canChoose &&
+					(stringSearch(query, target.name) || (target.costText && stringSearch(query, target.costText)))
+			)
+			.slice(0, 25)
+			.map(target => ({ name: target.name, value: String(target.petId) }));
+	}
+});
 
 type RarePetTarget = Pick<PetTarget, 'petId' | 'petName' | 'chance'>;
 type RandomPetForms = { commonPetIds: number[]; rareTargets: RarePetTarget[] };
@@ -123,14 +156,40 @@ function canRollAnotherForm(forms: RandomPetForms, currentPetId: number) {
 
 function rollPetMorph(forms: RandomPetForms, currentPetId: number, rolls: 1 | 10, rng: RNGProvider) {
 	const rareTargets = forms.rareTargets.filter(form => form.petId !== currentPetId);
+	const attempts = new Map<number, number>();
 	for (let roll = 0; roll < rolls; roll++) {
 		for (const target of rareTargets) {
-			if (rng.roll(target.chance)) return target.petId;
+			attempts.set(target.petId, roll + 1);
+			if (rng.roll(target.chance)) return { nextPetId: target.petId, rolledRare: target, attempts };
 		}
 	}
 
 	const otherPetIds = forms.commonPetIds.filter(petId => petId !== currentPetId);
-	return otherPetIds.length > 0 ? rng.pick(otherPetIds) : currentPetId;
+	return {
+		nextPetId: otherPetIds.length > 0 ? rng.pick(otherPetIds) : currentPetId,
+		rolledRare: undefined,
+		attempts
+	};
+}
+
+function recordMetamorphAttempts(userId: string, attempts: Map<number, number>, awardedPetId?: number) {
+	// Item transactions run this query after adding the rolled pet to the collection log.
+	const awardedPetKey = awardedPetId?.toString() ?? null;
+	return prisma.$executeRaw`
+		INSERT INTO user_stats (user_id, metamorph_tracking)
+		SELECT ${BigInt(userId)}, jsonb_object_agg(attempt.key, attempt.value)
+		FROM users
+		CROSS JOIN jsonb_each(${JSON.stringify(Object.fromEntries(attempts))}::jsonb) AS attempt
+		WHERE users.id = ${userId}
+			AND COALESCE((users."collectionLogBank"->>attempt.key)::int, 0) =
+				CASE WHEN attempt.key = ${awardedPetKey}::text THEN 1 ELSE 0 END
+		HAVING COUNT(*) > 0
+		ON CONFLICT (user_id) DO UPDATE
+		SET metamorph_tracking = user_stats.metamorph_tracking || (
+			SELECT jsonb_object_agg(key, COALESCE((user_stats.metamorph_tracking->>key)::int, 0) + value::int)
+			FROM jsonb_each_text(EXCLUDED.metamorph_tracking)
+		)
+	`;
 }
 
 async function preparePetChange(
@@ -308,16 +367,29 @@ async function runRandomPetChange(
 			return SpecialResponse.RespondedManually;
 		}
 
-		const nextPetId = rollPetMorph(forms, petId, rolls, rng);
+		const { nextPetId, rolledRare, attempts } = rollPetMorph(forms, petId, rolls, rng);
 		const changed = nextPetId !== petId;
+		const trackingQuery = [...attempts.keys()].some(id => !user.cl.has(id))
+			? recordMetamorphAttempts(user.id, attempts, rolledRare?.petId)
+			: undefined;
 		if (changed) {
-			await changePetMetamorph(user, nextPetId);
+			await changePetMetamorph(user, nextPetId, undefined, {
+				rolledRare: Boolean(rolledRare),
+				otherQueries: trackingQuery ? [trackingQuery] : undefined
+			});
 			petId = nextPetId;
+		} else if (trackingQuery) {
+			await user.transactItems({ otherQueries: [trackingQuery] });
+		}
+		if (rolledRare && rolledRare.chance >= 5000) {
+			globalClient.emit(
+				Events.ServerNotification,
+				`${user.badgedUsername} just got their ${formatOrdinal(user.cl.amount(nextPetId))} **${rolledRare.petName}**`
+			);
 		}
 		const petName = Items.getOrThrow(petId).name;
 		const message = changed ? `Your pet changed to ${petName}.` : `Your pet is still ${petName}.`;
 
-		const rolledRare = changed && forms.rareTargets.some(target => target.petId === petId);
 		if (!allowRetries || rolledRare || retries >= PET_CHANGE_RETRY_LIMIT) {
 			return showPetMorphResult(interaction, petId, message);
 		}
