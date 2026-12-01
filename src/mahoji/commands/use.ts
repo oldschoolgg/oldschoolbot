@@ -16,7 +16,7 @@ export const mahojiUseCommand = defineCommand({
 	description: 'Use items/things.',
 	attributes: {
 		requiresMinion: true,
-		examples: ['/use name:Mithril seeds']
+		examples: ['/use item:Mithril seeds']
 	},
 	options: [
 		{

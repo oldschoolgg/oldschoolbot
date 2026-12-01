@@ -709,7 +709,7 @@ const ironmanOnlyOption = defineOption({
 
 export const leaderboardCommand = defineCommand({
 	name: 'lb',
-	description: 'Simulate killing monsters.',
+	description: 'Leaderboards',
 	options: [
 		{
 			type: 'Subcommand',
@@ -849,7 +849,7 @@ export const leaderboardCommand = defineCommand({
 				{
 					type: 'String',
 					name: 'course',
-					description: 'The particular creature you want to check.',
+					description: 'The Agility course to rank by laps completed.',
 					required: true,
 					autocomplete: async ({ value }: StringAutoComplete) => {
 						return Agility.Courses.filter(i =>

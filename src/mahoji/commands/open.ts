@@ -43,7 +43,8 @@ export const openCommand = defineCommand({
 		{
 			type: 'Integer',
 			name: 'quantity',
-			description: 'The quantity you want to open. Defaults to one, or max possible with open_until.',
+			description:
+				'Defaults to 1. With unlimited Open Until enabled, the default for open_until is all available.',
 			required: false,
 			min_value: 1,
 			max_value: 100_000

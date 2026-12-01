@@ -824,7 +824,8 @@ export const toolsCommand = defineCommand({
 				{
 					type: 'Subcommand',
 					name: 'drystreak',
-					description: "Show's the biggest drystreaks for certain drops from a certain monster.",
+					description:
+						'Show the longest dry streaks for a drop from a boss, minigame, clue scroll, or other source.',
 					options: [
 						{
 							type: 'String',

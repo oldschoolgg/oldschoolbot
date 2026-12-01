@@ -14,14 +14,6 @@ export function recordPetMetamorphUnlock(userId: string, itemId: number, quantit
 	`;
 }
 
-export async function fetchPetMetamorphUnlocks(user: MUser) {
-	const stats = await prisma.userStats.findUnique({
-		where: { user_id: BigInt(user.id) },
-		select: { metamorph_unlocks: true }
-	});
-	return new Bank(stats?.metamorph_unlocks as ItemBank | undefined);
-}
-
 export async function changePetMetamorph(
 	user: MUser,
 	petId: number,

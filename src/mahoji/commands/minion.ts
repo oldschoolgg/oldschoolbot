@@ -135,7 +135,7 @@ export const minionCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'buy',
-			description: 'Buy a minion so you can start playing the bot!',
+			description: 'Get a free minion and start playing.',
 			options: [
 				{
 					type: 'Boolean',
@@ -405,7 +405,7 @@ export const minionCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'daily',
-			description: 'Claim some daily free GP.'
+			description: 'Answer a daily trivia question to earn rewards.'
 		},
 		{
 			type: 'Subcommand',

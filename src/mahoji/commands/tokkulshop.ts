@@ -49,7 +49,10 @@ export const tksCommand = defineCommand({
 	attributes: {
 		requiresMinion: true,
 		categoryFlags: ['minion'],
-		examples: ['/tokkulshop buy Obsidian platebody', '/tokkulshop sell Chaos rune 5000']
+		examples: [
+			'/tokkulshop buy quantity:1 name:Obsidian platebody',
+			'/tokkulshop sell quantity:5000 name:Chaos rune'
+		]
 	},
 	options: [
 		{

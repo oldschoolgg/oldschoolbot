@@ -1,29 +1,12 @@
 import { Emoji, Events } from '@oldschoolgg/toolkit';
 import { Bank, EItem, itemID } from 'oldschooljs';
 
+import { getRiftGuardianUnlockQueries } from '@/lib/minions/functions/petMetamorphUnlocks.js';
 import { bloodEssence, raimentBonus } from '@/lib/skilling/functions/calcsRunecrafting.js';
 import Runecraft from '@/lib/skilling/skills/runecraft.js';
 import type { RunecraftActivityTaskOptions } from '@/lib/types/minions.js';
 import { skillingPetDropRate } from '@/lib/util.js';
 import { calcMaxRCQuantity } from '@/mahoji/mahojiSettings.js';
-
-const riftGuardianVariants = [
-	'air',
-	'mind',
-	'water',
-	'earth',
-	'fire',
-	'body',
-	'cosmic',
-	'chaos',
-	'nature',
-	'law',
-	'death',
-	'soul',
-	'astral',
-	'blood',
-	'wrath'
-];
 
 export const runecraftTask: MinionTask = {
 	type: 'Runecraft',
@@ -78,13 +61,9 @@ export const runecraftTask: MinionTask = {
 		let collectionLog: true | Bank = true;
 		const { petDropRate } = skillingPetDropRate(user, 'runecraft', 1_795_758);
 		if (rng.roll(Math.ceil(petDropRate / essenceQuantity))) {
-			const variant = rune.inputTalisman
-				? rng.pick(riftGuardianVariants)!
-				: rune.name.toLowerCase().replace(/ rune$/, '');
-			const awardedPetId = itemID(`Rift guardian (${variant})`);
-			loot.add(awardedPetId);
+			loot.add(rune.riftGuardian);
 			const basePetId = itemID('Rift guardian');
-			if (awardedPetId !== basePetId) collectionLog = loot.clone().add(basePetId);
+			if (rune.riftGuardian !== basePetId) collectionLog = loot.clone().add(basePetId);
 			globalClient.emit(
 				Events.ServerNotification,
 				`${Emoji.Runecraft} **${user.badgedUsername}'s** minion, ${
@@ -115,7 +94,8 @@ export const runecraftTask: MinionTask = {
 
 		await user.transactItems({
 			collectionLog,
-			itemsToAdd: loot
+			itemsToAdd: loot,
+			otherQueries: await getRiftGuardianUnlockQueries(user, rune.riftGuardian)
 		});
 
 		handleTripFinish({ user, channelId, message: str, data, loot });

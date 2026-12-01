@@ -1,9 +1,13 @@
 import { Bank, itemID } from 'oldschooljs';
 
+import { getRiftGuardianUnlocks } from '@/lib/minions/functions/petMetamorphUnlocks.js';
+import { airRiftGuardian, riftGuardianIds } from '@/lib/skilling/skills/runecraft.js';
+
 type PetForm = {
 	pet: number;
 	requires?: number;
 	addToCollectionLog?: true;
+	unlockRequirement?: (unlocks: Bank) => true | string;
 	customRequirement?: (user: MUser) => true | string | Promise<true | string>;
 };
 
@@ -161,68 +165,20 @@ export const petMetamorphUnlockableMap = {
 	},
 	rift: {
 		base: itemID('Rift guardian'),
-		costNotice:
-			"This is a temporary cost while we're considering how best to handle Rift guardian metamorph mechanics.",
 		metamorphs: [
 			{ pet: itemID('Greatish guardian'), chance: 1, requires: itemID("Guardian's eye") },
-			{
-				pet: itemID('Rift guardian (air)'),
-				cost: [new Bank().add('Air rune', 10_000).add('Coins', 1_000_000)],
-				freeFrom: [itemID('Greatish guardian')]
-			},
-			{
-				pet: itemID('Rift guardian (mind)'),
-				cost: [new Bank().add('Mind rune', 10_000).add('Coins', 1_000_000)]
-			},
-			{
-				pet: itemID('Rift guardian (water)'),
-				cost: [new Bank().add('Water rune', 10_000).add('Coins', 1_000_000)]
-			},
-			{
-				pet: itemID('Rift guardian (earth)'),
-				cost: [new Bank().add('Earth rune', 10_000).add('Coins', 1_000_000)]
-			},
-			{
-				pet: itemID('Rift guardian (fire)'),
-				cost: [new Bank().add('Fire rune', 10_000).add('Coins', 1_000_000)]
-			},
-			{
-				pet: itemID('Rift guardian (body)'),
-				cost: [new Bank().add('Body rune', 10_000).add('Coins', 1_000_000)]
-			},
-			{
-				pet: itemID('Rift guardian (cosmic)'),
-				cost: [new Bank().add('Cosmic rune', 10_000).add('Coins', 1_000_000)]
-			},
-			{
-				pet: itemID('Rift guardian (chaos)'),
-				cost: [new Bank().add('Chaos rune', 10_000).add('Coins', 1_000_000)]
-			},
-			{
-				pet: itemID('Rift guardian (nature)'),
-				cost: [new Bank().add('Nature rune', 10_000).add('Coins', 1_000_000)]
-			},
-			{ pet: itemID('Rift guardian (law)'), cost: [new Bank().add('Law rune', 10_000).add('Coins', 1_000_000)] },
-			{
-				pet: itemID('Rift guardian (death)'),
-				cost: [new Bank().add('Death rune', 10_000).add('Coins', 1_000_000)]
-			},
-			{
-				pet: itemID('Rift guardian (soul)'),
-				cost: [new Bank().add('Soul rune', 10_000).add('Coins', 1_000_000)]
-			},
-			{
-				pet: itemID('Rift guardian (astral)'),
-				cost: [new Bank().add('Astral rune', 10_000).add('Coins', 1_000_000)]
-			},
-			{
-				pet: itemID('Rift guardian (blood)'),
-				cost: [new Bank().add('Blood rune', 10_000).add('Coins', 1_000_000)]
-			},
-			{
-				pet: itemID('Rift guardian (wrath)'),
-				cost: [new Bank().add('Wrath rune', 10_000).add('Coins', 1_000_000)]
-			}
+			...riftGuardianIds.map(
+				(pet): RandomPetForm => ({
+					pet,
+					chance: 1,
+					unlockRequirement:
+						pet === airRiftGuardian
+							? undefined
+							: unlocks =>
+									getRiftGuardianUnlocks(unlocks, pet) ||
+									'Craft runes at the corresponding altar to unlock this form.'
+				})
+			)
 		]
 	}
 } satisfies Record<string, PetVariation>;

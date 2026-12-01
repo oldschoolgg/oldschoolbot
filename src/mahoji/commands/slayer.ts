@@ -45,7 +45,7 @@ export const slayerCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'new_task',
-			description: 'Send your minion to slay your current task.',
+			description: 'Get a new Slayer task from a Slayer master.',
 			options: [
 				{
 					type: 'String',
@@ -70,7 +70,7 @@ export const slayerCommand = defineCommand({
 				{
 					type: 'String',
 					name: 'command',
-					description: 'Skip your current task',
+					description: 'Skip or block your current task, or list your blocked tasks.',
 					required: true,
 					choices: choicesOf(['skip', 'block', 'list_blocks'])
 				},

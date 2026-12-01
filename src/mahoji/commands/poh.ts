@@ -16,7 +16,7 @@ export const pohCommand = defineCommand({
 	description: 'Allows you to access and build in your POH.',
 	attributes: {
 		requiresMinion: true,
-		examples: ['/poh build:Demonic throne']
+		examples: ['/poh build name:Oak throne']
 	},
 	options: [
 		{

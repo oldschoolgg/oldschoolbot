@@ -29,7 +29,7 @@ export const runecraftCommand = defineCommand({
 		requiresMinion: true,
 		requiresMinionNotBusy: true,
 		categoryFlags: ['minion', 'skilling'],
-		examples: ['/runecraft']
+		examples: ['/runecraft rune:Air rune']
 	},
 	options: [
 		{
@@ -59,7 +59,7 @@ export const runecraftCommand = defineCommand({
 		{
 			type: 'Integer',
 			name: 'quantity',
-			description: 'The amount of runes/tiaras you want to craft.',
+			description: 'The amount of essence or extracts to use, or the number of tiaras to craft.',
 			required: false,
 			min_value: 1,
 			max_value: 1_000_000_000

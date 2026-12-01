@@ -46,7 +46,7 @@ export const giveawayCommand = defineCommand({
 	description: 'Giveaway items from your bank to other players.',
 	attributes: {
 		requiresMinion: true,
-		examples: ['/giveaway items:10 trout, 5 coal time:1h']
+		examples: ['/giveaway start duration:1h items:10 trout, 5 coal']
 	},
 	options: [
 		{

@@ -684,7 +684,7 @@ export const testPotatoCommand = globalConfig.isProduction
 				{
 					type: 'Subcommand',
 					name: 'setxp',
-					description: 'Set skill kc.',
+					description: 'Set your XP in a skill.',
 					options: [
 						{
 							type: 'String',

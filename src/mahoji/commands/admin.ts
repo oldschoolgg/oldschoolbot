@@ -781,7 +781,7 @@ export const adminCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'set_price',
-			description: 'item stats',
+			description: 'Set a custom price for an item.',
 			options: [
 				{ ...itemOption(), required: true },
 				{
@@ -819,7 +819,7 @@ export const adminCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'ltc',
-			description: 'Ltc?',
+			description: 'Export loot tracker statistics, optionally for a specific item.',
 			options: [
 				{
 					...itemOption(),
@@ -832,7 +832,7 @@ export const adminCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'view',
-			description: 'View something',
+			description: 'View bot economy, equipment, and activity reports.',
 			options: [
 				{
 					type: 'String',

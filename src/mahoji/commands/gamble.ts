@@ -151,7 +151,7 @@ export const gambleCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'give_random_item',
-			description: 'Give a random item from your bank to someone.',
+			description: 'Give someone a random stack of tradeable, unfavorited items from your bank.',
 			options: [
 				{
 					type: 'User',

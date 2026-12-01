@@ -99,7 +99,7 @@ export const chimpCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'detect_mischief',
-			description: 'Mischief!'
+			description: 'Generate mischief reports for OSB and BSO.'
 		},
 		{
 			type: 'SubcommandGroup',

@@ -151,13 +151,13 @@ export const tradeCommand = defineCommand({
 		{
 			type: 'Boolean',
 			name: 'all',
-			description: 'Send all matching items with no max limit.',
+			description: 'Send all matching items. Bypasses the cap if enabled on the bot and max_size is omitted.',
 			required: false
 		},
 		{
 			type: 'String',
 			name: 'sort',
-			description: 'Sort matching items before applying the max limit.',
+			description: 'Sort the items selected within the trade limit.',
 			required: false,
 			choices: choicesOf(BankSortMethods)
 		},

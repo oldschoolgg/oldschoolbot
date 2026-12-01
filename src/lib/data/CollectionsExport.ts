@@ -625,11 +625,11 @@ export const cluesMediumCL = resolveItems([
 	"Green d'hide chaps (g)",
 	"Green d'hide chaps (t)",
 	'Saradomin mitre',
-	'Saradomin cloak',
+	EItem.SARADOMIN_CLOAK_CASKET,
 	'Guthix mitre',
 	'Guthix cloak',
 	'Zamorak mitre',
-	'Zamorak cloak',
+	EItem.ZAMORAK_CLOAK_CASKET,
 	'Ancient mitre',
 	'Ancient cloak',
 	'Ancient stole',
@@ -1267,7 +1267,7 @@ export const magicTrainingArenaCL = resolveItems([
 	'Infinity boots',
 	'Infinity gloves',
 	"Mage's book"
-	// We cant unlock this spell
+	// We can't unlock this spell
 	// 'Bones to peaches'
 ]);
 export const mahoganyHomesCL = resolveItems([
@@ -1993,6 +1993,8 @@ export const capesCL = resolveItems([
 	'Team cape zero',
 	'Team cape i',
 	'Team cape x',
+	EItem.SARADOMIN_CLOAK_CW,
+	EItem.ZAMORAK_CLOAK_CW,
 	'Graceful cape',
 	'Arceuus graceful cape',
 	'Piscarilius graceful cape',
@@ -2007,9 +2009,9 @@ export const capesCL = resolveItems([
 	'Ancient cloak',
 	'Armadyl cloak',
 	'Bandos cloak',
-	'Saradomin cloak',
+	EItem.SARADOMIN_CLOAK_CASKET,
+	EItem.ZAMORAK_CLOAK_CASKET,
 	'Guthix cloak',
-	'Zamorak cloak',
 	'Spotted cape',
 	'Spottier cape',
 	"Xeric's guard",

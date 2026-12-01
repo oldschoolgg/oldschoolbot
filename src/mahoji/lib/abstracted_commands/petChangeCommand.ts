@@ -8,18 +8,17 @@ import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { petMetamorphChatMsg } from '@/lib/canvas/petMetamorphChatMsg.js';
 import { allPetIDs } from '@/lib/data/CollectionsExport.js';
 import { metamorphPetCreatables } from '@/lib/data/createables.js';
-import {
-	changePetMetamorph,
-	fetchPetMetamorphUnlocks,
-	unlockPetMetamorph
-} from '@/lib/minions/functions/unlockPetMetamorph.js';
+import { fetchPetMetamorphUnlocks } from '@/lib/minions/functions/petMetamorphUnlocks.js';
+import { changePetMetamorph, unlockPetMetamorph } from '@/lib/minions/functions/unlockPetMetamorph.js';
 import { allPetVariations, getPetVariation, type PetVariation } from '@/lib/petVariations.js';
 
 async function loadPetTargetState(user: MUser, variations: Iterable<PetVariation>) {
 	const forms = new Set([...variations].flatMap(variation => variation.metamorphs));
 	const requirementFailures = new Map<PetVariation['metamorphs'][number], string>();
 	const [unlocks] = await Promise.all([
-		[...forms].some(form => form.requires !== undefined) ? fetchPetMetamorphUnlocks(user) : new Bank(),
+		[...forms].some(form => form.requires !== undefined || form.unlockRequirement)
+			? fetchPetMetamorphUnlocks(user)
+			: new Bank(),
 		Promise.all(
 			[...forms]
 				.filter(form => form.customRequirement)
@@ -53,7 +52,9 @@ function getPetTargetsFromState(
 		const affordableCost = costs.find(cost =>
 			state.bank.has(unlockItem === undefined ? cost : cost.clone().add(unlockItem))
 		);
-		const requirementFailure = state.requirementFailures.get(form);
+		const unlockRequirement = form.unlockRequirement?.(state.unlocks);
+		const hidden = typeof unlockRequirement === 'string';
+		const requirementFailure = hidden ? unlockRequirement : state.requirementFailures.get(form);
 		const canChoose =
 			requirementFailure === undefined &&
 			(unlockItem === undefined || state.bank.has(unlockItem)) &&
@@ -71,6 +72,7 @@ function getPetTargetsFromState(
 			costText,
 			requiredItem: form.requires,
 			requirementFailure,
+			hidden,
 			unlockItem,
 			affordableCost,
 			canChoose,
@@ -225,11 +227,12 @@ async function preparePetChange(
 
 	const costNotice = variation.costNotice ? `\n\n${variation.costNotice}` : '';
 	if (!morph) {
-		const choices = targets.filter(target => target.canChoose).map(({ petId, name }) => ({ petId, name }));
+		const visibleTargets = targets.filter(target => !target.hidden);
+		const choices = visibleTargets.filter(target => target.canChoose).map(({ petId, name }) => ({ petId, name }));
 		let onTimeout: RandomPetChange | 'expired' | undefined;
 		if (
 			choices.length > 0 &&
-			!targets.some(
+			!visibleTargets.some(
 				target =>
 					target.costs.length > 0 ||
 					target.unlockItem !== undefined ||
@@ -243,7 +246,7 @@ async function preparePetChange(
 			onTimeout = allTargets.some(target => target.petId === petId && target.chance > 1) ? 'expired' : change;
 		}
 
-		const forms = targets
+		const forms = visibleTargets
 			.map(target => {
 				const detail = target.requirementFailure ?? target.costText;
 				return detail ? `**${target.name}** - ${detail}` : `**${target.name}**`;

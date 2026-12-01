@@ -46,7 +46,7 @@ export const fishCommand = defineCommand({
 		{
 			type: 'Boolean',
 			name: 'powerfish',
-			description: 'Powerfish for higher XP/hour at the cost of banking any loot.',
+			description: 'Fish faster and discard your catches. Clue and pet rolls still apply.',
 			required: false
 		},
 		{

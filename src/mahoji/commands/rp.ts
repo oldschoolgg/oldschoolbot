@@ -348,7 +348,7 @@ export const rpCommand = defineCommand({
 						{
 							type: 'User',
 							name: 'user',
-							description: 'The user that reached max total xp or level',
+							description: 'The user who reached max level or XP in this skill.',
 							required: true
 						},
 						{

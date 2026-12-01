@@ -6,7 +6,7 @@ import { tobCheckCommand, tobStartCommand, tobStatsCommand } from '@/mahoji/lib/
 
 export const raidCommand = defineCommand({
 	name: 'raid',
-	description: 'Send your minion to do raids - CoX or ToB.',
+	description: 'Raid the Chambers of Xeric, Theatre of Blood, or Tombs of Amascut.',
 	attributes: {
 		requiresMinion: true
 	},
@@ -76,7 +76,7 @@ export const raidCommand = defineCommand({
 						{
 							type: 'Boolean',
 							name: 'solo',
-							description: 'Solo with a team of 3 bots.',
+							description: 'Raid solo with a simulated three-person team based on your minion.',
 							required: false
 						},
 						{

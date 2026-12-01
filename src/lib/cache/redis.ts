@@ -229,6 +229,18 @@ class CacheManager {
 		return member;
 	}
 
+	private get lastRoleSyncKey() {
+		return `${BOT_TYPE}:sync_roles:${globalConfig.clientID}:last_success`;
+	}
+
+	async getLastRoleSync(): Promise<number> {
+		return Number(await this.getString(this.lastRoleSyncKey)) || 0;
+	}
+
+	async setLastRoleSync(timestamp: number): Promise<void> {
+		await this.client.set(this.lastRoleSyncKey, String(timestamp));
+	}
+
 	private managedRoleKey(guildId: string, roleId: string) {
 		return `${BOT_TYPE}:managed-role:${guildId}:${roleId}`;
 	}

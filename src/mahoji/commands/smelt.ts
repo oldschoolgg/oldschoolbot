@@ -12,7 +12,7 @@ export const smeltingCommand = defineCommand({
 	attributes: {
 		requiresMinion: true,
 		requiresMinionNotBusy: true,
-		examples: ['/smelt runite bar', '/smelt runite bar [quantity: 1]']
+		examples: ['/smelt name:Bronze bar quantity:1']
 	},
 	options: [
 		{

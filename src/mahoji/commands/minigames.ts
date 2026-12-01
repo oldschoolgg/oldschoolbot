@@ -294,7 +294,7 @@ export const minigamesCommand = defineCommand({
 				{
 					type: 'Subcommand',
 					name: 'xp',
-					description: 'Buy XP using Pest Control commendation games.',
+					description: 'Buy XP with Pest Control commendation points.',
 					options: [
 						{
 							type: 'String',
@@ -324,13 +324,13 @@ export const minigamesCommand = defineCommand({
 				{
 					type: 'Subcommand',
 					name: 'buy',
-					description: 'Buy items with your Pest Control commendation games.',
+					description: 'Buy items with Pest Control commendation points.',
 					options: [
 						{
 							type: 'String',
 							name: 'name',
 							required: true,
-							description: 'The skill you want XP in.',
+							description: 'The item you want to buy.',
 							autocomplete: async ({ value }: StringAutoComplete) => {
 								return pestControlBuyables
 									.filter(i =>
@@ -934,7 +934,7 @@ export const minigamesCommand = defineCommand({
 						{
 							type: 'Integer',
 							name: 'quantity',
-							description: 'Amount of brimhaven agility course laps you want to do.',
+							description: 'How many minutes to spend in the Brimhaven Agility Arena.',
 							required: false,
 							min_value: 1
 						}
@@ -1269,7 +1269,7 @@ export const minigamesCommand = defineCommand({
 						{
 							type: 'String',
 							name: 'item',
-							description: 'Item to sell using research points.',
+							description: 'The item to sell for Vale Research points.',
 							required: true,
 							choices: choicesOf(ValeTotemsSellables.map(i => i.name))
 						},

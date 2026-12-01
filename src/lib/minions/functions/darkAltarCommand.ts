@@ -1,26 +1,10 @@
-import { increaseNumByPercent, reduceNumByPercent, Time } from '@oldschoolgg/toolkit';
-import { Bank, Items } from 'oldschooljs';
+import { increaseNumByPercent, reduceNumByPercent } from '@oldschoolgg/toolkit';
+import { Bank } from 'oldschooljs';
 
+import { darkAltarRunes } from '@/lib/skilling/skills/runecraft.js';
 import type { DarkAltarOptions } from '@/lib/types/minions.js';
 import { formatTripDuration } from '@/lib/util/minionUtils.js';
 import { hasSkillReqs } from '@/lib/util/smallUtils.js';
-
-export const darkAltarRunes = {
-	soul: {
-		item: Items.getOrThrow('Soul rune'),
-		baseTime: Time.Second * 2.2,
-		xp: 19.6,
-		level: 90,
-		petChance: 782_999
-	},
-	blood: {
-		item: Items.getOrThrow('Blood rune'),
-		baseTime: Time.Second * 2.2,
-		xp: 17.2,
-		level: 77,
-		petChance: 804_984
-	}
-} as const;
 
 const gracefulPenalty = 20;
 const agilityPenalty = 35;

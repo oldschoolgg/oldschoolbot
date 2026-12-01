@@ -1,8 +1,9 @@
 import { Events, increaseNumByPercent } from '@oldschoolgg/toolkit';
-import { Bank } from 'oldschooljs';
+import { Bank, itemID } from 'oldschooljs';
 
-import { darkAltarRunes } from '@/lib/minions/functions/darkAltarCommand.js';
+import { getRiftGuardianUnlockQueries } from '@/lib/minions/functions/petMetamorphUnlocks.js';
 import { bloodEssence, raimentBonus } from '@/lib/skilling/functions/calcsRunecrafting.js';
+import { darkAltarRunes } from '@/lib/skilling/skills/runecraft.js';
 import type { DarkAltarOptions } from '@/lib/types/minions.js';
 import { skillingPetDropRate } from '@/lib/util.js';
 
@@ -60,7 +61,7 @@ export const darkAltarTask: MinionTask = {
 		const { petDropRate } = skillingPetDropRate(user, 'runecraft', runeData.petChance);
 		for (let i = 0; i < quantity; i++) {
 			if (rng.roll(petDropRate)) {
-				loot.add('Rift guardian');
+				loot.add(runeData.riftGuardian);
 			}
 		}
 
@@ -78,7 +79,8 @@ export const darkAltarTask: MinionTask = {
 			str += ` **Extract bonus:** ${extractBonus.toLocaleString()}`;
 		}
 
-		if (loot.has('Rift guardian')) {
+		const guardianQuantity = loot.amount(runeData.riftGuardian);
+		if (guardianQuantity > 0) {
 			globalClient.emit(
 				Events.ServerNotification,
 				`**${user.badgedUsername}'s** minion, ${
@@ -90,8 +92,9 @@ export const darkAltarTask: MinionTask = {
 		}
 
 		await user.transactItems({
-			collectionLog: true,
-			itemsToAdd: loot
+			collectionLog: guardianQuantity > 0 ? loot.clone().add(itemID('Rift guardian'), guardianQuantity) : true,
+			itemsToAdd: loot,
+			otherQueries: await getRiftGuardianUnlockQueries(user, runeData.riftGuardian)
 		});
 
 		handleTripFinish({ user, channelId, message: str, data, loot });

@@ -71,7 +71,7 @@ export const minionKCommand = defineCommand({
 		{
 			type: 'String',
 			name: 'method',
-			description: 'If you want to cannon/barrage/burst.',
+			description: 'Choose a combat method: barrage, cannon, burst, chinning, or none.',
 			required: false,
 			choices: choicesOf(PVM_METHODS)
 		},

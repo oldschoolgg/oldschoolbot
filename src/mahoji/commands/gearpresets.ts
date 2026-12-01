@@ -147,12 +147,12 @@ const setupOption = choicesOf([...GearSetupTypes, 'reset']);
 
 export const gearPresetsCommand = defineCommand({
 	name: 'gearpresets',
-	description: 'Manage, equip, unequip your gear presets.',
+	description: 'Create, view, edit, equip, or delete gear presets.',
 	options: [
 		{
 			type: 'Subcommand',
 			name: 'view',
-			description: 'View your gear setups.',
+			description: 'View a saved or global gear preset.',
 			options: [
 				{
 					...gearPresetOption,
@@ -164,7 +164,7 @@ export const gearPresetsCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'equip',
-			description: 'Equip an item or preset to one of your gear setups.',
+			description: 'Equip a preset to one of your gear setups.',
 			options: [
 				{
 					...gearSetupOption,
