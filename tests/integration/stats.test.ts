@@ -8,6 +8,7 @@ describe('Datapoints', async () => {
 
 	test('Data points', async () => {
 		const user = await createTestUser();
+		const perkTier = await user.fetchPerkTier();
 		const stats = await global.prisma!.userStats.upsert({
 			where: { user_id: BigInt(user.id) },
 			create: { user_id: BigInt(user.id) },
@@ -15,7 +16,7 @@ describe('Datapoints', async () => {
 		});
 		for (const a of dataPoints) {
 			try {
-				await a.run(user, stats!);
+				await a.run(user, stats!, perkTier);
 			} catch (err) {
 				throw new Error(`Error running ${a.name}: ${err}`);
 			}
