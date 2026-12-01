@@ -1993,8 +1993,6 @@ export const capesCL = resolveItems([
 	'Team cape zero',
 	'Team cape i',
 	'Team cape x',
-	EItem.SARADOMIN_CLOAK_CW,
-	EItem.ZAMORAK_CLOAK_CW,
 	'Graceful cape',
 	'Arceuus graceful cape',
 	'Piscarilius graceful cape',
