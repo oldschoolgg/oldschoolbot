@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { gzip } from 'node:zlib';
-import { EmbedBuilder } from '@oldschoolgg/discord';
+import { type BaseSendableMessage, EmbedBuilder } from '@oldschoolgg/discord';
 import { objectEntries, stripEmojis, toTitleCase } from '@oldschoolgg/toolkit';
 import { type ArrayItemsResolved, type Bank, Items } from 'oldschooljs';
 import { clamp } from 'remeda';
@@ -168,7 +168,11 @@ export function md5sum(str: string): string {
 	return createHash('md5').update(str).digest('hex');
 }
 
-export function safeMessage(content: string, filename = 'result.txt', blockMentions: boolean = true): SendableMessage {
+export function safeMessage(
+	content: string,
+	filename = 'result.txt',
+	blockMentions: boolean = true
+): BaseSendableMessage {
 	const trimmedContent = content.trim();
 	const overview = trimmedContent.split(/\r?\n/, 1)[0] ?? '';
 	if (trimmedContent.length === 0) {

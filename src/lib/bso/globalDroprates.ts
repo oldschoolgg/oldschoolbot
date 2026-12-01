@@ -2,6 +2,24 @@ import { doaMetamorphPets } from '@/lib/bso/collection-log/main.js';
 
 import { Items } from 'oldschooljs';
 
+export const customPetRolls = {
+	klik: { baseRate: 8500, clIncrease: 1.5 },
+	skipper: { baseRate: 1600, clIncrease: 1.3 },
+	peky: { baseRate: 4000, clIncrease: 1.5 },
+	obis: { baseRate: 5000, clIncrease: 1.5 },
+	wintertoad: { baseRate: 3000, clIncrease: 1.2 },
+	gary: {
+		baseRate: 1200,
+		clIncrease: 1.4,
+		shades: ['Urium', 'Fiyr', 'Asyn', 'Riyl', 'Phrin', 'Loar'] as const
+	},
+	plopper: { clIncrease: 2 }
+};
+
+export function plopperBaseRate(petChance: number, farmingLevel: number, harvested: number) {
+	return (petChance - farmingLevel * 25) / harvested / 5;
+}
+
 export const globalDroprates = {
 	doug: {
 		name: 'Doug (pet)',

@@ -1,3 +1,4 @@
+import { CUSTOM_PET_CHANCES_NAME, customPetChancesResponse } from '@/lib/bso/commands/customPetChances.js';
 import {
 	calculateAllFletchedItems,
 	calculateChargedItems,
@@ -36,7 +37,7 @@ import { collectables } from '@/mahoji/lib/collectables.js';
 interface DataPiece {
 	name: string;
 	perkTierNeeded: PerkTier | null;
-	run: (user: MUser, stats: UserStats) => SendableMessage | Promise<SendableMessage>;
+	run: (user: MUser, stats: UserStats, perkTier: PerkTier) => SendableMessage | Promise<SendableMessage>;
 }
 
 function wrap(str: string) {
@@ -479,6 +480,11 @@ ${entries.map(i => `**${toTitleCase(i[0])}**: ${toKMB(i[1])}`).join('\n')}`;
 ];
 
 export const dataPoints: readonly DataPiece[] = [
+	{
+		name: CUSTOM_PET_CHANCES_NAME,
+		perkTierNeeded: PerkTier.Two,
+		run: (user, _stats, perkTier) => customPetChancesResponse(user, perkTier >= PerkTier.Four)
+	},
 	...bsoOnlyDatapoints,
 	{
 		name: 'Personal Activity Types',
@@ -1573,9 +1579,10 @@ export async function statsCommand(user: MUser, type: string): Promise<SendableM
 	const dataPoint = dataPoints.find(dp => stringMatches(dp.name, type));
 	if (!dataPoint) return 'Invalid stat name.';
 	const { perkTierNeeded } = dataPoint;
-	if (perkTierNeeded !== null && (await user.fetchPerkTier()) < perkTierNeeded) {
+	const perkTier = perkTierNeeded === null ? PerkTier.Zero : await user.fetchPerkTier();
+	if (perkTierNeeded !== null && perkTier < perkTierNeeded) {
 		return `Sorry, you need to be a Tier ${perkTierNeeded - 1} Patron to see this stat.`;
 	}
 	const userStats = await fetchUserStats(user.id);
-	return dataPoint.run(user, userStats);
+	return dataPoint.run(user, userStats, perkTier);
 }

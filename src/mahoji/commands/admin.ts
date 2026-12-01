@@ -1,3 +1,4 @@
+import { CUSTOM_PET_CHANCES_NAME, customPetChancesResponse } from '@/lib/bso/commands/customPetChances.js';
 import {
 	addToLotteryBank,
 	addToLotteryPrizePool,
@@ -72,6 +73,7 @@ import {
 	type StaffGrants,
 	ZStaffGrants
 } from '@/lib/staffBestow.js';
+import { MUserClass } from '@/lib/user/MUser.js';
 import { dmCyrAudit, makeArgAuditFiles, sendCyrCriticalBotLog } from '@/lib/util/cyrAudit.js';
 import { generateGiveawayContent } from '@/lib/util/giveaway.js';
 import { makeBankImage } from '@/lib/util/makeBankImage.js';
@@ -716,6 +718,20 @@ async function gpLb(interaction: MInteraction) {
 }
 
 const viewableThings: ViewableThing[] = [
+	{
+		name: CUSTOM_PET_CHANCES_NAME,
+		run: async (_clientSettings, choice) => {
+			const value = choice?.trim() ?? '';
+			const targetId = /^<@!?(\d+)>$/.exec(value)?.[1] ?? value;
+			if (!isValidDiscordSnowflake(targetId)) {
+				return { content: 'Enter a user ID or mention in the choice option.', ephemeral: true };
+			}
+			const target = await prisma.user.findUnique({ where: { id: targetId } });
+			if (!target) return { content: 'User not found.', ephemeral: true };
+			const { admFancyRates } = await ClientSettings.getExtraSettings();
+			return customPetChancesResponse(new MUserClass(target), admFancyRates, true, true);
+		}
+	},
 	{
 		name: 'Total Banks From All Blacklisted Players',
 		run: async () => {
@@ -1374,6 +1390,12 @@ export const adminCommand = defineCommand({
 					description: 'The choices',
 					required: false,
 					choices: viewableThings.filter(thing => thing.choices).flatMap(thing => choicesOf(thing.choices!))
+				},
+				{
+					type: 'String',
+					name: 'choice',
+					description: 'User ID or mention for Custom Pet Chances.',
+					required: false
 				}
 			]
 		},
@@ -1541,15 +1563,24 @@ export const adminCommand = defineCommand({
 		}
 	],
 	run: async ({ options, userId, interaction, guildId, rng }) => {
-		await interaction.defer({ ephemeral: Boolean(options.test_big_message?.reply_ephemeral) });
+		const viewingCustomPetChances = options.view?.thing === CUSTOM_PET_CHANCES_NAME;
+		if (!viewingCustomPetChances) {
+			await interaction.defer({ ephemeral: Boolean(options.test_big_message?.reply_ephemeral) });
+		}
 
 		const adminUser = await mUserFetch(userId);
 		const isAdmin = adminUser.isAdmin;
 		const isMod = isAdmin || adminUser.isMod;
 		const isGameHacker = isAdmin || (adminUser.isMod && adminUser.isGameHacker);
+		if (viewingCustomPetChances && !isAdmin) {
+			return adminUser.isGameHacker
+				? { content: "We're trying not to devalue Patreon tiers :)", ephemeral: true }
+				: gifs[2];
+		}
 		if (!guildId || !isMod || (globalConfig.isProduction && guildId.toString() !== globalConfig.supportServerID)) {
 			return rng.pick(gifs);
 		}
+		if (viewingCustomPetChances) await interaction.defer({ ephemeral: true });
 
 		if (options.test_big_message) {
 			if (!isAdmin) return 'Only admins can use this command.';
@@ -1809,7 +1840,8 @@ ${META_CONSTANTS.RENDERED_STR}`
 				);
 			}
 			const clientSettings = await ClientSettings.fetch();
-			const res = await thing.run(clientSettings, options.view.choices, adminUser, rng, interaction);
+			const choice = viewingCustomPetChances ? options.view.choice : options.view.choices;
+			const res = await thing.run(clientSettings, choice, adminUser, rng, interaction);
 			if (!(res instanceof Bank)) return res;
 			return new MessageBuilder().addBankImage({
 				bank: res,
