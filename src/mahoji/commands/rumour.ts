@@ -77,7 +77,8 @@ export const rumourCommand = defineCommand({
 							name: 'creature',
 							description: 'The creature to unblock',
 							required: true,
-							autocomplete: async ({ value, user }: StringAutoComplete) => {
+							autocomplete: async ({ value, userId }: StringAutoComplete) => {
+								const user = await mUserFetch(userId);
 								const blockList = user.rumourBlockList;
 								return RumourHunters.flatMap(hunter => {
 									const creature = creatures.find(c => c.id === blockList[hunter.id]);
