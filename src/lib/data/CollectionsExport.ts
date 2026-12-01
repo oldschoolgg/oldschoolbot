@@ -270,7 +270,13 @@ export const theNightmareNormalCL = resolveItems([
 ]);
 export const theNightmareCL = resolveItems([...theNightmareNormalCL, 'Slepey tablet', 'Parasitic egg']);
 export const oborCL = resolveItems(['Hill giant club']);
-export const sarachnisCL = resolveItems(['Sraracha', 'Jar of eyes', 'Giant egg sac(full)', 'Sarachnis cudgel']);
+export const sarachnisCL = resolveItems([
+	'Sraracha',
+	'Jar of eyes',
+	'Giant egg sac(full)',
+	'Sarachnis cudgel',
+	'Pristine spider silk'
+]);
 export const scorpiaCL = resolveItems(["Scorpia's offspring", 'Odium shard 3', 'Malediction shard 3']);
 export const skotizoCL = resolveItems([
 	'Skotos',

@@ -9,14 +9,14 @@ const TatteredPageTable: LootTable = new LootTable()
 	.add('Tattered temple page');
 
 const HerbTable: LootTable = new LootTable()
-	.add('Grimy kwuarm', [10, 15], 31)
-	.add('Grimy cadantine', [10, 15], 27)
-	.add('Grimy dwarf weed', [10, 15], 25)
-	.add('Grimy avantoe', [5, 10], 22)
-	.add('Grimy lantadyme', [10, 15], 17)
-	.add('Grimy ranarr weed', [5, 10], 16)
-	.add('Grimy snapdragon', [5, 10], 15)
-	.add('Grimy torstol', [5, 10], 12);
+	.add('Grimy kwuarm', [10, 15], 15)
+	.add('Grimy cadantine', [10, 15], 12)
+	.add('Grimy dwarf weed', [10, 15], 12)
+	.add('Grimy avantoe', [5, 10], 10)
+	.add('Grimy lantadyme', [10, 15], 9)
+	.add('Grimy ranarr weed', [5, 10], 8)
+	.add('Grimy snapdragon', [5, 10], 8)
+	.add('Grimy torstol', [5, 10], 6);
 
 const SarachnisTable: LootTable = new LootTable()
 	/* Pre-roll */
@@ -72,6 +72,7 @@ const SarachnisTable: LootTable = new LootTable()
 	.tertiary(15, 'Grubby key')
 	.tertiary(20, 'Giant egg sac(full)')
 	.tertiary(40, 'Clue scroll (hard)')
+	.tertiary(50, 'Pristine spider silk')
 	.tertiary(60, 'Clue scroll (elite)')
 	.tertiary(2000, 'Jar of eyes')
 	.tertiary(3000, 'Sraracha');
