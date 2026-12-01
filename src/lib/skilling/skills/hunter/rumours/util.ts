@@ -247,7 +247,7 @@ for (const sack of sacks) {
 		output: async args =>
 			openHunterSack({
 				item: args.self.openedItem,
-				allItemsOwned: args.user.allItemsOwned,
+				allItemsOwned: args.user.allItemsOwned.clone().add(args.previousLoot ?? new Bank()),
 				qty: args.quantity,
 				hunterXP: args.user.skillsAsXP.hunter,
 				rng: args.rng
