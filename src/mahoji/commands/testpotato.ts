@@ -3,6 +3,7 @@ import { noOp, objectEntries, stringMatches, Time } from '@oldschoolgg/toolkit';
 import { Bank, convertLVLtoXP, ItemGroups, Items, itemID, MAX_INT_JAVA, resolveItems } from 'oldschooljs';
 
 import { xp_gains_skill_enum } from '@/prisma/main.js';
+import { invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import {
 	bitfieldCanUserManipulate,
 	changeBitFieldForUser,
@@ -224,6 +225,7 @@ const thingsToReset = [
 			await prisma.minigame.deleteMany({ where: { user_id: user.id } }).catch(noOp);
 			await prisma.playerOwnedHouse.deleteMany({ where: { user_id: user.id } }).catch(noOp);
 			await prisma.user.deleteMany({ where: { id: user.id } }).catch(noOp);
+			invalidateAutocompleteCache(user.id);
 			return 'Reset all your data.';
 		}
 	},
@@ -238,6 +240,7 @@ const thingsToReset = [
 					bank: {}
 				}
 			});
+			invalidateAutocompleteCache(user.id);
 			return 'Reset your bank.';
 		}
 	}
@@ -251,6 +254,7 @@ async function setMinigameKC(user: MUser, _minigame: string, kc: number) {
 			},
 			data: Object.fromEntries(Minigames.map(game => [game.column, kc]))
 		});
+		invalidateAutocompleteCache(user.id);
 		await user.statsUpdate({
 			tithe_farms_completed: kc
 		});
@@ -266,6 +270,7 @@ async function setMinigameKC(user: MUser, _minigame: string, kc: number) {
 			[minigame.column]: kc
 		}
 	});
+	if (minigame.column === 'corrupted_gauntlet') invalidateAutocompleteCache(user.id);
 	if (minigame.column === 'tithe_farm') {
 		await user.statsUpdate({
 			tithe_farms_completed: kc
@@ -563,6 +568,7 @@ async function fulfilDiaryRequirements(user: MUser, diary: Diary, tiers: readonl
 	await user.statsUpdate({ monster_scores: monsterScores, laps_scores: lapsScores, honour_level: honourLevel });
 	if (Object.keys(minigameUpdates).length > 0) {
 		await prisma.minigame.update({ where: { user_id: user.id }, data: minigameUpdates });
+		if (minigameUpdates.corrupted_gauntlet !== undefined) invalidateAutocompleteCache(user.id);
 	}
 	await user.syncCompletedAchievementDiaries();
 }
@@ -678,7 +684,7 @@ export const testPotatoCommand = globalConfig.isProduction
 				{
 					type: 'Subcommand',
 					name: 'setxp',
-					description: 'Set skill kc.',
+					description: 'Set your XP in a skill.',
 					options: [
 						{
 							type: 'String',
@@ -957,11 +963,13 @@ export const testPotatoCommand = globalConfig.isProduction
 							name: 'monster',
 							description: 'The monster you want to set your task as.',
 							required: true,
-							autocomplete: async ({ value }: StringAutoComplete) => {
-								const filteredMonsters = [...new Set(allSlayerMonsters)].filter(monster => {
+							autocomplete: async ({ value, options }: StringAutoComplete) => {
+								const master = slayerMasters.find(master => stringMatches(master.name, options.master));
+								const monsters = master ? master.tasks.map(task => task.monster) : allSlayerMonsters;
+								const filteredMonsters = [...new Set(monsters)].filter(monster => {
 									if (!value) return true;
-									return [monster.name.toLowerCase(), ...monster.aliases].some(aliases =>
-										aliases.includes(value.toLowerCase())
+									return [monster.name, ...monster.aliases].some(alias =>
+										alias.toLowerCase().includes(value.toLowerCase())
 									);
 								});
 								return filteredMonsters.map(monster => ({
@@ -1178,6 +1186,7 @@ export const testPotatoCommand = globalConfig.isProduction
 							// @ts-expect-error
 							bank: {}
 						});
+						invalidateAutocompleteCache(user.id);
 						return 'Reset your bank.';
 					}
 					if (thing === 'cl') {
@@ -1213,6 +1222,7 @@ export const testPotatoCommand = globalConfig.isProduction
 								collectionLogBank: {}
 							}
 						});
+						invalidateAutocompleteCache(user.id);
 						return `Your QP, and completed quests, have been reset. You can set your QP to a certain number using ${globalClient.mentionCommand(
 							'testpotato',
 							'set'

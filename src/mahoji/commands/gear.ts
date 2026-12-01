@@ -2,6 +2,7 @@ import { GearSetupTypes, GearStat } from '@oldschoolgg/gear';
 import { toTitleCase } from '@oldschoolgg/toolkit';
 import { Items } from 'oldschooljs';
 
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { choicesOf, equippedItemOption, gearPresetOption, gearSetupOption, ownedItemOption } from '@/discord/index.js';
 import { canvasToBuffer, createCanvas, loadImage } from '@/lib/canvas/canvasUtil.js';
 import { BOT_TYPE } from '@/lib/constants.js';
@@ -17,8 +18,21 @@ import {
 	gearUnequipCommand,
 	gearViewCommand
 } from '@/mahoji/lib/abstracted_commands/gearCommands.js';
+import { petChangeCommand, petMorphAutocomplete } from '@/mahoji/lib/abstracted_commands/petChangeCommand.js';
 
 const gearValidationChecks = new Set();
+
+const petEquipAutocomplete = cachedAutocomplete({
+	async load({ getUser }) {
+		const user = await getUser();
+		return allPetIDs.filter(id => user.bank.has(id)).map(id => ({ id, name: Items.itemNameFromId(id) }));
+	},
+	match(candidates, { value }) {
+		return candidates
+			.filter(item => item.name && (!value || item.name.toLowerCase().includes(value.toLowerCase())))
+			.map(item => ({ name: `${item.name}`, value: String(item.id) }));
+	}
+});
 
 export const gearCommand = defineCommand({
 	name: 'gear',
@@ -75,15 +89,15 @@ export const gearCommand = defineCommand({
 					required: true
 				},
 				{
-					...equippedItemOption,
-					name: 'item',
-					description: 'The item you want to unequip.',
-					required: false
-				},
-				{
 					type: 'Boolean',
 					name: 'all',
 					description: 'Unequip everything in this setup?',
+					required: false
+				},
+				{
+					...equippedItemOption,
+					name: 'item',
+					description: 'The item you want to unequip.',
 					required: false
 				}
 			]
@@ -102,28 +116,37 @@ export const gearCommand = defineCommand({
 			]
 		},
 		{
-			type: 'Subcommand',
+			type: 'SubcommandGroup',
 			name: 'pet',
-			description: 'Equip or unequip a pet.',
+			description: 'Manage your pet.',
 			options: [
 				{
-					type: 'String',
+					type: 'Subcommand',
 					name: 'equip',
-					description: 'Equip a pet.',
-					required: false,
-					autocomplete: async ({ value, user }: StringAutoComplete) => {
-						return allPetIDs
-							.filter(i => user.bank.has(i))
-							.map(i => Items.itemNameFromId(i)!)
-							.filter(i => (!value ? true : i.toLowerCase().includes(value.toLowerCase())))
-							.map(i => ({ name: i, value: i }));
-					}
+					description: 'Equip a pet from your bank.',
+					options: [
+						{
+							type: 'String',
+							name: 'pet',
+							description: 'The pet to equip.',
+							required: true,
+							autocomplete: petEquipAutocomplete
+						}
+					]
 				},
+				{ type: 'Subcommand', name: 'unequip', description: 'Unequip your pet.' },
 				{
-					type: 'Boolean',
-					name: 'unequip',
-					description: 'Unequip your pet.',
-					required: false
+					type: 'Subcommand',
+					name: 'change',
+					description: 'Change your equipped petâ€™s appearance.',
+					options: [
+						{
+							type: 'String',
+							name: 'morph',
+							description: 'The appearance to change your pet to.',
+							autocomplete: petMorphAutocomplete
+						}
+					]
 				}
 			]
 		},
@@ -186,7 +209,7 @@ export const gearCommand = defineCommand({
 			]
 		}
 	],
-	run: async ({ options, interaction, user }) => {
+	run: async ({ options, interaction, user, rng }) => {
 		await interaction.defer();
 		if (options.best_in_slot?.stat) {
 			const res = findBestGearSetups({ stat: options.best_in_slot.stat, ignoreUnobtainable: BOT_TYPE === 'OSB' });
@@ -235,8 +258,13 @@ ${res
 			return gearUnequipCommand(user, options.unequip.gear_setup, options.unequip.item, options.unequip.all);
 		}
 		if (options.stats) return gearStatsCommand(user, options.stats.gear_setup);
-		if (options.pet?.equip) return equipPet(user, options.pet.equip);
+		if (options.pet?.equip) {
+			const petId = Number(options.pet.equip.pet);
+			if (!Number.isSafeInteger(petId) || petId <= 0) return 'Choose a valid pet from your bank.';
+			return equipPet(user, petId);
+		}
 		if (options.pet?.unequip) return unequipPet(user);
+		if (options.pet?.change) return petChangeCommand(user, options.pet.change.morph, interaction, rng);
 		if (options.view) return gearViewCommand(user, options.view.setup, Boolean(options.view.text_format));
 		if (options.swap) {
 			return gearSwapCommand(interaction, user, options.swap.setup_one, options.swap.setup_two);

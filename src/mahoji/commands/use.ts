@@ -1,11 +1,22 @@
-import { allUsableItems, useCommand } from '@/mahoji/lib/abstracted_commands/useCommand.js';
+import { Items } from 'oldschooljs';
+
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
+import { allUsableItems, getUseItemPartners, useCommand } from '@/mahoji/lib/abstracted_commands/useCommand.js';
+
+function usableItemChoices(user: MUser) {
+	return user.bank
+		.items()
+		.filter(([item]) => allUsableItems.has(item.id))
+		.map(([item]) => ({ name: item.name, value: item.name }));
+}
 
 export const mahojiUseCommand = defineCommand({
 	name: 'use',
+	flags: ['REQUIRES_LOCK'],
 	description: 'Use items/things.',
 	attributes: {
 		requiresMinion: true,
-		examples: ['/use name:Mithril seeds']
+		examples: ['/use item:Mithril seeds']
 	},
 	options: [
 		{
@@ -13,26 +24,34 @@ export const mahojiUseCommand = defineCommand({
 			name: 'item',
 			description: 'The item you want to pick.',
 			required: true,
-			autocomplete: async ({ value, user }: StringAutoComplete) => {
-				const res = user.bank.items().filter(i => {
-					if (!allUsableItems.has(i[0].id)) return false;
-					return !value ? true : i[0].name.toLowerCase().includes(value.toLowerCase());
-				});
-				return res.map(i => ({ name: `${i[0].name}`, value: i[0].name.toString() }));
-			}
+			autocomplete: cachedAutocomplete({
+				async load({ getUser }) {
+					const user = await getUser();
+					return usableItemChoices(user);
+				},
+				match(candidates, { value }) {
+					return candidates.filter(item => item.name.toLowerCase().includes(value?.toLowerCase() ?? ''));
+				}
+			})
 		},
 		{
 			type: 'String',
 			name: 'secondary_item',
 			description: 'Optional second item to use the first one on.',
 			required: false,
-			autocomplete: async ({ value, user }: StringAutoComplete) => {
-				const res = user.bank.items().filter(i => {
-					if (!allUsableItems.has(i[0].id)) return false;
-					return !value ? true : i[0].name.toLowerCase().includes(value.toLowerCase());
-				});
-				return res.map(i => ({ name: `${i[0].name}`, value: i[0].name.toString() }));
-			}
+			autocomplete: cachedAutocomplete({
+				load({ getUser }) {
+					return getUser();
+				},
+				match(user, { value, options }) {
+					const first = options.item ? Items.getItem(options.item) : null;
+					if (!first) return [];
+					const query = value?.toLowerCase() ?? '';
+					return getUseItemPartners(user, first)
+						.filter(item => item.name.toLowerCase().includes(query))
+						.map(item => ({ name: item.name, value: String(item.id) }));
+				}
+			})
 		}
 	],
 	run: async ({ options, user }) => {

@@ -13,7 +13,8 @@ import {
 
 import type { Activity } from '@/prisma/main.js';
 import { Prisma } from '@/prisma/main.js';
-import { choicesOf, itemOption, monsterOption, skillOption } from '@/discord/index.js';
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
+import { choicesOf, itemArr, itemOption, monsterOption, skillOption } from '@/discord/index.js';
 import { ClueTiers } from '@/lib/clues/clueTiers.js';
 import { allStashUnitsFlat } from '@/lib/clues/stashUnits.js';
 import { PerkTier } from '@/lib/constants.js';
@@ -29,6 +30,7 @@ import { isGroupActivity, isNexActivity, isRaidsActivity, isTOBOrTOAActivity } f
 import { makeBankImage } from '@/lib/util/makeBankImage.js';
 import { asyncGzip, parseStaticTimeInterval, patronMsg, staticTimeIntervals } from '@/lib/util/smallUtils.js';
 import {
+	getParsedStashUnits,
 	stashUnitBuildAllCommand,
 	stashUnitFillAllCommand,
 	stashUnitUnfillCommand,
@@ -352,6 +354,24 @@ LIMIT 10;`);
 
 export const dryStreakEntities: DrystreakEntity[] = [
 	{
+		name: 'Baby chinchompa',
+		items: resolveItems(['Baby chinchompa (gold)']),
+		run: ({ item, ironmanOnly }) => {
+			const petId = item.id.toString();
+			return prisma.$queryRaw<{ id: string; val: number }[]>`
+				SELECT users.id, (metamorph_tracking->>${petId}::text)::int AS val
+				FROM user_stats
+				INNER JOIN users ON users.id = user_stats.user_id::text
+				WHERE (metamorph_tracking->>${petId}::text)::int > 0
+					AND COALESCE((users."collectionLogBank"->>${petId}::text)::int, 0) = 0
+					${ironmanOnly ? Prisma.sql`AND "minion.ironman" = true` : Prisma.empty}
+				ORDER BY val DESC, user_stats.user_id
+				LIMIT 10
+			`;
+		},
+		format: num => `${num.toLocaleString()} rolls`
+	},
+	{
 		name: 'Herbiboar',
 		items: resolveItems(['Herbi']),
 		run: async ({ item, ironmanOnly }) => {
@@ -569,14 +589,18 @@ for (const openable of allOpenables) {
 	}
 }
 
-async function dryStreakCommand(sourceName: string, itemName: string, ironmanOnly: boolean) {
-	const item = Items.getItem(itemName);
-	if (!item) return 'Invalid item.';
-	const entity = dryStreakEntities.find(
+function findDryStreakEntity(sourceName: string) {
+	return dryStreakEntities.find(
 		e =>
 			stringMatches(e.name, sourceName) ||
 			allOpenables.some(o => o.name === e.name && o.aliases.some(alias => stringMatches(alias, sourceName)))
 	);
+}
+
+async function dryStreakCommand(sourceName: string, itemName: string, ironmanOnly: boolean) {
+	const item = Items.getItem(itemName);
+	if (!item) return 'Invalid item.';
+	const entity = findDryStreakEntity(sourceName);
 
 	if (entity) {
 		if (!entity.items.includes(item.id)) {
@@ -642,7 +666,7 @@ async function mostDrops(user: MUser, itemName: string, filter: string) {
 				? 'AND "minion.ironman" = false'
 				: '';
 	if (!item) return "That's not a valid item.";
-	if (!allDroppedItems.includes(item.id) && !user.isMod()) {
+	if (!allDroppedItems.includes(item.id) && !user.isMod) {
 		return "You can't check this item, because it's not on any collection log.";
 	}
 
@@ -800,7 +824,8 @@ export const toolsCommand = defineCommand({
 				{
 					type: 'Subcommand',
 					name: 'drystreak',
-					description: "Show's the biggest drystreaks for certain drops from a certain monster.",
+					description:
+						'Show the longest dry streaks for a drop from a boss, minigame, clue scroll, or other source.',
 					options: [
 						{
 							type: 'String',
@@ -817,8 +842,33 @@ export const toolsCommand = defineCommand({
 							}
 						},
 						{
-							...itemOption(item => allCLItemsFiltered.has(item.id)),
-							required: true
+							...itemOption(),
+							required: true,
+							autocomplete: async ({ value, options }: StringAutoComplete) => {
+								const source = options.source ?? '';
+								const entity = findDryStreakEntity(source);
+								const monster = entity
+									? undefined
+									: killableMonsters.find(m =>
+											[m.name, ...m.aliases].some(alias => stringMatches(alias, source))
+										);
+								const table = monster?.table;
+								const drops = entity
+									? new Set(entity.items)
+									: table && 'allItems' in table && Array.isArray(table.allItems)
+										? new Set([...table.allItems, ...(monster?.uniques ?? []).flat()])
+										: undefined;
+								const query = value.toLowerCase();
+								return itemArr
+									.filter(
+										item =>
+											item.key.includes(query) &&
+											(entity || allCLItemsFiltered.has(item.id)) &&
+											(!drops || drops.has(item.id))
+									)
+									.slice(0, 25)
+									.map(item => ({ name: item.name, value: String(item.id) }));
+							}
 						},
 						{
 							type: 'Boolean',
@@ -957,14 +1007,20 @@ export const toolsCommand = defineCommand({
 							name: 'unit',
 							description: 'The specific unit you want to unfill.',
 							required: true,
-							autocomplete: async ({ value, user }: StringAutoComplete) => {
-								return (await user.fetchStashUnits())
-									.filter(i => i.builtUnit !== undefined && i.builtUnit.items_contained.length > 0)
-									.filter(i =>
-										!value ? true : i.unit.desc.toLowerCase().includes(value.toLowerCase())
-									)
-									.map(i => ({ name: i.unit.desc, value: i.unit.id.toString() }));
-							}
+							autocomplete: cachedAutocomplete({
+								async load({ userId }) {
+									return (await getParsedStashUnits(userId))
+										.filter(
+											i => i.builtUnit !== undefined && i.builtUnit.items_contained.length > 0
+										)
+										.map(i => i.unit);
+								},
+								match(candidates, { value }) {
+									return candidates
+										.filter(i => !value || i.desc.toLowerCase().includes(value.toLowerCase()))
+										.map(i => ({ name: i.desc, value: i.id.toString() }));
+								}
+							})
 						}
 					]
 				}

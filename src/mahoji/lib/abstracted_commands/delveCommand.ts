@@ -16,7 +16,7 @@ export const delvesCommand = defineCommand({
 				{
 					type: 'Integer',
 					name: 'target_delve',
-					description: 'Target Delve (default: continue until a unique or death).',
+					description: 'The deepest delve to attempt in each trek. Defaults to 30.',
 					required: false,
 					min_value: 1,
 					max_value: 30

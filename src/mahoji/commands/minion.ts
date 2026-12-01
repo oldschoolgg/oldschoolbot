@@ -4,10 +4,12 @@ import {
 	formatDuration,
 	formatOrdinal,
 	notEmpty,
-	roboChimpCLRankQuery
+	roboChimpCLRankQuery,
+	stringMatches
 } from '@oldschoolgg/toolkit';
 import { convertLVLtoXP, Items } from 'oldschooljs';
 
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { skillOption } from '@/discord/index.js';
 import { bankImageTask } from '@/lib/canvas/bankImage.js';
 import { BitFieldData, MAX_LEVEL, PerkTier } from '@/lib/constants.js';
@@ -27,7 +29,7 @@ import { getAllKillCounts, getKCByName } from '@/lib/util/getKCByName.js';
 import { minionStatsEmbed } from '@/lib/util/minionStatsEmbed.js';
 import { getPeakTimesString } from '@/lib/util/peaks.js';
 import { refreshUserCache } from '@/lib/util/refreshCache.js';
-import { isValidNickname, patronMsg } from '@/lib/util/smallUtils.js';
+import { isValidNickname, isValidSkill, patronMsg } from '@/lib/util/smallUtils.js';
 import {
 	achievementDiaryCommand,
 	claimAchievementDiaryCommand
@@ -133,7 +135,7 @@ export const minionCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'buy',
-			description: 'Buy a minion so you can start playing the bot!',
+			description: 'Get a free minion and start playing.',
 			options: [
 				{
 					type: 'Boolean',
@@ -195,21 +197,28 @@ export const minionCommand = defineCommand({
 					type: 'String',
 					name: 'name',
 					description: 'The name of the bank background you want.',
-					autocomplete: async ({ value, user }: StringAutoComplete) => {
-						const bankImages = bankImageTask.backgroundImages;
-						const owned = bankImages
-							.filter(bg => bg.storeBitField && user.user.store_bitfield.includes(bg.storeBitField))
-							.map(bg => bg.id);
-						return bankImages
-							.filter(bg => user.isModOrAdmin() || bg.available || owned.includes(bg.id))
-							.filter(bg => (!value ? true : bg.name.toLowerCase().includes(value.toLowerCase())))
-							.map(i => {
-								const name = i.perkTierNeeded
-									? `${i.name} (Tier ${i.perkTierNeeded - 1} patrons)`
-									: i.name;
-								return { name, value: i.name };
-							});
-					}
+					autocomplete: cachedAutocomplete({
+						async load({ getUser }) {
+							const user = await getUser();
+							const isModOrAdmin = user.isModOrAdmin;
+							return bankImageTask.backgroundImages.filter(
+								bg =>
+									isModOrAdmin ||
+									bg.available ||
+									(bg.storeBitField && user.user.store_bitfield.includes(bg.storeBitField))
+							);
+						},
+						match(candidates, { value }) {
+							return candidates
+								.filter(i => !value || i.name.toLowerCase().includes(value.toLowerCase()))
+								.map(i => ({
+									name: i.perkTierNeeded
+										? `${i.name} (Tier ${i.perkTierNeeded - 1} patrons)`
+										: i.name,
+									value: i.name
+								}));
+						}
+					})
 				}
 			]
 		},
@@ -219,32 +228,40 @@ export const minionCommand = defineCommand({
 			description: 'Use lamps to claim XP.',
 			options: [
 				{
-					type: 'String',
-					name: 'item',
-					description: 'The item you want to use.',
-					autocomplete: async ({ value, user }: StringAutoComplete) => {
-						const mappedLampables = Lampables.map(i => i.items)
-							.flat(2)
-							.map(id => Items.get(id))
-							.filter(notEmpty)
-							.map(i => ({ id: i.id, name: i.name }));
-
-						return user.bank
-							.items()
-							.filter(i => mappedLampables.map(l => l.id).includes(i[0].id))
-							.filter(i => {
-								if (!value) return true;
-								return i[0].name.toLowerCase().includes(value.toLowerCase());
-							})
-							.map(i => ({ name: `${i[0].name} (${i[1]}x Owned)`, value: i[0].name.toLowerCase() }));
-					},
-					required: true
-				},
-				{
 					...skillOption,
 					required: true,
 					name: 'skill',
 					description: 'The skill you want to use the item on.'
+				},
+				{
+					type: 'String',
+					name: 'item',
+					description: 'The item you want to use.',
+					autocomplete: cachedAutocomplete({
+						async load({ getUser }) {
+							const user = await getUser();
+							return user.bank.items().flatMap(([item, quantity]) => {
+								const lamp = Lampables.find(candidate => candidate.items.includes(item.id));
+								if (!lamp) return [];
+								const [skills] = lamp.function({ user, item, quantity: 1 });
+								return [{ item, quantity, skills }];
+							});
+						},
+						match(candidates, { value, options }) {
+							const skill = options.skill;
+							return candidates
+								.filter(
+									({ item, skills }) =>
+										(!skill || (isValidSkill(skill) && Boolean(skills[skill]))) &&
+										(!value || item.name.toLowerCase().includes(value.toLowerCase()))
+								)
+								.map(({ item, quantity }) => ({
+									name: `${item.name} (${quantity}x Owned)`,
+									value: item.name.toLowerCase()
+								}));
+						}
+					}),
+					required: true
 				},
 				{
 					type: 'Integer',
@@ -368,17 +385,19 @@ export const minionCommand = defineCommand({
 					name: 'method',
 					description: 'The charging method to use (if the item supports multiple).',
 					required: false,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						const allMethods = new Map<string, string>();
-						for (const item of degradeableItems) {
-							allMethods.set('runes', 'Runes');
-							if (item.altChargeInput) {
-								allMethods.set(item.altChargeInput.name, item.altChargeInput.name);
-							}
-						}
-						return [...allMethods.entries()]
-							.map(([val, name]) => ({ name, value: val }))
-							.filter(m => !value || m.name.toLowerCase().includes(value.toLowerCase()));
+					autocomplete: async ({ value, options }: StringAutoComplete) => {
+						const items = options.item
+							? degradeableItems.filter(item =>
+									[item.item.name, ...item.aliases].some(name => stringMatches(name, options.item))
+								)
+							: degradeableItems;
+						if (items.length === 0) return [];
+
+						const alternatives = new Set(items.flatMap(item => item.altChargeInput?.name ?? []));
+						return [
+							{ name: 'Runes', value: 'runes' },
+							...[...alternatives].map(name => ({ name, value: name }))
+						].filter(method => !value || method.name.toLowerCase().includes(value.toLowerCase()));
 					}
 				}
 			]
@@ -386,7 +405,7 @@ export const minionCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'daily',
-			description: 'Claim some daily free GP.'
+			description: 'Answer a daily trivia question to earn rewards.'
 		},
 		{
 			type: 'Subcommand',

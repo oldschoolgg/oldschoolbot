@@ -1,5 +1,5 @@
 import { WebSocketShardStatus } from '@discordjs/ws';
-import { dateFm, EmbedBuilder } from '@oldschoolgg/discord';
+import { ButtonBuilder, ButtonStyle, dateFm, EmbedBuilder, escapeMarkdown } from '@oldschoolgg/discord';
 import type { GearSetup } from '@oldschoolgg/gear';
 import {
 	calcPerHour,
@@ -9,16 +9,22 @@ import {
 	noOp,
 	notEmpty,
 	sleep,
-	stringMatches,
 	Time,
 	uniqueArr
 } from '@oldschoolgg/toolkit';
+import { isValidDiscordSnowflake } from '@oldschoolgg/util';
 import { gracefulExit } from 'exit-hook';
 import { Bank, type ItemBank, Items, toKMB } from 'oldschooljs';
 
 import { economy_transaction_type } from '@/prisma/main/enums.js';
 import type { ClientStorage } from '@/prisma/main.js';
-import { adminBitfieldOption, bulkUpdateCommands, itemOption } from '@/discord/index.js';
+import {
+	ADMIN_COMMAND_NAME,
+	autocompleteCommandPaths,
+	commandPathIndex,
+	findCommandPath
+} from '@/discord/commands/commandPaths.js';
+import { adminBitfieldOption, bulkUpdateCommands, choicesOf, itemOption } from '@/discord/index.js';
 import { MessageBuilder } from '@/discord/MessageBuilder.js';
 import {
 	bitfieldCanUserManipulate,
@@ -26,11 +32,13 @@ import {
 	getBitFieldData,
 	listBitFields
 } from '@/lib/bitFieldUtils.js';
+import { giveawayCache } from '@/lib/cache.js';
 import { BadgesEnum, BitField, badges, Channel, globalConfig, META_CONSTANTS } from '@/lib/constants.js';
 import { GrandExchange } from '@/lib/grandExchange.js';
 import { syncCustomPrices } from '@/lib/preStartup.js';
 import { countUsersWithItemInCl } from '@/lib/rawSql.js';
 import { sorts } from '@/lib/sorts.js';
+import { generateGiveawayContent } from '@/lib/util/giveaway.js';
 import { makeBankImage } from '@/lib/util/makeBankImage.js';
 import { parseBank } from '@/lib/util/parseStringBank.js';
 
@@ -164,6 +172,30 @@ const viewableThings: {
 	name: string;
 	run: (clientSettings: ClientStorage) => Promise<Bank | SendableMessage>;
 }[] = [
+	{
+		name: 'Total Banks From All Blacklisted Players',
+		run: async () => {
+			const blacklisted = await roboChimpClient.blacklistedEntity.findMany({
+				where: { type: 'user' },
+				select: { id: true }
+			});
+			const users = await prisma.user.findMany({
+				where: { id: { in: blacklisted.map(({ id }) => String(id)) } },
+				select: { GP: true, bank: true }
+			});
+			const totalBank = new Bank();
+			let totalGP = 0n;
+			for (const user of users) {
+				totalBank.add(user.bank as ItemBank);
+				totalGP += user.GP;
+			}
+			if (totalGP > BigInt(Number.MAX_SAFE_INTEGER) || totalGP < BigInt(Number.MIN_SAFE_INTEGER)) {
+				throw new Error("Blacklisted players' GP exceeds the safe integer range.");
+			}
+			totalBank.add('Coins', Number(totalGP));
+			return { files: [await makeBankImage({ bank: totalBank, title: "Blacklisted Players' Bank" })] };
+		}
+	},
 	{
 		name: 'ToB Cost',
 		run: async clientSettings => {
@@ -454,11 +486,122 @@ ORDER BY slots_used DESC;
 	}
 ];
 
+function formatAutocompleteOptions(options: NonNullable<StringAutoComplete['rawOptions']>, depth = 0): string[] {
+	return options.flatMap(option => {
+		const name = `**${escapeMarkdown(option.name)}**`;
+		const prefix = `${'　'.repeat(depth)}${'focused' in option && option.focused ? `__${name}__` : name}`;
+		if ('options' in option && option.options)
+			return [prefix, ...formatAutocompleteOptions(option.options, depth + 1)];
+		return [`${prefix} = ${'value' in option ? escapeMarkdown(JSON.stringify(option.value) ?? 'undefined') : '—'}`];
+	});
+}
+
+async function testAutocomplete({ value, userId, channelId, rawOptions }: StringAutoComplete) {
+	if (!globalConfig.adminUserIDs.includes(userId)) return [];
+	if (channelId && rawOptions) {
+		void globalClient
+			.sendMessageOrWebhook(channelId, {
+				content: formatAutocompleteOptions(rawOptions).join('\n'),
+				allowedMentions: { parse: [], users: [], roles: [] }
+			})
+			.catch(error => Logging.logError(error));
+	}
+	const suggestion = value.trim().slice(0, 100);
+	return suggestion ? [{ name: suggestion, value: suggestion }] : [];
+}
+
+function badgeAutocomplete(action: 'add' | 'remove') {
+	return async ({ value, options, guildId, userId }: StringAutoComplete) => {
+		if (!guildId || (globalConfig.isProduction && guildId !== globalConfig.supportServerID)) return [];
+		const targetId = options.user;
+		if (!targetId || !isValidDiscordSnowflake(targetId)) return [];
+		if (options[action === 'add' ? 'remove' : 'add']) return [];
+
+		if (!globalConfig.adminUserIDs.includes(userId)) {
+			const moderator = await prisma.user.findUnique({
+				where: { id: userId },
+				select: { bitfield: true }
+			});
+			if (!moderator?.bitfield.includes(BitField.Moderator)) return [];
+		}
+
+		const target = await prisma.user.findUnique({
+			where: { id: targetId },
+			select: { badges: true }
+		});
+		const query = value?.toLowerCase() ?? '';
+		return Object.entries(BadgesEnum)
+			.filter(
+				([name, badgeId]) =>
+					name.toLowerCase().includes(query) &&
+					Boolean(target?.badges.includes(badgeId)) === (action === 'remove')
+			)
+			.map(([name]) => ({ name, value: name }));
+	};
+}
+
 export const adminCommand = defineCommand({
-	name: 'admin',
-	description: 'Allows you to trade items with other players.',
+	name: ADMIN_COMMAND_NAME,
+	description: 'Admin tools',
 	guildId: globalConfig.supportServerID,
 	options: [
+		...(globalConfig.isProduction
+			? []
+			: ([
+					// Dev-only commands:
+					{
+						type: 'Subcommand',
+						name: 'test_autocomplete',
+						description: 'Show the raw options sent on each autocomplete request.',
+						options: [
+							{
+								type: 'String',
+								name: 'first',
+								description: 'First text field',
+								autocomplete: testAutocomplete
+							},
+							{
+								type: 'String',
+								name: 'second',
+								description: 'Second text field',
+								autocomplete: testAutocomplete
+							},
+							{
+								type: 'String',
+								name: 'choice',
+								description: 'Static choice',
+								choices: choicesOf(['One', 'Two', 'Three'])
+							},
+							{ type: 'User', name: 'user', description: 'Discord user' }
+						]
+					},
+					{
+						type: 'Subcommand',
+						name: 'test_big_message',
+						description: 'Test delivery of a long command response.',
+						options: [
+							{
+								type: 'Boolean',
+								name: 'ephemeral',
+								description: 'Make the returned message ephemeral.',
+								required: false
+							},
+							{
+								type: 'Boolean',
+								name: 'confirm',
+								description: 'Ask for confirmation first.',
+								required: false
+							},
+							{ type: 'Boolean', name: 'reply', description: 'Reply before returning.', required: false },
+							{
+								type: 'Boolean',
+								name: 'reply_ephemeral',
+								description: 'Reply ephemerally before returning.',
+								required: false
+							}
+						]
+					}
+				] as const)),
 		{
 			type: 'Subcommand',
 			name: 'shut_down',
@@ -528,6 +671,19 @@ export const adminCommand = defineCommand({
 			description: 'item stats',
 			options: [{ ...itemOption(), required: true }]
 		},
+		{
+			type: 'Subcommand',
+			name: 'allow_giveaway_irons',
+			description: 'Allow ironmen to join a giveaway.',
+			options: [
+				{
+					type: 'String',
+					name: 'message_id',
+					description: 'The giveaway message ID.',
+					required: true
+				}
+			]
+		},
 		//
 		{
 			type: 'Subcommand',
@@ -584,18 +740,14 @@ export const adminCommand = defineCommand({
 					name: 'add',
 					description: 'The badge to add',
 					required: false,
-					autocomplete: async () => {
-						return Object.keys(BadgesEnum).map(i => ({ name: i, value: i }));
-					}
+					autocomplete: badgeAutocomplete('add')
 				},
 				{
 					type: 'String',
 					name: 'remove',
 					description: 'The badge to remove',
 					required: false,
-					autocomplete: async () => {
-						return Object.keys(BadgesEnum).map(i => ({ name: i, value: i }));
-					}
+					autocomplete: badgeAutocomplete('remove')
 				}
 			]
 		},
@@ -607,26 +759,21 @@ export const adminCommand = defineCommand({
 				{
 					type: 'String',
 					name: 'disable',
-					description: 'The command to disable',
+					description: 'The command path to disable, such as gear:pet:change',
 					required: false,
 					autocomplete: async ({ value }: StringAutoComplete) => {
 						const disabledCommands = await Cache.getDisabledCommands();
-						return globalClient.allCommands
-							.filter(i => !disabledCommands.includes(i.name))
-							.filter(i => (!value ? true : i.name.toLowerCase().includes(value.toLowerCase())))
-							.map(i => ({ name: i.name, value: i.name }));
+						return autocompleteCommandPaths(commandPathIndex, value, disabledCommands, 'disable');
 					}
 				},
 				{
 					type: 'String',
 					name: 'enable',
-					description: 'The command to enable',
+					description: 'The command path to enable, such as gear:pet:change',
 					required: false,
-					autocomplete: async () => {
+					autocomplete: async ({ value }: StringAutoComplete) => {
 						const disabledCommands = await Cache.getDisabledCommands();
-						return globalClient.allCommands
-							.filter(i => disabledCommands.includes(i.name))
-							.map(i => ({ name: i.name, value: i.name }));
+						return autocompleteCommandPaths(commandPathIndex, value, disabledCommands, 'enable');
 					}
 				}
 			]
@@ -634,7 +781,7 @@ export const adminCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'set_price',
-			description: 'item stats',
+			description: 'Set a custom price for an item.',
 			options: [
 				{ ...itemOption(), required: true },
 				{
@@ -672,7 +819,7 @@ export const adminCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'ltc',
-			description: 'Ltc?',
+			description: 'Export loot tracker statistics, optionally for a specific item.',
 			options: [
 				{
 					...itemOption(),
@@ -685,7 +832,7 @@ export const adminCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'view',
-			description: 'View something',
+			description: 'View bot economy, equipment, and activity reports.',
 			options: [
 				{
 					type: 'String',
@@ -722,13 +869,50 @@ export const adminCommand = defineCommand({
 		}
 	],
 	run: async ({ options, userId, interaction, guildId, rng }) => {
-		await interaction.defer();
+		const bigMessageTest = 'test_big_message' in options ? options.test_big_message : undefined;
+		await interaction.defer({ ephemeral: Boolean(bigMessageTest?.reply_ephemeral) });
 
 		const adminUser = await mUserFetch(userId);
-		const isAdmin = adminUser.isAdmin();
-		const isMod = isAdmin || adminUser.isMod();
+		const isAdmin = adminUser.isAdmin;
+		const isMod = isAdmin || adminUser.isMod;
+		const isGameHacker = isAdmin || adminUser.isGameHacker;
 		if (!guildId || !isMod || (globalConfig.isProduction && guildId.toString() !== globalConfig.supportServerID)) {
 			return rng.pick(gifs);
+		}
+		if (!globalConfig.isProduction && 'test_autocomplete' in options && options.test_autocomplete) {
+			return isAdmin
+				? 'Autocomplete diagnostics were sent while you typed.'
+				: 'Only admins can use this command.';
+		}
+		if (!globalConfig.isProduction && bigMessageTest) {
+			if (!isAdmin) return 'Only admins can use this command.';
+			const test = bigMessageTest;
+			if (test.confirm) await interaction.confirmation('Confirm the long message delivery test.');
+			if (test.reply || test.reply_ephemeral) await interaction.reply('Initial test reply.');
+			let content = 'Rune dragon cabbage goblin adventurer. '.repeat(140).slice(0, 5000);
+			for (const [offset, marker] of [
+				[0, '11111111111'],
+				[2200, '2222222222'],
+				[4300, '33333333']
+			] as const) {
+				content = content.slice(0, offset) + marker + content.slice(offset + marker.length);
+			}
+			return {
+				content,
+				ephemeral: test.ephemeral === true,
+				files: [{ name: 'test.txt', buffer: Buffer.from('Test attachment.') }],
+				embeds: [new EmbedBuilder().setDescription('Test embed.')],
+				components: [
+					new ButtonBuilder()
+						.setCustomId('TEST_BIG_MESSAGE_ONE')
+						.setLabel('One')
+						.setStyle(ButtonStyle.Primary),
+					new ButtonBuilder()
+						.setCustomId('TEST_BIG_MESSAGE_TWO')
+						.setLabel('Two')
+						.setStyle(ButtonStyle.Secondary)
+				]
+			};
 		}
 
 		/**
@@ -795,30 +979,18 @@ export const adminCommand = defineCommand({
 		}
 
 		if (options.command) {
-			const { disable } = options.command;
-			const { enable } = options.command;
-
-			const currentDisabledCommands = await Cache.getDisabledCommands();
-
-			const command = globalClient.allCommands.find(c => stringMatches(c.name, disable ?? enable ?? '-'));
-			if (!command) return "That's not a valid command.";
-
-			if (disable) {
-				if (currentDisabledCommands.includes(command.name)) {
-					return 'That command is already disabled.';
-				}
-				const newDisabled = uniqueArr([...currentDisabledCommands, command.name.toLowerCase()]);
-				await Cache.setDisabledCommands(newDisabled);
-				return `Disabled \`${command.name}\`.`;
+			const { disable, enable } = options.command;
+			if ((disable === undefined) === (enable === undefined)) return 'Specify either enable or disable.';
+			const path = (disable ?? enable ?? '').trim().toLowerCase();
+			if (path === ADMIN_COMMAND_NAME || path.startsWith(`${ADMIN_COMMAND_NAME}:`)) {
+				return 'The `/admin` command and its subcommands are always enabled.';
 			}
-			if (enable) {
-				if (!currentDisabledCommands.includes(command.name)) {
-					return 'That command is not disabled.';
-				}
-				await Cache.setDisabledCommands(currentDisabledCommands.filter(i => i !== command.name.toLowerCase()));
-				return `Enabled \`${command.name}\`.`;
-			}
-			return 'Invalid.';
+			if (!findCommandPath(commandPathIndex, path)) return "That's not a valid command path.";
+
+			const disabling = disable !== undefined;
+			const changed = await Cache.setCommandDisabled(path, disabling);
+			if (!changed) return `\`${path}\` is already ${disabling ? 'disabled' : 'enabled'}.`;
+			return `${disabling ? 'Disabled' : 'Enabled'} \`${path}\`.`;
 		}
 		if (options.set_price) {
 			const item = Items.getItem(options.set_price.item);
@@ -907,13 +1079,38 @@ ${META_CONSTANTS.RENDERED_STR}`
 		 * Admin Only Commands
 		 *
 		 */
-		if (!isAdmin) {
+		if (!isGameHacker) {
 			return rng.pick(gifs);
 		}
 
 		if (options.sync_commands) {
 			await bulkUpdateCommands();
 			return 'Done.';
+		}
+
+		if (options.allow_giveaway_irons) {
+			const { message_id: messageID } = options.allow_giveaway_irons;
+			if (!isValidDiscordSnowflake(messageID)) return 'Invalid message ID.';
+
+			const giveaway = await prisma.giveaway.findFirst({ where: { message_id: messageID } });
+			if (!giveaway) return 'No giveaway found for that message ID.';
+			if (giveaway.completed) return 'That giveaway has already finished.';
+
+			const updatedGiveaway = await prisma.giveaway.update({
+				where: { id: giveaway.id },
+				data: { allow_ironmen: true }
+			});
+			giveawayCache.set(updatedGiveaway.id, updatedGiveaway);
+
+			await globalClient.editMessage(updatedGiveaway.channel_id, updatedGiveaway.message_id, {
+				content: generateGiveawayContent(
+					updatedGiveaway.user_id,
+					updatedGiveaway.finish_date,
+					updatedGiveaway.users_entered,
+					updatedGiveaway.allow_ironmen
+				)
+			});
+			return `Ironmen are now enabled for giveaway message ${updatedGiveaway.message_id}.`;
 		}
 
 		if (options.view) {
@@ -938,6 +1135,12 @@ ${META_CONSTANTS.RENDERED_STR}`
 					options.give_items.reason ?? 'No reason'
 				}`
 			});
+
+			if (!isAdmin) {
+				await globalClient.sendDm(globalConfig.adminUserIDs[0], {
+					content: `${adminUser.logName} spawned items for ${user.logName}: ${items}`
+				});
+			}
 
 			await user.addItemsToBank({ items, collectionLog: false });
 			return `Gave ${items} to ${user.mention}`;

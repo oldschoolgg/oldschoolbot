@@ -190,8 +190,16 @@ export const mineCommand = defineCommand({
 			name: 'name',
 			description: 'The thing you want to mine.',
 			required: true,
-			autocomplete: async ({ value }: StringAutoComplete) => {
-				return [...Mining.Ores.map(i => i.name), Mining.MotherlodeMine.name]
+			autocomplete: async ({ value, options }: StringAutoComplete) => {
+				const ores = Mining.Ores.filter(
+					ore =>
+						options.powermine !== 'true' ||
+						(!(ore.fixedRatePerHour && ore.outputMultiplier && ore.outputId) &&
+							(ore.bankingTime !== 0 || ore.name === 'Daeyalt essence rock'))
+				);
+				const names = ores.map(ore => ore.name);
+				if (options.powermine !== 'true') names.push(Mining.MotherlodeMine.name);
+				return names
 					.filter(name => (!value ? true : name.toLowerCase().includes(value.toLowerCase())))
 					.map(i => ({
 						name: i,
@@ -292,11 +300,11 @@ export const mineCommand = defineCommand({
 		const outputName = ore.outputId ? Items.itemNameFromId(ore.outputId) : ore.name;
 		let response = `${user.minionName} is now mining ${ore.name} until your minion ${
 			quantity ? `mined ${quantity}x ${outputName} or gets tired` : 'is satisfied'
-		}, it'll take ${
+		}, they are expected to finish ${
 			quantity
 				? `between ${formatTripDuration(user, res.fakeDurationMin)} **and** ${formatTripDuration(user, res.fakeDurationMax)}`
 				: formatTripDuration(user, res.duration)
-		} to finish.`;
+		}.`;
 
 		if (res.boosts.length > 0) {
 			response += `\n\n**Boosts:** ${res.boosts.join(', ')}.`;

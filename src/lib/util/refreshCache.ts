@@ -1,5 +1,6 @@
 import { isValidDiscordSnowflake } from '@oldschoolgg/util';
 
+import { globalConfig } from '@/lib/constants.js';
 import { roboChimpSyncData } from '@/lib/roboChimp.js';
 import { getIdFromMention } from '@/lib/util.js';
 
@@ -13,26 +14,35 @@ export async function refreshUserCache({
 	possibleTarget?: string;
 }) {
 	let refreshUser = user;
+	let systemRefresh = false;
 
 	if (possibleTarget) {
 		possibleTarget = getIdFromMention(possibleTarget);
-		if (user.isMod() || user.isAdmin()) {
+		if (user.isMod || user.isAdmin) {
 			if (!isValidDiscordSnowflake(possibleTarget)) return 'Invalid user ID.';
-			refreshUser = await mUserFetch(possibleTarget);
-			if (!refreshUser.hasMinion) return 'Target player does not have a minion.';
+			if (possibleTarget === globalConfig.clientID) {
+				systemRefresh = user.isAdmin || user.isGameHacker;
+			} else {
+				refreshUser = await mUserFetch(possibleTarget);
+				if (!refreshUser.hasMinion) return 'Target player does not have a minion.';
+			}
 		} else return 'Ook';
 	}
 
 	const updateGuildMember = async (userId: string) => {
-		if (guildId) await Cache.getMember({ guildId, userId, refreshCache: true, externalServer: true });
+		if (!guildId) return;
+		const guild = await Cache.getGuild(guildId);
+		await Cache.getMember({ guildId, userId, refreshCache: true, forceCheck: Boolean(guild.bingo_admin_role) });
 	};
 	await Promise.all([
 		refreshUser.fetchPerkTier({ forceNoCache: true }),
 		Cache.resetUsername(refreshUser.id),
 		updateGuildMember(refreshUser.id),
 		Cache.getRoboChimpUser(refreshUser.id, true),
-		roboChimpSyncData(refreshUser)
+		roboChimpSyncData(refreshUser),
+		systemRefresh ? Cache.refreshExtraSettingsCache() : Promise.resolve()
 	]);
 
-	return `${refreshUser}'s Caches updated successfully!`;
+	if (systemRefresh) user.updateProperties();
+	return `${refreshUser}'s Caches updated successfully!${systemRefresh ? ' Extra settings cache refreshed.' : ''}`;
 }

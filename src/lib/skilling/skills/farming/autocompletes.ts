@@ -1,3 +1,4 @@
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import type { StringAutoComplete } from '@/discord/commands/commandOptions.js';
 import TitheFarmBuyables from '@/lib/data/buyables/titheFarmBuyables.js';
 import { superCompostables } from '@/lib/data/filterables.js';
@@ -29,11 +30,17 @@ function matchesAutocompleteValue(name: string, value: string, searchValue: stri
 	);
 }
 
-export async function farmingPlantNameAutoComplete({ value, user }: StringAutoComplete) {
-	return Farming.Plants.filter(plant => user.skillsAsLevels.farming >= plant.level)
-		.filter(plant => (!value ? true : plant.name.toLowerCase().includes(value.toLowerCase())))
-		.map(plant => ({ name: plant.name, value: plant.name }));
-}
+export const farmingPlantNameAutoComplete = cachedAutocomplete({
+	async load({ getUser }) {
+		const user = await getUser();
+		return Farming.Plants.filter(plant => user.skillsAsLevels.farming >= plant.level);
+	},
+	match(candidates, { value }) {
+		return candidates
+			.filter(plant => !value || plant.name.toLowerCase().includes(value.toLowerCase()))
+			.map(plant => ({ name: plant.name, value: plant.name }));
+	}
+});
 
 export async function farmingPreferredSeedAutoComplete({ value, rawOptions }: StringAutoComplete) {
 	const patchInput = findRawOptionValue(rawOptions, 'patch');

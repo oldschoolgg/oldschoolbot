@@ -1,3 +1,4 @@
+import { indexCommandPaths } from '@/discord/commands/commandPaths.js';
 import { globalConfig } from '@/lib/constants.js';
 import { activitiesCommand } from '@/mahoji/commands/activities.js';
 import { adminCommand } from '@/mahoji/commands/admin.js';
@@ -76,6 +77,7 @@ import { smithCommand } from '@/mahoji/commands/smith.js';
 import { statsCommand } from '@/mahoji/commands/stats.js';
 import { stealCommand } from '@/mahoji/commands/steal.js';
 import { testPotatoCommand } from '@/mahoji/commands/testpotato.js';
+import { thanksgivingCommand } from '@/mahoji/commands/thanksgiving.js';
 import { tksCommand } from '@/mahoji/commands/tokkulshop.js';
 import { toolsCommand } from '@/mahoji/commands/tools.js';
 import { tradeCommand } from '@/mahoji/commands/trade.js';
@@ -152,6 +154,7 @@ export const allCommandsDONTIMPORT: AnyCommand[] = [
 	stealCommand,
 	tradeCommand,
 	triviaCommand,
+	thanksgivingCommand,
 	toolsCommand,
 	tksCommand,
 	mahojiUseCommand,
@@ -183,3 +186,5 @@ for (const cmd of allCommandsDONTIMPORT) {
 	}
 	names.add(cmd.name);
 }
+
+indexCommandPaths(allCommandsDONTIMPORT);
