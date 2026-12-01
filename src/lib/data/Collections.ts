@@ -1016,6 +1016,7 @@ export const allCollectionLogs: ICollection = {
 			'Vale Totems': {
 				alias: ['vt', 'vale', 'totems', 'vale totems'],
 				items: valeTotemsCL,
+				allItems: resolveItems(['Vale offerings']),
 				isActivity: true,
 				fmtProg: mgProg('vale_totems')
 			},
