@@ -1,5 +1,6 @@
 import { MIN_LENGTH_FOR_PET } from '@/lib/bso/bsoConstants.js';
 import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
+import { customPetRolls } from '@/lib/bso/globalDroprates.js';
 
 import { Emoji, Events, Time } from '@oldschoolgg/toolkit';
 import { LootTable } from 'oldschooljs';
@@ -149,7 +150,12 @@ export const ancientMycologyTask: MinionTask = {
 
 		if (duration >= MIN_LENGTH_FOR_PET) {
 			const minutes = duration / Time.Minute;
-			const droprate = clAdjustedDroprate(user, 'Peky', Math.floor(4000 / minutes), 1.5);
+			const droprate = clAdjustedDroprate(
+				user,
+				'Peky',
+				Math.floor(customPetRolls.peky.baseRate / minutes),
+				customPetRolls.peky.clIncrease
+			);
 			if (rng.roll(droprate)) {
 				loot.add('Peky');
 				str +=

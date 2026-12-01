@@ -1,4 +1,5 @@
 import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
+import { customPetRolls } from '@/lib/bso/globalDroprates.js';
 
 import { calcPerHour, Time } from '@oldschoolgg/toolkit';
 import { Bank } from 'oldschooljs';
@@ -36,7 +37,12 @@ export const wintertodtTask: MinionTask = {
 		}
 
 		let gotToad = false;
-		const dropRate = clAdjustedDroprate(user, 'Wintertoad', 3000 / Math.floor(duration / Time.Minute), 1.2);
+		const dropRate = clAdjustedDroprate(
+			user,
+			'Wintertoad',
+			customPetRolls.wintertoad.baseRate / Math.floor(duration / Time.Minute),
+			customPetRolls.wintertoad.clIncrease
+		);
 		if (duration > Time.Minute * 20 && rng.roll(dropRate)) {
 			gotToad = true;
 			loot.add('Wintertoad');

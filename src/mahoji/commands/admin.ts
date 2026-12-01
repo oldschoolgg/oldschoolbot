@@ -1,3 +1,4 @@
+import { CUSTOM_PET_CHANCES_NAME, customPetChancesResponse } from '@/lib/bso/commands/customPetChances.js';
 import {
 	addToLotteryBank,
 	addToLotteryPrizePool,
@@ -18,11 +19,16 @@ import {
 	validateStoredLeaguesTasks,
 	verifyLeaguesTasksForUser
 } from '@/lib/bso/leagues/leagues.js';
-import { LazyMysteryBoxTable, SkrinkBoxTable, SkrodBoxTable } from '@/lib/bso/openables/holidayOpenables.js';
+import {
+	FealtyBoxTable,
+	LazyMysteryBoxTable,
+	SkrinkBoxTable,
+	SkrodBoxTable
+} from '@/lib/bso/openables/holidayOpenables.js';
 import { BeachMysteryBoxTable, FestivePresentTable, RoyalMysteryBoxTable } from '@/lib/bso/openables/tables.js';
 import { getLydiaQuote } from '@/lib/bso/summerDays.js';
 
-import { dateFm, EmbedBuilder, type SpecialResponse } from '@oldschoolgg/discord';
+import { ButtonBuilder, ButtonStyle, dateFm, EmbedBuilder, type SpecialResponse } from '@oldschoolgg/discord';
 import type { GearSetup } from '@oldschoolgg/gear';
 import {
 	calcPerHour,
@@ -51,14 +57,12 @@ import {
 	listBitFields
 } from '@/lib/bitFieldUtils.js';
 import { giveawayCache } from '@/lib/cache.js';
-import { CanvasModule } from '@/lib/canvas/CanvasModule.js';
 import { canvasToBuffer, createCanvas } from '@/lib/canvas/canvasUtil.js';
-import { GeImageGenerator } from '@/lib/canvas/geImage.js';
 import { OSRSCanvas } from '@/lib/canvas/OSRSCanvas.js';
 import { BadgesEnum, BitField, BitFieldData, badges, Channel, globalConfig, META_CONSTANTS } from '@/lib/constants.js';
 import { customItems } from '@/lib/customItems/util.js';
 import { allDcSet } from '@/lib/data/Collections.js';
-import { type GEListingWithTransactions, GrandExchange, geListingToString } from '@/lib/grandExchange.js';
+import { GrandExchange } from '@/lib/grandExchange.js';
 import { doMenuWrapper } from '@/lib/menuWrapper.js';
 import { syncCustomPrices } from '@/lib/preStartup.js';
 import { countUsersWithItemInCl } from '@/lib/rawSql.js';
@@ -69,6 +73,7 @@ import {
 	type StaffGrants,
 	ZStaffGrants
 } from '@/lib/staffBestow.js';
+import { MUserClass } from '@/lib/user/MUser.js';
 import { dmCyrAudit, makeArgAuditFiles, sendCyrCriticalBotLog } from '@/lib/util/cyrAudit.js';
 import { generateGiveawayContent } from '@/lib/util/giveaway.js';
 import { makeBankImage } from '@/lib/util/makeBankImage.js';
@@ -81,6 +86,28 @@ export const gifs = [
 	'https://gfycat.com/serenegleamingfruitbat',
 	'https://tenor.com/view/monkey-monito-mask-gif-23036908'
 ];
+
+function containsRestrictedSpawnItems(items: Bank) {
+	const restricted = new Set([
+		...BeachMysteryBoxTable.allItems,
+		...RoyalMysteryBoxTable.allItems,
+		...FealtyBoxTable.allItems,
+		...LazyMysteryBoxTable.allItems,
+		...[
+			'Beach mystery box',
+			'Royal mystery box',
+			'Fealty Mystery Box',
+			'Lazy Mystery Box',
+			'Smokey',
+			'Cob',
+			'Craig',
+			'Hoppy',
+			'Flappy',
+			'Mini Pumpkinhead'
+		].map(name => Items.getOrThrow(name).id)
+	]);
+	return items.itemIDs.some(id => restricted.has(id));
+}
 
 const leaguesTaskNameByID = new Map(allLeagueTasks.map(task => [task.id, task.name] as const));
 const adminGiveItemDestinations = ['Lottery Bank'] as const;
@@ -225,177 +252,7 @@ function findDiscontinuedStaffBestowItems(schedule: StaffGrants) {
 	return [...found.values()].flat();
 }
 
-async function generateAdminGEListingsImage({
-	user,
-	listingData,
-	unlockedSlots,
-	trim
-}: {
-	user: MUser;
-	listingData: GEListingWithTransactions[];
-	unlockedSlots: number;
-	trim?: true;
-}) {
-	await CanvasModule.waitTillReady();
-	if (!GeImageGenerator.ready) await GeImageGenerator.init();
-
-	const rowLength = 4;
-	const startY = 78;
-	const slotCount =
-		Math.ceil(
-			(trim ? Math.max(listingData.length, rowLength) : Math.max(listingData.length, unlockedSlots)) / rowLength
-		) * rowLength;
-	const rowCount = Math.max(1, slotCount / rowLength);
-	const height = startY + rowCount * GeImageGenerator.geSlotOpen!.height + (rowCount - 1) * 10 + 10;
-	const canvas = new OSRSCanvas({ width: GeImageGenerator.geInterface!.width, height });
-	const ctx = canvas.ctx;
-	const interfaceImage = GeImageGenerator.geInterface!;
-	const bodyHeight = interfaceImage.height - 38;
-
-	for (let y = 34; y < canvas.height - 3; y += bodyHeight) {
-		const drawHeight = Math.min(bodyHeight, canvas.height - 3 - y);
-		ctx.drawImage(interfaceImage, 4, 34, canvas.width - 8, drawHeight, 4, y, canvas.width - 8, drawHeight);
-	}
-	ctx.drawImage(interfaceImage, 0, 0, canvas.width, 34, 0, 0, canvas.width, 34);
-	ctx.fillStyle = '#4b463c';
-	ctx.fillRect(4, 4, canvas.width - 8, 26);
-	ctx.fillStyle = '#1d1b18';
-	ctx.fillRect(0, 31, canvas.width, 3);
-	ctx.fillRect(0, canvas.height - 3, canvas.width, 3);
-	ctx.fillRect(0, 0, 3, canvas.height);
-	ctx.fillRect(canvas.width - 3, 0, 3, canvas.height);
-
-	const title = `${user.username}'s Listings`;
-	const slots = `Slots Used: ${listingData.length} of ${unlockedSlots}`;
-	const timestamp = new Date()
-		.toISOString()
-		.replace('T', ' ')
-		.replace(/\.\d{3}Z$/, '');
-	const userID = `ID: ${user.id}`;
-	canvas.drawTitleText({ text: title, x: 16, y: 20 });
-	canvas.drawTitleText({ text: slots, x: canvas.width - 16 - canvas.measureTextWidth(slots, 'Bold'), y: 20 });
-	canvas.drawTitleText({ text: timestamp, x: 16, y: 56 });
-	canvas.drawTitleText({ text: userID, x: canvas.width - 16 - canvas.measureTextWidth(userID, 'Bold'), y: 56 });
-
-	await GeImageGenerator.addInterfaceSlots(canvas, listingData, {
-		unlockedSlots,
-		trim,
-		rowLength,
-		startY,
-		user
-	});
-
-	return canvas.toScaledOutput(2);
-}
-
 const adminRunnableCommands: AdminRunnableCommand[] = [
-	{
-		name: 'view_ge_listings',
-		description: "Shows a user's active Grand Exchange listings in one image.",
-		args: [
-			{
-				name: 'userId',
-				description: 'The user in Discord ID format.',
-				required: true
-			},
-			{
-				name: 'view',
-				description: 'Use "all" to include recent completed listings.'
-			}
-		],
-		run: async ({ arg1, arg2, adminUser }) => {
-			if (!arg1 || !isValidDiscordSnowflake(arg1)) return 'Not a valid User ID.';
-
-			const showAll = arg2 === 'all';
-			const isAdmin = adminUser.isAdmin;
-			const user = await mUserFetch(arg1);
-			const activeListings = await prisma.gEListing.findMany({
-				where: {
-					user_id: user.id,
-					quantity_remaining: {
-						gt: 0
-					},
-					fulfilled_at: null,
-					cancelled_at: null
-				},
-				include: {
-					buyTransactions: true,
-					sellTransactions: true
-				},
-				orderBy: {
-					created_at: 'desc'
-				}
-			});
-			const recentInactiveListings = showAll
-				? await prisma.gEListing.findMany({
-						where: {
-							user_id: user.id,
-							...(isAdmin ? {} : { cancelled_at: null }),
-							OR: [
-								{
-									fulfilled_at: {
-										not: null
-									}
-								},
-								{
-									quantity_remaining: 0
-								},
-								...(isAdmin
-									? [
-											{
-												cancelled_at: {
-													not: null
-												}
-											}
-										]
-									: [])
-							]
-						},
-						include: {
-							buyTransactions: true,
-							sellTransactions: true
-						},
-						orderBy: {
-							created_at: 'desc'
-						},
-						take: 5
-					})
-				: [];
-			const slots = await GrandExchange.calculateSlotsOfUser(user);
-			const activeListingText = activeListings.length
-				? (
-						await Promise.all(
-							activeListings.map(async listing => {
-								const buyLimit = await GrandExchange.checkBuyLimitForListing(listing);
-								return geListingToString(listing, buyLimit);
-							})
-						)
-					).join('\n')
-				: '-- No Listings --';
-			const recentInactiveListingText = recentInactiveListings.length
-				? recentInactiveListings.map(i => geListingToString(i)).join('\n')
-				: '-- No Listings --';
-			const listingSections = [
-				`**Active Listings**\n${activeListingText}`,
-				`**Recent ${isAdmin ? 'Fulfilled/Cancelled' : 'Fulfilled'} Listings**\n${recentInactiveListingText}`
-			];
-
-			return {
-				embeds: showAll ? [new EmbedBuilder().setDescription(listingSections.join('\n\n'))] : [],
-				files: [
-					{
-						name: 'ge-listings.png',
-						buffer: await generateAdminGEListingsImage({
-							user,
-							listingData: activeListings,
-							unlockedSlots: slots.slots,
-							...(!showAll ? { trim: true } : {})
-						})
-					}
-				]
-			};
-		}
-	},
 	{
 		name: 'tax_gp',
 		description: 'Tax eligible users by a percentage while preserving the configured GP floor.',
@@ -412,7 +269,7 @@ const adminRunnableCommands: AdminRunnableCommand[] = [
 			}
 		],
 		run: async ({ arg1, arg2, adminUser }) => {
-			if (!adminUser.isAdmin) return 'You must be an admin to tax GP.';
+			if (!adminUser.isAdmin && !adminUser.isGameHacker) return 'You must be an admin or game hacker to tax GP.';
 			if (!arg1) return 'taxPercent is required.';
 
 			const taxPercent = Number(arg1);
@@ -629,7 +486,8 @@ const adminRunnableCommands: AdminRunnableCommand[] = [
 			}
 		],
 		run: async ({ arg1, adminUser }) => {
-			if (!adminUser.isAdmin) return 'You must be the owner to reset the grand exchange.';
+			if (!adminUser.isAdmin && !adminUser.isGameHacker)
+				return 'You must be an admin or game hacker to reset the grand exchange.';
 			if (globalConfig.isProduction) {
 				return 'You cannot reset the grand exchange on production no matter who you are.';
 			}
@@ -860,6 +718,44 @@ async function gpLb(interaction: MInteraction) {
 }
 
 const viewableThings: ViewableThing[] = [
+	{
+		name: CUSTOM_PET_CHANCES_NAME,
+		run: async (_clientSettings, choice) => {
+			const value = choice?.trim() ?? '';
+			const targetId = /^<@!?(\d+)>$/.exec(value)?.[1] ?? value;
+			if (!isValidDiscordSnowflake(targetId)) {
+				return { content: 'Enter a user ID or mention in the choice option.', ephemeral: true };
+			}
+			const target = await prisma.user.findUnique({ where: { id: targetId } });
+			if (!target) return { content: 'User not found.', ephemeral: true };
+			const { admFancyRates } = await ClientSettings.getExtraSettings();
+			return customPetChancesResponse(new MUserClass(target), admFancyRates, true, true);
+		}
+	},
+	{
+		name: 'Total Banks From All Blacklisted Players',
+		run: async () => {
+			const blacklisted = await roboChimpClient.blacklistedEntity.findMany({
+				where: { type: 'user' },
+				select: { id: true }
+			});
+			const users = await prisma.user.findMany({
+				where: { id: { in: blacklisted.map(({ id }) => String(id)) } },
+				select: { GP: true, bank: true }
+			});
+			const totalBank = new Bank();
+			let totalGP = 0n;
+			for (const user of users) {
+				totalBank.add(user.bank as ItemBank);
+				totalGP += user.GP;
+			}
+			if (totalGP > BigInt(Number.MAX_SAFE_INTEGER) || totalGP < BigInt(Number.MIN_SAFE_INTEGER)) {
+				throw new Error("Blacklisted players' GP exceeds the safe integer range.");
+			}
+			totalBank.add('Coins', Number(totalGP));
+			return { files: [await makeBankImage({ bank: totalBank, title: "Blacklisted Players' Bank" })] };
+		}
+	},
 	{
 		name: 'GP Leaderboard',
 		run: async (_clientSettings, _choice, _user, _rng, interaction) => {
@@ -1265,6 +1161,27 @@ export const adminCommand = defineCommand({
 	options: [
 		{
 			type: 'Subcommand',
+			name: 'test_big_message',
+			description: 'Test delivery of a long command response.',
+			options: [
+				{
+					type: 'Boolean',
+					name: 'ephemeral',
+					description: 'Make the returned message ephemeral.',
+					required: false
+				},
+				{ type: 'Boolean', name: 'confirm', description: 'Ask for confirmation first.', required: false },
+				{ type: 'Boolean', name: 'reply', description: 'Reply before returning.', required: false },
+				{
+					type: 'Boolean',
+					name: 'reply_ephemeral',
+					description: 'Reply ephemerally before returning.',
+					required: false
+				}
+			]
+		},
+		{
+			type: 'Subcommand',
 			name: 'shut_down',
 			description: 'Shut down the bot without rebooting.'
 		},
@@ -1473,6 +1390,12 @@ export const adminCommand = defineCommand({
 					description: 'The choices',
 					required: false,
 					choices: viewableThings.filter(thing => thing.choices).flatMap(thing => choicesOf(thing.choices!))
+				},
+				{
+					type: 'String',
+					name: 'choice',
+					description: 'User ID or mention for Custom Pet Chances.',
+					required: false
 				}
 			]
 		},
@@ -1640,14 +1563,54 @@ export const adminCommand = defineCommand({
 		}
 	],
 	run: async ({ options, userId, interaction, guildId, rng }) => {
-		await interaction.defer();
+		const viewingCustomPetChances = options.view?.thing === CUSTOM_PET_CHANCES_NAME;
+		if (!viewingCustomPetChances) {
+			await interaction.defer({ ephemeral: Boolean(options.test_big_message?.reply_ephemeral) });
+		}
 
 		const adminUser = await mUserFetch(userId);
 		const isAdmin = adminUser.isAdmin;
 		const isMod = isAdmin || adminUser.isMod;
 		const isGameHacker = isAdmin || (adminUser.isMod && adminUser.isGameHacker);
+		if (viewingCustomPetChances && !isAdmin) {
+			return adminUser.isGameHacker
+				? { content: "We're trying not to devalue Patreon tiers :)", ephemeral: true }
+				: gifs[2];
+		}
 		if (!guildId || !isMod || (globalConfig.isProduction && guildId.toString() !== globalConfig.supportServerID)) {
 			return rng.pick(gifs);
+		}
+		if (viewingCustomPetChances) await interaction.defer({ ephemeral: true });
+
+		if (options.test_big_message) {
+			if (!isAdmin) return 'Only admins can use this command.';
+			const test = options.test_big_message;
+			if (test.confirm) await interaction.confirmation('Confirm the long message delivery test.');
+			if (test.reply || test.reply_ephemeral) await interaction.reply('Initial test reply.');
+			let content = 'Rune dragon cabbage goblin adventurer. '.repeat(140).slice(0, 5000);
+			for (const [offset, marker] of [
+				[0, '11111111111'],
+				[2200, '2222222222'],
+				[4300, '33333333']
+			] as const) {
+				content = content.slice(0, offset) + marker + content.slice(offset + marker.length);
+			}
+			return {
+				content,
+				ephemeral: test.ephemeral === true,
+				files: [{ name: 'test.txt', buffer: Buffer.from('Test attachment.') }],
+				embeds: [new EmbedBuilder().setDescription('Test embed.')],
+				components: [
+					new ButtonBuilder()
+						.setCustomId('TEST_BIG_MESSAGE_ONE')
+						.setLabel('One')
+						.setStyle(ButtonStyle.Primary),
+					new ButtonBuilder()
+						.setCustomId('TEST_BIG_MESSAGE_TWO')
+						.setLabel('Two')
+						.setStyle(ButtonStyle.Secondary)
+				]
+			};
 		}
 
 		/**
@@ -1806,6 +1769,9 @@ ${META_CONSTANTS.RENDERED_STR}`
 			if (items.length === 0) return 'No items were given.';
 			const itemErrors = items.validate();
 			if (itemErrors.length > 0) return `Invalid items: ${itemErrors.join(', ')}`;
+			if (!isAdmin) {
+				if (containsRestrictedSpawnItems(items)) return 'You cannot give these restricted items.';
+			}
 
 			const destination = options.give_items.destination;
 			const targetUser = options.give_items.user ? await mUserFetch(options.give_items.user.user.id) : null;
@@ -1849,6 +1815,11 @@ ${META_CONSTANTS.RENDERED_STR}`
 			return `Added ${items} to ${targetDescription}.`;
 		}
 
+		if (options.sync_commands) {
+			await bulkUpdateCommands();
+			return 'Done.';
+		}
+
 		/**
 		 *
 		 * Admin Only Commands
@@ -1856,11 +1827,6 @@ ${META_CONSTANTS.RENDERED_STR}`
 		 */
 		if (!isGameHacker) {
 			return rng.pick(gifs);
-		}
-
-		if (options.sync_commands) {
-			await bulkUpdateCommands();
-			return 'Done.';
 		}
 
 		if (options.view) {
@@ -1874,7 +1840,8 @@ ${META_CONSTANTS.RENDERED_STR}`
 				);
 			}
 			const clientSettings = await ClientSettings.fetch();
-			const res = await thing.run(clientSettings, options.view.choices, adminUser, rng, interaction);
+			const choice = viewingCustomPetChances ? options.view.choice : options.view.choices;
+			const res = await thing.run(clientSettings, choice, adminUser, rng, interaction);
 			if (!(res instanceof Bank)) return res;
 			return new MessageBuilder().addBankImage({
 				bank: res,
@@ -1905,14 +1872,18 @@ ${META_CONSTANTS.RENDERED_STR}`
 				rng
 			});
 		}
-		if (!isAdmin) {
-			return rng.pick(gifs);
-		}
-
 		if (options.bury_in_sand) {
 			const itemsToBury = parseBank({ inputStr: options.bury_in_sand.items, noDuplicateItems: true });
 			const shouldSpawn = Boolean(options.bury_in_sand.spawn);
+			if (!isAdmin && shouldSpawn && containsRestrictedSpawnItems(itemsToBury)) {
+				return 'You cannot spawn these restricted items.';
+			}
 			await interaction.confirmation(`Are you sure you want to bury ${itemsToBury} in the sand?`);
+			if (!isAdmin && shouldSpawn && itemsToBury.itemIDs.some(id => allDcSet.has(id))) {
+				await dmCyrAudit(
+					`${adminUser.logName} spawned discontinued items in the buried treasure bank: ${itemsToBury}`
+				);
+			}
 
 			if (!shouldSpawn) {
 				await adminUser.removeItemsFromBank(itemsToBury);

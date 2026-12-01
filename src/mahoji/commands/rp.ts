@@ -1,19 +1,22 @@
-import { codeBlock, dateFm } from '@oldschoolgg/discord';
+import { ButtonBuilder, ButtonStyle, codeBlock, dateFm, EmbedBuilder, InteractionID } from '@oldschoolgg/discord';
 import { type GearSetupType, GearSetupTypes } from '@oldschoolgg/gear';
-import { sumArr, toTitleCase } from '@oldschoolgg/toolkit';
+import { CHANNELS, sumArr, toTitleCase } from '@oldschoolgg/toolkit';
 import { isValidDiscordSnowflake } from '@oldschoolgg/util';
 import { DiscordSnowflake } from '@sapphire/snowflake';
 import { Bank, type Item, type ItemBank } from 'oldschooljs';
 
-import { UserEventType, xp_gains_skill_enum } from '@/prisma/main/enums.js';
+import { activity_type_enum, command_name_enum, UserEventType, xp_gains_skill_enum } from '@/prisma/main/enums.js';
 import { choicesOf, gearSetupOption } from '@/discord/index.js';
 import { marketPricemap } from '@/lib/cache.js';
+import { CanvasModule } from '@/lib/canvas/CanvasModule.js';
+import { GeImageGenerator } from '@/lib/canvas/geImage.js';
+import { OSRSCanvas } from '@/lib/canvas/OSRSCanvas.js';
 import { Channel, globalConfig } from '@/lib/constants.js';
-import { customItems } from '@/lib/customItems/util.js';
 import { allCollectionLogsFlat, allDcSet } from '@/lib/data/Collections.js';
-import { GrandExchange } from '@/lib/grandExchange.js';
+import { type GEListingWithTransactions, GrandExchange, geListingToString } from '@/lib/grandExchange.js';
 import { unEquipAllCommand } from '@/lib/minions/functions/unequipAllCommand.js';
 import { unequipPet } from '@/lib/minions/functions/unequipPet.js';
+import { runRolesTask } from '@/lib/rolesTask.js';
 import { TeamLoot } from '@/lib/simulation/TeamLoot.js';
 import {
 	autocompleteStaffBestowRewards,
@@ -32,6 +35,13 @@ import { getUserInfo } from '@/mahoji/commands/minion.js';
 import { sellPriceOfItem } from '@/mahoji/commands/sell.js';
 import { cancelUsersListings } from '@/mahoji/lib/abstracted_commands/cancelGEListingCommand.js';
 import { gearViewCommand } from '@/mahoji/lib/abstracted_commands/gearCommands.js';
+import {
+	historyAutocomplete,
+	recentActivities,
+	recentCommands,
+	specificActivity,
+	specificCommand
+} from '@/mahoji/lib/abstracted_commands/playerData.js';
 
 const itemFilters = [
 	{
@@ -50,8 +60,7 @@ const itemFilters = [
 function isProtectedAccount(user: MUser) {
 	const botAccounts = ['303730326692429825', '729244028989603850', '969542224058654790'];
 	if (botAccounts.includes(user.id)) return true;
-	if (user.isModOrAdmin) return true;
-	return false;
+	return user.isModOrAdmin;
 }
 
 type StealItemsOptions = {
@@ -66,6 +75,19 @@ type StealItemsOptions = {
 	reason?: string;
 };
 
+function allowedChannel(channelId: string): { success: true } | { success: false; message: string } {
+	if (
+		globalConfig.isProduction &&
+		![Channel.CyrCommandsChannel, CHANNELS.MODERATORS, CHANNELS.MODERATORS_COMMANDS].includes(channelId)
+	) {
+		return {
+			success: false,
+			message: `You can only use this command in <#${CHANNELS.MODERATORS}> or <#${CHANNELS.MODERATORS_COMMANDS}>.`
+		};
+	}
+	return { success: true };
+}
+
 async function handleStealItems({
 	adminUser,
 	interaction,
@@ -77,17 +99,20 @@ async function handleStealItems({
 	rng: RNGProvider;
 	stealItemsOptions: StealItemsOptions;
 }): CommandResponse {
-	if (!adminUser.isGameHacker && !adminUser.isAdmin) {
+	if (!adminUser.isModOrAdmin) {
 		return rng.pick(gifs);
 	}
-	if (globalConfig.isProduction && !adminUser.isAdmin && interaction.channelId !== Channel.CyrCommandsChannel) {
-		return `You can only use this command in <#${Channel.CyrCommandsChannel}>.`;
+	if (!adminUser.isAdmin) {
+		const restricted = allowedChannel(interaction.channelId);
+		if (!restricted.success) return restricted.message;
 	}
 	const toDelete = stealItemsOptions.delete ?? false;
 	const actionMsg = toDelete ? 'delete' : 'steal';
 	const actionMsgPast = toDelete ? 'deleted' : 'stole';
 
 	const userToStealFrom = await mUserFetch(stealItemsOptions.user.user.id);
+
+	if (userToStealFrom.isAdmin) return rng.pick(gifs);
 
 	const items = new Bank();
 	if (stealItemsOptions.item_filter) {
@@ -110,9 +135,7 @@ async function handleStealItems({
 	if (items.length === 0) {
 		return `${userToStealFrom.mention} doesn't have those items, or they don't exist.`;
 	}
-	if (!adminUser.isAdmin && items.itemIDs.some(i => allDcSet.has(i) && customItems.includes(i))) {
-		return `You cannot steal Discontinued Items, sorry!`;
-	}
+	const containsDiscontinued = items.itemIDs.some(i => allDcSet.has(i));
 	await interaction.confirmation(
 		`Are you sure you want to ${actionMsg} ${items.toString().slice(0, 500)} from ${
 			userToStealFrom.usernameOrMention
@@ -131,7 +154,7 @@ async function handleStealItems({
 		files: [{ buffer: Buffer.from(items.toString()), name: 'items.txt' }]
 	};
 	await globalClient.sendMessage(Channel.BotLogs, auditMessage);
-	if (!adminUser.isAdmin) {
+	if (!adminUser.isAdmin && (!adminUser.isGameHacker || containsDiscontinued)) {
 		await dmCyrAudit(auditMessage.content, auditMessage.files);
 	}
 
@@ -140,22 +163,74 @@ async function handleStealItems({
 	return `${toTitleCase(actionMsgPast)} ${items.toString().slice(0, 500)} from ${userToStealFrom.mention}`;
 }
 
+async function generateAdminGEListingsImage({
+	user,
+	listingData,
+	unlockedSlots,
+	trim
+}: {
+	user: MUser;
+	listingData: GEListingWithTransactions[];
+	unlockedSlots: number;
+	trim?: true;
+}) {
+	await CanvasModule.waitTillReady();
+	if (!GeImageGenerator.ready) await GeImageGenerator.init();
+
+	const rowLength = 4;
+	const startY = 78;
+	const slotCount =
+		Math.ceil(
+			(trim ? Math.max(listingData.length, rowLength) : Math.max(listingData.length, unlockedSlots)) / rowLength
+		) * rowLength;
+	const rowCount = Math.max(1, slotCount / rowLength);
+	const height = startY + rowCount * GeImageGenerator.geSlotOpen!.height + (rowCount - 1) * 10 + 10;
+	const canvas = new OSRSCanvas({ width: GeImageGenerator.geInterface!.width, height });
+	const ctx = canvas.ctx;
+	const interfaceImage = GeImageGenerator.geInterface!;
+	const bodyHeight = interfaceImage.height - 38;
+
+	for (let y = 34; y < canvas.height - 3; y += bodyHeight) {
+		const drawHeight = Math.min(bodyHeight, canvas.height - 3 - y);
+		ctx.drawImage(interfaceImage, 4, 34, canvas.width - 8, drawHeight, 4, y, canvas.width - 8, drawHeight);
+	}
+	ctx.drawImage(interfaceImage, 0, 0, canvas.width, 34, 0, 0, canvas.width, 34);
+	ctx.fillStyle = '#4b463c';
+	ctx.fillRect(4, 4, canvas.width - 8, 26);
+	ctx.fillStyle = '#1d1b18';
+	ctx.fillRect(0, 31, canvas.width, 3);
+	ctx.fillRect(0, canvas.height - 3, canvas.width, 3);
+	ctx.fillRect(0, 0, 3, canvas.height);
+	ctx.fillRect(canvas.width - 3, 0, 3, canvas.height);
+
+	const title = `${user.username}'s Listings`;
+	const slots = `Slots Used: ${listingData.length} of ${unlockedSlots}`;
+	const timestamp = new Date()
+		.toISOString()
+		.replace('T', ' ')
+		.replace(/\.\d{3}Z$/, '');
+	const userID = `ID: ${user.id}`;
+	canvas.drawTitleText({ text: title, x: 16, y: 20 });
+	canvas.drawTitleText({ text: slots, x: canvas.width - 16 - canvas.measureTextWidth(slots, 'Bold'), y: 20 });
+	canvas.drawTitleText({ text: timestamp, x: 16, y: 56 });
+	canvas.drawTitleText({ text: userID, x: canvas.width - 16 - canvas.measureTextWidth(userID, 'Bold'), y: 56 });
+
+	await GeImageGenerator.addInterfaceSlots(canvas, listingData, {
+		unlockedSlots,
+		trim,
+		rowLength,
+		startY,
+		user
+	});
+
+	return canvas.toScaledOutput(2);
+}
+
 export const rpCommand = defineCommand({
 	name: 'rp',
 	description: 'Admin tools second set',
 	guildId: globalConfig.supportServerID,
 	options: [
-		// {
-		// 	type: 'SubcommandGroup',
-		// 	name: 'action',
-		// 	description: 'Actions',
-		// 	options: actions.map(a => ({
-		// 		type: 'Subcommand',
-		// 		name: a.name,
-		// 		description: a.name,
-		// 		options: []
-		// 	}))
-		// },
 		{
 			type: 'Subcommand',
 			name: 'bestow',
@@ -181,6 +256,85 @@ export const rpCommand = defineCommand({
 					required: false,
 					min_value: 1,
 					max_value: MAX_STAFF_BESTOW_QUANTITY
+				}
+			]
+		},
+		{
+			type: 'SubcommandGroup',
+			name: 'pdata',
+			description: 'Player history',
+			options: [
+				{
+					type: 'Subcommand',
+					name: 'activity_recent',
+					description: 'Recent activities',
+					options: [
+						{ type: 'User', name: 'user', description: 'Player', required: true },
+						{
+							type: 'Integer',
+							name: 'qty',
+							description: 'Quantity (default 25)',
+							min_value: 1,
+							max_value: 1000,
+							required: false
+						},
+						{
+							type: 'String',
+							name: 'trip_type',
+							description: 'Activity type',
+							required: false,
+							autocomplete: async ({ value }: StringAutoComplete) =>
+								historyAutocomplete(Object.values(activity_type_enum), value)
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'activity_specific',
+					description: 'View an activity',
+					options: [
+						{ type: 'User', name: 'user', description: 'Player', required: true },
+						{ type: 'Integer', name: 'trip_id', description: 'Activity ID', required: true, min_value: 1 }
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'commands_recent',
+					description: 'Recent command usage',
+					options: [
+						{ type: 'User', name: 'user', description: 'Player', required: true },
+						{
+							type: 'Integer',
+							name: 'qty',
+							description: 'Quantity (default 25)',
+							min_value: 1,
+							max_value: 1000,
+							required: false
+						},
+						{
+							type: 'String',
+							name: 'command_name',
+							description: 'Command name',
+							required: false,
+							autocomplete: async ({ value }: StringAutoComplete) =>
+								historyAutocomplete(Object.values(command_name_enum), value)
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'commands_specific',
+					description: 'View command usage',
+					options: [
+						{ type: 'User', name: 'user', description: 'Player', required: true },
+						{
+							type: 'Integer',
+							name: 'command_id',
+							description: 'Command usage ID',
+							required: true,
+							min_value: 1
+						}
+					]
 				}
 			]
 		},
@@ -361,6 +515,12 @@ export const rpCommand = defineCommand({
 							type: 'String',
 							name: 'reason',
 							description: 'The reason'
+						},
+						{
+							type: 'Boolean',
+							name: 'force',
+							description: 'Admin only: allow protected or self migration',
+							required: false
 						}
 					]
 				},
@@ -399,6 +559,20 @@ export const rpCommand = defineCommand({
 							name: 'user',
 							description: 'The user',
 							required: true
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'ge_list',
+					description: "Show a user's Grand Exchange listings.",
+					options: [
+						{ type: 'User', name: 'user', description: 'The user', required: true },
+						{
+							type: 'Boolean',
+							name: 'all',
+							description: 'Include recent completed listings',
+							required: false
 						}
 					]
 				}
@@ -504,6 +678,26 @@ export const rpCommand = defineCommand({
 					]
 				}
 			]
+		},
+		{
+			type: 'SubcommandGroup',
+			name: 'roles',
+			description: 'Manage support server roles.',
+			options: [
+				{
+					type: 'Subcommand',
+					name: 'sync',
+					description: 'Run the support server roles sync task.',
+					options: [
+						{
+							type: 'Boolean',
+							name: 'dry_run',
+							description: 'Run without making any changes.',
+							required: false
+						}
+					]
+				}
+			]
 		}
 	],
 	run: async ({ options, user: adminUser, interaction, guildId, rng }) => {
@@ -545,6 +739,39 @@ export const rpCommand = defineCommand({
 		// Staff only below this point:
 		if (!adminUser.isStaff) return rng.pick(gifs);
 		await interaction.defer();
+
+		if (options.pdata) {
+			if (!adminUser.isModOrAdmin) return 'Only moderators and admins can view player data.';
+			const targetId =
+				options.pdata.activity_recent?.user.user.id ??
+				options.pdata.activity_specific?.user.user.id ??
+				options.pdata.commands_recent?.user.user.id ??
+				options.pdata.commands_specific?.user.user.id;
+			if (!targetId) return 'Invalid player data request.';
+			if (!adminUser.isAdmin) {
+				const target = await mUserFetch(targetId);
+				if (target.isAdmin || (!adminUser.isGameHacker && target.isMod)) {
+					return 'You cannot view this player’s data.';
+				}
+			}
+		}
+
+		if (options.pdata?.activity_recent) {
+			const o = options.pdata.activity_recent;
+			return recentActivities(o.user.user.id, o.qty ?? 25, o.trip_type);
+		}
+		if (options.pdata?.activity_specific) {
+			const o = options.pdata.activity_specific;
+			return specificActivity(adminUser, o.user.user.id, o.trip_id);
+		}
+		if (options.pdata?.commands_recent) {
+			const o = options.pdata.commands_recent;
+			return recentCommands(o.user.user.id, o.qty ?? 25, o.command_name);
+		}
+		if (options.pdata?.commands_specific) {
+			const o = options.pdata.commands_specific;
+			return specificCommand(adminUser, o.user.user.id, o.command_id);
+		}
 
 		if (options.user_event) {
 			const messageId =
@@ -607,21 +834,6 @@ Date: ${dateFm(date)}`;
 			});
 		}
 
-		// if (options.action) {
-		// 	for (const action of actions) {
-		// 		if (options.action[action.name]) {
-		// 			if (!action.allowed(adminUser)) return rng.pick(gifs);
-		// 			try {
-		// 				const result = await action.run();
-		// 				return result;
-		// 			} catch (err) {
-		// 				Logging.logError(err as Error);
-		// 				return 'An error occurred.';
-		// 			}
-		// 		}
-		// 	}
-		// }
-
 		if (options.player?.set_buy_date) {
 			const userToCheck = await mUserFetch(options.player.set_buy_date.user.user.id);
 			const res = DiscordSnowflake.deconstruct(options.player.set_buy_date.message_id);
@@ -665,7 +877,7 @@ Date: ${dateFm(date)}`;
 
 		// Unequip Items
 		if (options.player?.unequip_all_items) {
-			if (!isAdmin) {
+			if (!isGameHacker) {
 				return rng.pick(gifs);
 			}
 			const allGearSlots = ['melee', 'range', 'mage', 'misc', 'skilling', 'other', 'wildy', 'fashion'];
@@ -706,29 +918,48 @@ Date: ${dateFm(date)}`;
 		}
 
 		if (options.player?.migrate_user) {
-			if (!isGameHacker) {
-				return rng.pick(gifs);
-			}
-
-			const { source, dest, reason } = options.player.migrate_user;
+			const { source, dest, reason, force } = options.player.migrate_user;
 
 			if (source.user.id === dest.user.id) {
 				return 'Destination cannot be the same as the source!';
 			}
 
-			if (source.user.id === adminUser.id || dest.user.id === adminUser.id) {
-				return 'You cannot migrate yourself! Ask another mod if you need help, this is because Discord makes it too easy to put your own user accidentally.';
-			}
-
+			const selfMigration = source.user.id === adminUser.id || dest.user.id === adminUser.id;
 			const sourceUser = await mUserFetch(source.user.id);
 			const destUser = await mUserFetch(dest.user.id);
-
-			if (isProtectedAccount(destUser)) return 'You cannot clobber that account.';
+			const protectedAccount = isProtectedAccount(destUser);
+			if (selfMigration || protectedAccount) {
+				if (!adminUser.isAdmin || force !== true) {
+					return selfMigration
+						? 'You cannot migrate yourself! Ask another mod if you need help, this is because Discord makes it too easy to put your own user accidentally.'
+						: 'You cannot clobber that account.';
+				}
+				await interaction.confirmation(
+					`**FORCED MIGRATION WARNING:** ${selfMigration ? 'This migration involves your own account. ' : ''}${protectedAccount ? 'The destination is a protected account. ' : ''}You are overriding a safeguard and destroying the destination account's existing data. Are you sure?`,
+					{
+						buttons: [
+							new ButtonBuilder()
+								.setCustomId('FORCE_SRUE')
+								.setLabel('Srue')
+								.setStyle(ButtonStyle.Success),
+							new ButtonBuilder()
+								.setCustomId(InteractionID.CANCEL)
+								.setLabel('Nope')
+								.setStyle(ButtonStyle.Secondary),
+							new ButtonBuilder()
+								.setCustomId(InteractionID.CONFIRM)
+								.setLabel("Yes, I'm SURE")
+								.setStyle(ButtonStyle.Danger)
+						]
+					}
+				);
+			}
 			const sourceXp = sumArr(Object.values(sourceUser.skillsAsXP));
 			const destXp = sumArr(Object.values(destUser.skillsAsXP));
 			if (destXp > sourceXp) {
 				await interaction.confirmation(
-					`The target user, ${destUser.logName}, has more XP than the source user; are you really sure the names aren't backwards?`
+					`The target user, ${destUser.logName}, has more XP than the source user; are you really sure the names aren't backwards?`,
+					{ swap: true }
 				);
 			}
 			await interaction.confirmation(
@@ -775,7 +1006,7 @@ Date: ${dateFm(date)}`;
 				where.push(`guild_id = ${options.player.list_trades.guild_id}`);
 			}
 
-			const sql = `${`${baseSql} WHERE ${where.join(' AND ')}`} ORDER BY date DESC`;
+			const sql = `${baseSql} WHERE ${where.join(' AND ')} ORDER BY date DESC`;
 
 			let report =
 				'date\tguild_id\tsender_id\trecipient_id\tsender\trecipient\tsent_bank\trcvd_bank\tsent_value\trcvd_value\tsent_value_last_100\trcvd_value_last_100\n';
@@ -847,10 +1078,116 @@ Date: ${dateFm(date)}`;
 			return { files: [{ buffer: Buffer.from(report), name: 'trade_report.txt' }] };
 		}
 
+		if (options.player?.ge_list) {
+			const user = await mUserFetch(options.player.ge_list.user.user.id);
+			const showAll = options.player.ge_list.all ?? false;
+			const activeListings = await prisma.gEListing.findMany({
+				where: {
+					user_id: user.id,
+					quantity_remaining: {
+						gt: 0
+					},
+					fulfilled_at: null,
+					cancelled_at: null
+				},
+				include: {
+					buyTransactions: true,
+					sellTransactions: true
+				},
+				orderBy: {
+					created_at: 'desc'
+				}
+			});
+			const recentInactiveListings = showAll
+				? await prisma.gEListing.findMany({
+						where: {
+							user_id: user.id,
+							...(isAdmin ? {} : { cancelled_at: null }),
+							OR: [
+								{
+									fulfilled_at: {
+										not: null
+									}
+								},
+								{
+									quantity_remaining: 0
+								},
+								...(isAdmin
+									? [
+											{
+												cancelled_at: {
+													not: null
+												}
+											}
+										]
+									: [])
+							]
+						},
+						include: {
+							buyTransactions: true,
+							sellTransactions: true
+						},
+						orderBy: {
+							created_at: 'desc'
+						},
+						take: 5
+					})
+				: [];
+			const slots = await GrandExchange.calculateSlotsOfUser(user);
+			const activeListingText = activeListings.length
+				? (
+						await Promise.all(
+							activeListings.map(async listing => {
+								const buyLimit = await GrandExchange.checkBuyLimitForListing(listing);
+								return geListingToString(listing, buyLimit);
+							})
+						)
+					).join('\n')
+				: '-- No Listings --';
+			const recentInactiveListingText = recentInactiveListings.length
+				? recentInactiveListings.map(i => geListingToString(i)).join('\n')
+				: '-- No Listings --';
+			const listingSections = [
+				`**Active Listings**\n${activeListingText}`,
+				`**Recent ${isAdmin ? 'Fulfilled/Cancelled' : 'Fulfilled'} Listings**\n${recentInactiveListingText}`
+			];
+
+			return {
+				embeds: showAll ? [new EmbedBuilder().setDescription(listingSections.join('\n\n'))] : [],
+				files: [
+					{
+						name: 'ge-listings.png',
+						buffer: await generateAdminGEListingsImage({
+							user,
+							listingData: activeListings,
+							unlockedSlots: slots.slots,
+							...(!showAll ? { trim: true } : {})
+						})
+					}
+				]
+			};
+		}
+
 		if (options.player?.ge_cancel) {
 			const targetUser = await mUserFetch(options.player.ge_cancel.user.user.id);
 			await cancelUsersListings(targetUser);
 			return `Cancelled listings for ${targetUser}`;
+		}
+
+		if (options.roles?.sync) {
+			await interaction.defer();
+			if (!isGameHacker) {
+				return rng.pick(gifs);
+			}
+			const dryRun = options.roles.sync.dry_run ?? false;
+			if (!dryRun) {
+				await interaction.confirmation('Are you sure you want to sync support server roles?');
+			}
+			const result = await runRolesTask(dryRun);
+			await globalClient.sendMessage(Channel.BotLogs, {
+				content: `${adminUser.logName} ran the support server roles sync${dryRun ? ' (dry run)' : ''}.`
+			});
+			return result;
 		}
 
 		return 'Invalid command.';

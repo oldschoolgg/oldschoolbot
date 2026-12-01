@@ -1,4 +1,5 @@
 import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
+import { customPetRolls, plopperBaseRate } from '@/lib/bso/globalDroprates.js';
 import { MysteryBoxes } from '@/lib/bso/openables/tables.js';
 import { mutations } from '@/lib/bso/skills/farming/mutations.js';
 import { InventionID, inventionBoosts, inventionItemBoost } from '@/lib/bso/skills/invention/inventions.js';
@@ -724,8 +725,8 @@ async function applySpecialFarmingLoot(options: {
 		const plopperDroprate = clAdjustedDroprate(
 			user,
 			'Plopper',
-			(plantToHarvest.petChance - currentFarmingLevel * 25) / patchType.lastQuantity / 5,
-			2
+			plopperBaseRate(plantToHarvest.petChance, currentFarmingLevel, patchType.lastQuantity),
+			customPetRolls.plopper.clIncrease
 		);
 		if (rng.roll(Math.max(1, plopperDroprate))) {
 			loot.add('Plopper');
@@ -741,8 +742,8 @@ async function applySpecialFarmingLoot(options: {
 		const plopperDroprate = clAdjustedDroprate(
 			user,
 			'Plopper',
-			(plantToHarvest.petChance - currentFarmingLevel * 25) / alivePlants / 5,
-			2
+			plopperBaseRate(plantToHarvest.petChance, currentFarmingLevel, alivePlants),
+			customPetRolls.plopper.clIncrease
 		);
 		if (rng.roll(Math.max(1, plopperDroprate))) {
 			loot.add('Plopper');
