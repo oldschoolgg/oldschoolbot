@@ -1,6 +1,7 @@
-import { bold, EmbedBuilder, inlineCode } from '@oldschoolgg/discord';
+import { bold, EmbedBuilder, inlineCode, Permissions } from '@oldschoolgg/discord';
 import { ECombatOption, type IGuild } from '@oldschoolgg/schemas';
 import {
+	cleanString,
 	formatDuration,
 	hexToDecimal,
 	isValidHexColor,
@@ -14,10 +15,13 @@ import { Bank, type ItemBank, Items } from 'oldschooljs';
 import { clamp } from 'remeda';
 
 import type { activity_type_enum } from '@/prisma/main/enums.js';
+import { cachedAutocomplete, invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
+import { ADMIN_COMMAND_NAME } from '@/discord/commands/commandPaths.js';
 import { choicesOf, itemOption } from '@/discord/index.js';
+import { MessageBuilder } from '@/discord/MessageBuilder.js';
 import { CanvasModule } from '@/lib/canvas/CanvasModule.js';
 import { ItemIconPacks } from '@/lib/canvas/iconPacks.js';
-import { BitField, PerkTier } from '@/lib/constants.js';
+import { BitField, BitFieldData, globalConfig } from '@/lib/constants.js';
 import { Eatables } from '@/lib/data/eatables.js';
 import { CombatOptionsArray } from '@/lib/minions/data/combatConstants.js';
 import { birdhouseSeeds } from '@/lib/skilling/skills/hunter/birdHouseTrapping.js';
@@ -25,63 +29,34 @@ import { autoslayChoices, slayerMasterChoices } from '@/lib/slayer/constants.js'
 import { setDefaultAutoslay, setDefaultSlayerMaster } from '@/lib/slayer/slayerUtil.js';
 import { BankSortMethods, isValidBankSortMethod } from '@/lib/sorts.js';
 import { parseBank } from '@/lib/util/parseStringBank.js';
-import { isValidNickname, patronMsg } from '@/lib/util/smallUtils.js';
+import { isValidNickname } from '@/lib/util/smallUtils.js';
+import { toggleBitfield } from '@/lib/util.js';
 
-interface UserConfigToggle {
-	name: string;
+type ExtendedBitFieldDataa = (typeof BitFieldData)[BitField] & {
 	bit: BitField;
 	canToggle?: (
 		user: MUser,
 		interaction?: MInteraction
 	) => Promise<{ result: false; message: string } | { result: true; message?: string }>;
-}
+};
 
-const toggles: UserConfigToggle[] = [
-	{
-		name: 'Disable Random Events',
-		bit: BitField.DisabledRandomEvents
-	},
-	{
-		name: 'Small Bank Images',
-		bit: BitField.AlwaysSmallBank
-	},
-	{
-		name: 'Disable Birdhouse Run Button',
-		bit: BitField.DisableBirdhouseRunButton
-	},
-	{
-		name: 'Disable Auto Slay Button',
-		bit: BitField.DisableAutoSlayButton
-	},
-	{
-		name: 'Disable Ash Sanctifier',
-		bit: BitField.DisableAshSanctifier
-	},
-	{
-		name: 'Disable Auto Farm Contract Button',
-		bit: BitField.DisableAutoFarmContractButton
-	},
-	{
-		name: "Disable Grand Exchange DM's",
-		bit: BitField.DisableGrandExchangeDMs
-	},
-	{
-		name: 'Clean herbs during farm runs',
-		bit: BitField.CleanHerbsFarming
-	},
-	{
+const configBitFieldOverrides: Partial<Record<BitField, Partial<ExtendedBitFieldDataa>>> = {
+	[BitField.SelfGamblingLocked]: {
 		name: 'Lock Self From Gambling',
+		userConfigurable: true,
 		bit: BitField.SelfGamblingLocked,
 		canToggle: async (user, interaction) => {
-			if (user.bitfield.includes(BitField.SelfGamblingLocked)) {
-				if (user.user.gambling_lockout_expiry && user.user.gambling_lockout_expiry.getTime() > Date.now()) {
-					const timeRemaining = user.user.gambling_lockout_expiry.getTime() - Date.now();
-					return {
-						result: false,
-						message: `You cannot toggle this off for another ${formatDuration(
-							timeRemaining
-						)}, you locked yourself from gambling!`
-					};
+			if (user.bitfield.includes(BitField.SelfGamblingLocked) && user.user.gambling_lockout_expiry) {
+				const timeRemaining = user.user.gambling_lockout_expiry.getTime() - Date.now();
+				if (timeRemaining < Time.Year) {
+					if (user.user.gambling_lockout_expiry.getTime() > Date.now()) {
+						return {
+							result: false,
+							message: `You cannot toggle this off for another ${formatDuration(
+								timeRemaining
+							)}, you locked yourself from gambling!`
+						};
+					}
 				}
 				return { result: true, message: 'Your Gambling lockout time has expired.' };
 			} else if (interaction) {
@@ -111,46 +86,24 @@ const toggles: UserConfigToggle[] = [
 				}
 				return { result: false, message: 'Cancelled.' };
 			}
-			// If handleToggle called without an interaction, perhaps by non-interactive code, allow toggle.
 			return { result: true };
 		}
-	},
-	{
-		name: 'Disable farming reminders',
-		bit: BitField.DisabledFarmingReminders
-	},
-	{
-		name: 'Disable Clue Buttons',
-		bit: BitField.DisableClueButtons
-	},
-	{
-		name: 'Disable wilderness high peak time warning',
-		bit: BitField.DisableHighPeakTimeWarning
-	},
-	{
-		name: 'Disable Names on Opens',
-		bit: BitField.DisableOpenableNames
-	},
-	{
-		name: 'Disable Tears of Guthix Trip Button',
-		bit: BitField.DisableTearsOfGuthixButton
-	},
-	{
-		name: 'Show Detailed Info',
-		bit: BitField.ShowDetailedInfo
-	},
-	{
-		name: 'Disable Minion Daily Button',
-		bit: BitField.DisableDailyButton
-	},
-	{
-		name: 'Allow Public API Data Retrieval',
-		bit: BitField.AllowPublicAPIDataRetrieval
 	}
-];
+};
+
+const userBitToggles: ExtendedBitFieldDataa[] = Object.entries(BitFieldData)
+	.map(([bit, data]) => {
+		const bitField = Number(bit) as BitField;
+		return {
+			...data,
+			bit: bitField,
+			...configBitFieldOverrides[bitField]
+		};
+	})
+	.filter(toggle => toggle.userConfigurable);
 
 async function handleToggle(user: MUser, name: string, interaction?: MInteraction): Promise<string> {
-	const toggle = toggles.find(i => stringMatches(i.name, name));
+	const toggle = userBitToggles.find(i => stringMatches(i.name, name));
 	if (!toggle) return 'Invalid toggle name.';
 	let messageExtra = '';
 	if (toggle.canToggle) {
@@ -161,12 +114,7 @@ async function handleToggle(user: MUser, name: string, interaction?: MInteractio
 			messageExtra = toggleResult.message;
 		}
 	}
-	const includedNow = user.bitfield.includes(toggle.bit);
-	const nextArr = includedNow ? removeFromArr(user.bitfield, toggle.bit) : [...user.bitfield, toggle.bit];
-	await user.update({
-		bitfield: nextArr
-	});
-	return `Toggled '${toggle.name}' ${includedNow ? 'Off' : 'On'}.${messageExtra ? `\n\n${messageExtra}` : ''}`;
+	return (await toggleBitfield(user, toggle.bit, toggle.name)) + ' ' + messageExtra;
 }
 
 async function favFoodConfig(
@@ -340,11 +288,6 @@ async function bankSortConfig(
 	const currentMethod = user.user.bank_sort_method;
 	const currentWeightingBank = new Bank(user.user.bank_sort_weightings as ItemBank);
 
-	const perkTier = await user.fetchPerkTier();
-	if (perkTier < PerkTier.Two) {
-		return patronMsg(PerkTier.Two);
-	}
-
 	if (!sortMethod && !addWeightingBank && !removeWeightingBank && !resetWeightingBank) {
 		const sortStr = currentMethod
 			? `Your current bank sort method is ${inlineCode(currentMethod)}.`
@@ -501,6 +444,7 @@ async function handleCommandEnable(
 		return `Successfully enabled the \`${commandName}\` command.`;
 	}
 
+	if (command.name === ADMIN_COMMAND_NAME) return 'The `/admin` command and its subcommands are always enabled.';
 	if (guildSettings.disabled_commands.includes(command.name)) {
 		return 'That command is already disabled.';
 	}
@@ -637,6 +581,7 @@ export async function pinTripCommand(user: MUser, tripId: string | undefined, cu
 		}
 	});
 
+	invalidateAutocompleteCache(user.id, 'trips');
 	return `You pinned a ${trip.type} trip. You can now see it in your buttons.`;
 }
 
@@ -644,6 +589,7 @@ async function unpinTripCommand(user: MUser, tripId: string | undefined) {
 	const trip = await prisma.pinnedTrip.findFirst({ where: { id: tripId, user_id: user.id } });
 	if (!trip) return 'Invalid trip.';
 	await prisma.pinnedTrip.delete({ where: { id: trip.id } });
+	invalidateAutocompleteCache(user.id, 'trips');
 	return `You unpinned a ${trip.activity_type} trip.`;
 }
 
@@ -675,6 +621,18 @@ export const configCommand = defineCommand({
 				},
 				{
 					type: 'Subcommand',
+					name: 'bingo_admin_role',
+					description: 'Set or clear the role allowed to create bingos.',
+					options: [
+						{
+							type: 'Role',
+							name: 'role',
+							description: 'Role allowed to create bingos; omit to clear.'
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
 					name: 'pet_messages',
 					description: 'Enable or disable Pet Messages in this server.',
 					options: [
@@ -697,17 +655,6 @@ export const configCommand = defineCommand({
 					options: [
 						{
 							type: 'String',
-							name: 'command',
-							description: 'The command you want to enable/disable.',
-							required: true,
-							autocomplete: async ({ value }: StringAutoComplete) => {
-								return globalClient.allCommands
-									.map(i => ({ name: i.name, value: i.name }))
-									.filter(i => (!value ? true : i.name.toLowerCase().includes(value.toLowerCase())));
-							}
-						},
-						{
-							type: 'String',
 							name: 'choice',
 							description: 'Whether you want to enable or disable this command.',
 							required: true,
@@ -715,6 +662,34 @@ export const configCommand = defineCommand({
 								{ name: 'Enable', value: 'enable' },
 								{ name: 'Disable', value: 'disable' }
 							]
+						},
+						{
+							type: 'String',
+							name: 'command',
+							description: 'The command you want to enable/disable.',
+							required: true,
+							autocomplete: async ({
+								value,
+								options,
+								guildId,
+								memberPermissions
+							}: StringAutoComplete) => {
+								if (!guildId || !memberPermissions) return [];
+								const permissions = new Permissions(memberPermissions);
+								if (!permissions.has('BAN_MEMBERS') && !permissions.has('ADMINISTRATOR')) return [];
+								const choice = options.choice;
+								const { disabled_commands: disabled } = await Cache.getGuild(guildId);
+								const query = value?.toLowerCase() ?? '';
+								return globalClient.allCommands
+									.filter(command => command.name !== ADMIN_COMMAND_NAME)
+									.filter(command => !query || command.name.toLowerCase().includes(query))
+									.filter(command => {
+										if (choice === 'enable') return disabled.includes(command.name);
+										if (choice === 'disable') return !disabled.includes(command.name);
+										return true;
+									})
+									.map(command => ({ name: command.name, value: command.name }));
+							}
 						}
 					]
 				}
@@ -735,18 +710,28 @@ export const configCommand = defineCommand({
 							name: 'name',
 							description: 'The setting you want to toggle on/off.',
 							required: true,
-							autocomplete: async ({ value, user }: StringAutoComplete) => {
-								const bitfield = user.bitfield;
-								return toggles
-									.filter(i => {
-										if (!value) return true;
-										return i.name.toLowerCase().includes(value.toLowerCase());
-									})
-									.map(i => ({
-										name: `${i.name} (Currently ${bitfield.includes(i.bit) ? 'On' : 'Off'})`,
-										value: i.name
+							autocomplete: cachedAutocomplete({
+								async load({ getUser }) {
+									const user = await getUser();
+									return userBitToggles.map(setting => ({
+										setting,
+										enabled: user.bitfield.includes(setting.bit)
 									}));
-							}
+								},
+								match(candidates, { value, userId }) {
+									return candidates
+										.filter(
+											({ setting }) =>
+												(globalConfig.adminUserIDs.includes(userId) ||
+													(setting.userConfigurable && !setting.protected)) &&
+												(!value || cleanString(setting.name).includes(cleanString(value)))
+										)
+										.map(({ setting, enabled }) => ({
+											name: `${setting.name} (Currently ${enabled ? 'On' : 'Off'})`,
+											value: setting.name
+										}));
+								}
+							})
 						}
 					]
 				},
@@ -772,11 +757,25 @@ export const configCommand = defineCommand({
 							name: 'input',
 							description: 'The option you want to add/remove.',
 							required: false,
-							autocomplete: async ({ value }: StringAutoComplete) => {
-								return CombatOptionsArray.filter(i =>
-									!value ? true : i.name.toLowerCase().includes(value.toLowerCase())
-								).map(i => ({ name: i.name, value: i.name }));
-							}
+							autocomplete: cachedAutocomplete({
+								async load({ getUser }) {
+									return new Set((await getUser()).user.combat_options);
+								},
+								match(enabled, { value, options }) {
+									const action = options.action;
+									if (action === 'list' || action === 'help') return [];
+									const query = value?.toLowerCase() ?? '';
+									return CombatOptionsArray.filter(option => {
+										if (action === 'add' && enabled.has(option.id)) return false;
+										if (action === 'remove' && !enabled.has(option.id)) return false;
+										return (
+											!query ||
+											option.name.toLowerCase().includes(query) ||
+											option.aliases?.some(alias => alias.toLowerCase().includes(query))
+										);
+									}).map(option => ({ name: option.name, value: option.name }));
+								}
+							})
 						}
 					]
 				},
@@ -893,17 +892,21 @@ export const configCommand = defineCommand({
 							name: 'remove',
 							description: 'Remove an item from your favorite birdhouse seeds.',
 							required: false,
-							autocomplete: async ({ value, user }: StringAutoComplete) => {
-								return birdhouseSeeds
-									.filter(i => {
-										if (!user.user.favorite_bh_seeds.includes(i.item.id)) return false;
-										return !value ? true : stringMatches(i.item.name, value);
-									})
-									.map(i => ({
-										name: `${i.item.name}`,
-										value: i.item.id.toString()
-									}));
-							}
+							autocomplete: cachedAutocomplete({
+								async load({ getUser }) {
+									const user = await getUser();
+									return birdhouseSeeds.filter(seed =>
+										user.user.favorite_bh_seeds.includes(seed.item.id)
+									);
+								},
+								match(candidates, { value }) {
+									return candidates
+										.filter(
+											seed => !value || cleanString(seed.item.name).includes(cleanString(value))
+										)
+										.map(seed => ({ name: seed.item.name, value: String(seed.item.id) }));
+								}
+							})
 						},
 						{
 							type: 'Boolean',
@@ -924,8 +927,8 @@ export const configCommand = defineCommand({
 							description: 'Add an item to your favorite food.',
 							required: false,
 							autocomplete: async ({ value }: StringAutoComplete) => {
-								return Eatables.filter(i =>
-									!value ? true : i.name.toLowerCase().includes(value.toLowerCase())
+								return Eatables.filter(
+									i => !value || i.name.toLowerCase().includes(value.toLowerCase())
 								).map(i => ({
 									name: `${i.name}`,
 									value: i.id.toString()
@@ -937,15 +940,17 @@ export const configCommand = defineCommand({
 							name: 'remove',
 							description: 'Remove an item from your favorite food.',
 							required: false,
-							autocomplete: async ({ value, user }: StringAutoComplete) => {
-								return Eatables.filter(i => {
-									if (!user.user.favorite_food.includes(i.id)) return false;
-									return !value ? true : i.name.toLowerCase().includes(value.toLowerCase());
-								}).map(i => ({
-									name: `${i.name}`,
-									value: i.id.toString()
-								}));
-							}
+							autocomplete: cachedAutocomplete({
+								async load({ getUser }) {
+									const user = await getUser();
+									return Eatables.filter(item => user.user.favorite_food.includes(item.id));
+								},
+								match(candidates, { value }) {
+									return candidates
+										.filter(item => !value || item.name.toLowerCase().includes(value.toLowerCase()))
+										.map(item => ({ name: item.name, value: String(item.id) }));
+								}
+							})
 						},
 						{
 							type: 'Boolean',
@@ -1011,24 +1016,28 @@ export const configCommand = defineCommand({
 							name: 'trip',
 							description: 'The trip you want to pin.',
 							required: false,
-							autocomplete: async ({ user }: StringAutoComplete) => {
-								const res = await prisma.$queryRawUnsafe<
-									{ type: activity_type_enum; data: object; id: number; finish_date: string }[]
-								>(`
-SELECT DISTINCT ON (activity.type) activity.type, activity.data, activity.id, activity.finish_date
+							autocomplete: cachedAutocomplete({
+								cacheGroup: 'trips',
+								load({ userId }) {
+									return prisma.$queryRaw<
+										{ type: activity_type_enum; id: number; finish_date: Date }[]
+									>`
+SELECT DISTINCT ON (type) type, id, finish_date
 FROM activity
 WHERE finish_date > now() - INTERVAL '14 days'
-AND user_id = '${user.id}'::bigint
-ORDER BY activity.type, finish_date DESC
-LIMIT 20;
-;`);
-								return res.map(i => ({
-									name: `${i.type} (Finished ${formatDuration(
-										Date.now() - new Date(i.finish_date).getTime()
-									)} ago)`,
-									value: i.id.toString()
-								}));
-							}
+AND user_id = ${BigInt(userId)}
+ORDER BY type, finish_date DESC
+LIMIT 20;`;
+								},
+								match(trips) {
+									return trips.map(trip => ({
+										name: `${trip.type} (Finished ${formatDuration(
+											Date.now() - trip.finish_date.getTime()
+										)} ago)`,
+										value: trip.id.toString()
+									}));
+								}
+							})
 						},
 						{
 							type: 'String',
@@ -1041,13 +1050,21 @@ LIMIT 20;
 							name: 'unpin_trip',
 							description: 'The trip you want to unpin.',
 							required: false,
-							autocomplete: async ({ user }: StringAutoComplete) => {
-								const res = await prisma.pinnedTrip.findMany({ where: { user_id: user.id } });
-								return res.map(i => ({
-									name: `${i.activity_type}${i.custom_name ? `- ${i.custom_name}` : ''}`,
-									value: i.id.toString()
-								}));
-							}
+							autocomplete: cachedAutocomplete({
+								cacheGroup: 'trips',
+								load({ userId }) {
+									return prisma.pinnedTrip.findMany({
+										where: { user_id: userId },
+										select: { id: true, activity_type: true, custom_name: true }
+									});
+								},
+								match(trips) {
+									return trips.map(trip => ({
+										name: `${trip.activity_type}${trip.custom_name ? `- ${trip.custom_name}` : ''}`,
+										value: trip.id
+									}));
+								}
+							})
 						}
 					]
 				},
@@ -1074,6 +1091,14 @@ LIMIT 20;
 	run: async ({ options, user, userId, guildId, channelId, interaction }) => {
 		if (options.server) {
 			if (!guildId) return 'This command can only be run in servers.';
+			if (options.server.bingo_admin_role) {
+				if (!interaction.member?.permissions.includes('ADMINISTRATOR')) {
+					return 'You must be a server administrator to change the bingo admin role.';
+				}
+				const roleId = options.server.bingo_admin_role.role?.id ?? null;
+				await Cache.updateGuild(guildId, { bingo_admin_role: roleId });
+				return roleId ? `Bingo admin role set to <@&${roleId}>.` : 'Bingo admin role cleared.';
+			}
 			const member = await globalClient.fetchMember({ guildId, userId });
 			const hasPerms = await globalClient.memberHasPermissions(member, ['BAN_MEMBERS']);
 			if (!hasPerms) {

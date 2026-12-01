@@ -1,5 +1,5 @@
 import { Emoji, Time } from '@oldschoolgg/toolkit';
-import { Bank, type ItemBank, itemID, LootTable } from 'oldschooljs';
+import { Bank, type ItemBank, Items, itemID, LootTable } from 'oldschooljs';
 
 import { defineSkill } from '@/lib/skilling/types.js';
 
@@ -8,6 +8,7 @@ export interface Rune {
 	xp: number;
 	id: number;
 	name: string;
+	riftGuardian: number;
 	qpRequired?: number;
 	tripLength: number;
 	inputRune?: Bank;
@@ -25,11 +26,14 @@ interface Tiara {
 	inputTalisman: Bank;
 }
 
+export const airRiftGuardian = itemID('Rift guardian (air)');
+
 const Runes: Rune[] = [
 	{
 		xp: 5,
 		id: itemID('Air rune'),
 		name: 'Air rune',
+		riftGuardian: airRiftGuardian,
 		levels: [
 			[1, 1],
 			[11, 2],
@@ -49,6 +53,7 @@ const Runes: Rune[] = [
 		xp: 5.5,
 		id: itemID('Mind rune'),
 		name: 'Mind rune',
+		riftGuardian: itemID('Rift guardian (mind)'),
 		levels: [
 			[2, 1],
 			[14, 2],
@@ -66,6 +71,7 @@ const Runes: Rune[] = [
 		xp: 6,
 		id: itemID('Water rune'),
 		name: 'Water rune',
+		riftGuardian: itemID('Rift guardian (water)'),
 		levels: [
 			[5, 1],
 			[19, 2],
@@ -81,6 +87,7 @@ const Runes: Rune[] = [
 		xp: 8.5,
 		id: itemID('Mist rune'),
 		name: 'Mist rune',
+		riftGuardian: itemID('Rift guardian (water)'),
 		levels: [[6, 1]],
 		tripLength: Time.Minute * 0.87,
 		inputRune: new Bank({ 'Air rune': 1 }),
@@ -91,6 +98,7 @@ const Runes: Rune[] = [
 		xp: 6.5,
 		id: itemID('Earth rune'),
 		name: 'Earth rune',
+		riftGuardian: itemID('Rift guardian (earth)'),
 		levels: [
 			[9, 1],
 			[26, 2],
@@ -104,6 +112,7 @@ const Runes: Rune[] = [
 		xp: 9,
 		id: itemID('Dust rune'),
 		name: 'Dust rune',
+		riftGuardian: itemID('Rift guardian (earth)'),
 		levels: [[10, 1]],
 		tripLength: Time.Minute * 0.87,
 		inputRune: new Bank({ 'Air rune': 1 }),
@@ -114,6 +123,7 @@ const Runes: Rune[] = [
 		xp: 9.5,
 		id: itemID('Mud rune'),
 		name: 'Mud rune',
+		riftGuardian: itemID('Rift guardian (earth)'),
 		levels: [[13, 1]],
 		tripLength: Time.Minute * 0.87,
 		inputRune: new Bank({ 'Water rune': 1 }),
@@ -124,6 +134,7 @@ const Runes: Rune[] = [
 		xp: 7,
 		id: itemID('Fire rune'),
 		name: 'Fire rune',
+		riftGuardian: itemID('Rift guardian (fire)'),
 		levels: [
 			[14, 1],
 			[35, 2],
@@ -136,6 +147,7 @@ const Runes: Rune[] = [
 		xp: 9.5,
 		id: itemID('Smoke rune'),
 		name: 'Smoke rune',
+		riftGuardian: itemID('Rift guardian (fire)'),
 		levels: [[15, 1]],
 		tripLength: Time.Minute * 0.515,
 		inputRune: new Bank({ 'Air rune': 1 }),
@@ -146,6 +158,7 @@ const Runes: Rune[] = [
 		xp: 10,
 		id: itemID('Steam rune'),
 		name: 'Steam rune',
+		riftGuardian: itemID('Rift guardian (fire)'),
 		levels: [[19, 1]],
 		tripLength: Time.Minute * 0.515,
 		inputRune: new Bank({ 'Water rune': 1 }),
@@ -156,6 +169,7 @@ const Runes: Rune[] = [
 		xp: 7.5,
 		id: itemID('Body rune'),
 		name: 'Body rune',
+		riftGuardian: itemID('Rift guardian (body)'),
 		levels: [
 			[20, 1],
 			[46, 2],
@@ -168,6 +182,7 @@ const Runes: Rune[] = [
 		xp: 10.5,
 		id: itemID('Lava rune'),
 		name: 'Lava rune',
+		riftGuardian: itemID('Rift guardian (fire)'),
 		levels: [[23, 1]],
 		tripLength: Time.Minute * 0.515,
 		inputRune: new Bank({ 'Earth rune': 1 }),
@@ -178,6 +193,7 @@ const Runes: Rune[] = [
 		xp: 8,
 		id: itemID('Cosmic rune'),
 		name: 'Cosmic rune',
+		riftGuardian: itemID('Rift guardian (cosmic)'),
 		levels: [
 			[27, 1],
 			[59, 2]
@@ -190,6 +206,7 @@ const Runes: Rune[] = [
 		xp: 8.5,
 		id: itemID('Chaos rune'),
 		name: 'Chaos rune',
+		riftGuardian: itemID('Rift guardian (chaos)'),
 		levels: [
 			[35, 1],
 			[74, 2]
@@ -201,6 +218,7 @@ const Runes: Rune[] = [
 		xp: 8.7,
 		id: itemID('Astral rune'),
 		name: 'Astral rune',
+		riftGuardian: itemID('Rift guardian (astral)'),
 		levels: [
 			[40, 1],
 			[82, 2]
@@ -213,6 +231,7 @@ const Runes: Rune[] = [
 		xp: 9,
 		id: itemID('Nature rune'),
 		name: 'Nature rune',
+		riftGuardian: itemID('Rift guardian (nature)'),
 		levels: [
 			[44, 1],
 			[91, 2]
@@ -224,6 +243,7 @@ const Runes: Rune[] = [
 		xp: 9.5,
 		id: itemID('Law rune'),
 		name: 'Law rune',
+		riftGuardian: itemID('Rift guardian (law)'),
 		levels: [
 			[54, 1],
 			[95, 2]
@@ -236,6 +256,7 @@ const Runes: Rune[] = [
 		xp: 10,
 		id: itemID('Death rune'),
 		name: 'Death rune',
+		riftGuardian: itemID('Rift guardian (death)'),
 		levels: [
 			[65, 1],
 			[99, 2]
@@ -248,6 +269,7 @@ const Runes: Rune[] = [
 		xp: 10.5,
 		id: itemID('Blood rune'),
 		name: 'Blood rune',
+		riftGuardian: itemID('Rift guardian (blood)'),
 		levels: [[77, 1]],
 		qpRequired: 125,
 		tripLength: Time.Minute * 1.028,
@@ -258,11 +280,40 @@ const Runes: Rune[] = [
 		xp: 8,
 		id: itemID('Wrath rune'),
 		name: 'Wrath rune',
+		riftGuardian: itemID('Rift guardian (wrath)'),
 		levels: [[95, 1]],
 		qpRequired: 200,
 		tripLength: Time.Minute * 0.917
 	}
 ];
+
+export const darkAltarRunes = {
+	soul: {
+		item: Items.getOrThrow('Soul rune'),
+		riftGuardian: itemID('Rift guardian (soul)'),
+		baseTime: Time.Second * 2.2,
+		xp: 19.6,
+		level: 90,
+		petChance: 782_999
+	},
+	blood: {
+		item: Items.getOrThrow('Blood rune'),
+		riftGuardian: itemID('Rift guardian (blood)'),
+		baseTime: Time.Second * 2.2,
+		xp: 17.2,
+		level: 77,
+		petChance: 804_984
+	}
+} as const;
+
+export const riftGuardianIds = [
+	...new Set([
+		...Runes.map(rune => rune.riftGuardian),
+		...Object.values(darkAltarRunes).map(rune => rune.riftGuardian)
+	])
+];
+
+export const ouraniaRiftGuardian = airRiftGuardian;
 
 const RCPouches = [
 	{

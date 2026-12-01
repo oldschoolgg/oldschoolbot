@@ -1,9 +1,8 @@
-import { codeBlock, dateFm } from '@oldschoolgg/discord';
+import { ButtonBuilder, ButtonStyle, codeBlock, dateFm, InteractionID } from '@oldschoolgg/discord';
 import { type GearSetupType, GearSetupTypes } from '@oldschoolgg/gear';
-import { sumArr, Time, toTitleCase } from '@oldschoolgg/toolkit';
+import { sumArr, toTitleCase } from '@oldschoolgg/toolkit';
 import { isValidDiscordSnowflake } from '@oldschoolgg/util';
 import { DiscordSnowflake } from '@sapphire/snowflake';
-import { Duration } from '@sapphire/time-utilities';
 import { Bank, type Item, type ItemBank } from 'oldschooljs';
 
 import { UserEventType, xp_gains_skill_enum } from '@/prisma/main/enums.js';
@@ -14,12 +13,13 @@ import { allCollectionLogsFlat } from '@/lib/data/Collections.js';
 import { GrandExchange } from '@/lib/grandExchange.js';
 import { unEquipAllCommand } from '@/lib/minions/functions/unequipAllCommand.js';
 import { unequipPet } from '@/lib/minions/functions/unequipPet.js';
-import { premiumPatronTime } from '@/lib/premiumPatronTime.js';
+import { runRolesTask } from '@/lib/rolesTask.js';
 import { TeamLoot } from '@/lib/simulation/TeamLoot.js';
 import itemIsTradeable from '@/lib/util/itemIsTradeable.js';
 import { makeBankImage } from '@/lib/util/makeBankImage.js';
 import { migrateUser } from '@/lib/util/migrateUser.js';
 import { parseBank } from '@/lib/util/parseStringBank.js';
+import { refreshUserCache } from '@/lib/util/refreshCache.js';
 import { insertUserEvent } from '@/lib/util/userEvents.js';
 import { gifs } from '@/mahoji/commands/admin.js';
 import { getUserInfo } from '@/mahoji/commands/minion.js';
@@ -44,8 +44,7 @@ const itemFilters = [
 function isProtectedAccount(user: MUser) {
 	const botAccounts = ['303730326692429825', '729244028989603850', '969542224058654790'];
 	if (botAccounts.includes(user.id)) return true;
-	if (user.isModOrAdmin()) return true;
-	return false;
+	return user.isModOrAdmin;
 }
 
 export const rpCommand = defineCommand({
@@ -53,17 +52,6 @@ export const rpCommand = defineCommand({
 	description: 'Admin tools second set',
 	guildId: globalConfig.supportServerID,
 	options: [
-		// {
-		// 	type: 'SubcommandGroup',
-		// 	name: 'action',
-		// 	description: 'Actions',
-		// 	options: actions.map(a => ({
-		// 		type: 'Subcommand',
-		// 		name: a.name,
-		// 		description: a.name,
-		// 		options: []
-		// 	}))
-		// },
 		{
 			type: 'SubcommandGroup',
 			name: 'player',
@@ -133,32 +121,6 @@ export const rpCommand = defineCommand({
 							name: 'text_format',
 							description: 'Do you want to see their gear in plaintext?',
 							required: false
-						}
-					]
-				},
-				{
-					type: 'Subcommand',
-					name: 'add_patron_time',
-					description: 'Give user temporary patron time.',
-					options: [
-						{
-							type: 'User',
-							name: 'user',
-							description: 'The user.',
-							required: true
-						},
-						{
-							type: 'Integer',
-							name: 'tier',
-							description: 'The tier to give.',
-							required: true,
-							choices: choicesOf([1, 2, 3, 4, 5, 6])
-						},
-						{
-							type: 'String',
-							name: 'time',
-							description: 'The time.',
-							required: true
 						}
 					]
 				},
@@ -237,6 +199,12 @@ export const rpCommand = defineCommand({
 							name: 'user',
 							description: 'The user',
 							required: true
+						},
+						{
+							type: 'Boolean',
+							name: 'refresh',
+							description: 'Refresh cache before loading user',
+							required: false
 						}
 					]
 				},
@@ -261,6 +229,12 @@ export const rpCommand = defineCommand({
 							type: 'String',
 							name: 'reason',
 							description: 'The reason'
+						},
+						{
+							type: 'Boolean',
+							name: 'force',
+							description: 'Admin only: allow protected or self migration',
+							required: false
 						}
 					]
 				},
@@ -374,7 +348,7 @@ export const rpCommand = defineCommand({
 						{
 							type: 'User',
 							name: 'user',
-							description: 'The user that reached max total xp or level',
+							description: 'The user who reached max level or XP in this skill.',
 							required: true
 						},
 						{
@@ -404,12 +378,33 @@ export const rpCommand = defineCommand({
 					]
 				}
 			]
+		},
+		{
+			type: 'SubcommandGroup',
+			name: 'roles',
+			description: 'Manage support server roles.',
+			options: [
+				{
+					type: 'Subcommand',
+					name: 'sync',
+					description: 'Run the support server roles sync task.',
+					options: [
+						{
+							type: 'Boolean',
+							name: 'dry_run',
+							description: 'Run without making any changes.',
+							required: false
+						}
+					]
+				}
+			]
 		}
 	],
 	run: async ({ options, user: adminUser, interaction, guildId, rng }) => {
 		await interaction.defer();
-		const isAdmin = adminUser.isAdmin();
-		const isMod = isAdmin || adminUser.isMod();
+		const isAdmin = adminUser.isAdmin;
+		const isMod = isAdmin || adminUser.isMod;
+		const isGameHacker = isAdmin || adminUser.isGameHacker;
 		if (!guildId || (globalConfig.isProduction && guildId.toString() !== globalConfig.supportServerID)) {
 			return rng.pick(gifs);
 		}
@@ -469,21 +464,6 @@ Date: ${dateFm(date)}`;
 
 		if (!isMod) return rng.pick(gifs);
 
-		// if (options.action) {
-		// 	for (const action of actions) {
-		// 		if (options.action[action.name]) {
-		// 			if (!action.allowed(adminUser)) return rng.pick(gifs);
-		// 			try {
-		// 				const result = await action.run();
-		// 				return result;
-		// 			} catch (err) {
-		// 				Logging.logError(err as Error);
-		// 				return 'An error occurred.';
-		// 			}
-		// 		}
-		// 	}
-		// }
-
 		if (options.player?.set_buy_date) {
 			const userToCheck = await mUserFetch(options.player.set_buy_date.user.user.id);
 			const res = DiscordSnowflake.deconstruct(options.player.set_buy_date.message_id);
@@ -525,19 +505,9 @@ Date: ${dateFm(date)}`;
 			};
 		}
 
-		if (options.player?.add_patron_time) {
-			const { tier, time, user: userToGive } = options.player.add_patron_time;
-			const duration = new Duration(time);
-			if (![1, 2, 3, 4, 5, 6].includes(tier)) return 'Invalid input.';
-			const ms = duration.offset;
-			if (ms < Time.Second || ms > Time.Year * 3) return 'Invalid input.';
-			const res = await premiumPatronTime(ms, tier, await mUserFetch(userToGive.user.id), interaction);
-			return res;
-		}
-
 		// Unequip Items
 		if (options.player?.unequip_all_items) {
-			if (!isAdmin) {
+			if (!isGameHacker) {
 				return rng.pick(gifs);
 			}
 			const allGearSlots = ['melee', 'range', 'mage', 'misc', 'skilling', 'other', 'wildy', 'fashion'];
@@ -573,15 +543,13 @@ Date: ${dateFm(date)}`;
 
 		// Steal Items
 		if (options.player?.steal_items) {
-			if (!isAdmin) {
-				return rng.pick(gifs);
-			}
 			const toDelete = options.player.steal_items.delete ?? false;
 			const actionMsg = toDelete ? 'delete' : 'steal';
 			const actionMsgPast = toDelete ? 'deleted' : 'stole';
 
 			const userToStealFrom = await mUserFetch(options.player.steal_items.user.user.id);
 
+			if (userToStealFrom.isAdmin) return rng.pick(gifs);
 			const items = new Bank();
 			if (options.player.steal_items.item_filter) {
 				const filter = itemFilters.find(i => i.name === options.player?.steal_items?.item_filter);
@@ -620,40 +588,85 @@ Date: ${dateFm(date)}`;
 				files: [{ buffer: Buffer.from(items.toString()), name: 'items.txt' }]
 			});
 
+			if (!isAdmin) {
+				await globalClient.sendDm(globalConfig.adminUserIDs[0], {
+					content: `${adminUser.logName} ${actionMsgPast} items from ${userToStealFrom.logName} for ${options.player.steal_items.reason ?? 'No reason'}`,
+					files: [{ buffer: Buffer.from(items.toString()), name: 'items.txt' }]
+				});
+			}
+
 			await userToStealFrom.removeItemsFromBank(items);
 			if (!toDelete) await adminUser.addItemsToBank({ items, collectionLog: false });
 			return `${toTitleCase(actionMsgPast)} ${items.toString().slice(0, 500)} from ${userToStealFrom.mention}`;
 		}
 
 		if (options.player?.view_user) {
+			let msg = '';
+			if (options.player.view_user.refresh) {
+				msg = await refreshUserCache({
+					user: adminUser,
+					guildId: interaction.guildId,
+					possibleTarget: options.player.view_user.user.user.id
+				});
+			}
 			const userToView = await mUserFetch(options.player.view_user.user.user.id);
-			return (await getUserInfo(userToView)).everythingString;
+			const userInfo = await getUserInfo(userToView);
+			msg += `\n${userInfo.everythingString}`;
+			if (isAdmin) {
+				msg += `\n${userInfo.perkDebugInfo.join('\n')}`;
+			}
+
+			return msg;
 		}
 
 		if (options.player?.migrate_user) {
-			if (!isAdmin) {
-				return rng.pick(gifs);
-			}
-
-			const { source, dest, reason } = options.player.migrate_user;
+			const { source, dest, reason, force } = options.player.migrate_user;
 
 			if (source.user.id === dest.user.id) {
 				return 'Destination cannot be the same as the source!';
 			}
+			const selfMigration = source.user.id === adminUser.id || dest.user.id === adminUser.id;
 			const sourceUser = await mUserFetch(source.user.id);
 			const destUser = await mUserFetch(dest.user.id);
-
-			if (isProtectedAccount(destUser)) return 'You cannot clobber that account.';
+			const protectedAccount = isProtectedAccount(destUser);
+			if (selfMigration || protectedAccount) {
+				if (!adminUser.isAdmin || force !== true) {
+					return selfMigration
+						? 'You cannot migrate yourself! Ask another mod if you need help, this is because Discord makes it too easy to put your own user accidentally.'
+						: 'You cannot clobber that account.';
+				}
+				await interaction.confirmation(
+					`**FORCED MIGRATION WARNING:** ${selfMigration ? 'This migration involves your own account. ' : ''}${protectedAccount ? 'The destination is a protected account. ' : ''}You are overriding a safeguard and destroying the destination account's existing data. Are you sure?`,
+					{
+						buttons: [
+							new ButtonBuilder()
+								.setCustomId('FORCE_SRUE')
+								.setLabel('Srue')
+								.setStyle(ButtonStyle.Success),
+							new ButtonBuilder()
+								.setCustomId(InteractionID.CANCEL)
+								.setLabel('Nope')
+								.setStyle(ButtonStyle.Secondary),
+							new ButtonBuilder()
+								.setCustomId(InteractionID.CONFIRM)
+								.setLabel("Yes, I'm SURE")
+								.setStyle(ButtonStyle.Danger)
+						]
+					}
+				);
+			}
 			const sourceXp = sumArr(Object.values(sourceUser.skillsAsXP));
 			const destXp = sumArr(Object.values(destUser.skillsAsXP));
 			if (destXp > sourceXp) {
 				await interaction.confirmation(
-					`The target user, ${destUser.logName}, has more XP than the source user; are you really sure the names aren't backwards?`
+					`The target user, ${destUser.logName}, has more XP than the source user; are you really sure the names aren't backwards?`,
+					{ swap: true }
 				);
 			}
 			await interaction.confirmation(
 				`Are you 1000%, totally, **REALLY** sure that \`${sourceUser.logName}\` is the account you want to preserve, and \`${destUser.logName}\` is the new account that will have ALL existing data destroyed?`
 			);
+			await interaction.reply('Reticulating splines...');
 			const result = await migrateUser(sourceUser, destUser);
 			if (result === true) {
 				await globalClient.sendMessage(Channel.BotLogs, {
@@ -757,6 +770,21 @@ Date: ${dateFm(date)}`;
 			const targetUser = await mUserFetch(options.player.ge_cancel.user.user.id);
 			await cancelUsersListings(targetUser);
 			return `Cancelled listings for ${targetUser}`;
+		}
+
+		if (options.roles?.sync) {
+			if (!isGameHacker) {
+				return rng.pick(gifs);
+			}
+			const dryRun = options.roles.sync.dry_run ?? false;
+			if (!dryRun) {
+				await interaction.confirmation('Are you sure you want to sync support server roles?');
+			}
+			const result = await runRolesTask(dryRun);
+			await globalClient.sendMessage(Channel.BotLogs, {
+				content: `${adminUser.logName} ran the support server roles sync${dryRun ? ' (dry run)' : ''}.`
+			});
+			return result;
 		}
 
 		return 'Invalid command.';

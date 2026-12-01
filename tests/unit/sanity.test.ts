@@ -15,7 +15,7 @@ describe('Sanity', () => {
 	test('misc', () => {
 		expect(itemID('Phoenix')).toEqual(20_693);
 		expect(itemID('Kalphite princess')).toEqual(12_647);
-		expect(itemID('Green phoenix')).toEqual(24_483);
+		expect(itemID('Phoenix (green)')).toEqual(24_483);
 		expect(itemID('Red chinchompa')).toEqual(10_034);
 		expect(itemID('Broad arrows')).toEqual(4160);
 		expect(itemID('Frozen key')).toEqual(26_356);
@@ -91,6 +91,10 @@ describe('Sanity', () => {
 		expect(Items.itemNameFromId(28307)).toEqual('Ultor ring');
 		expect(Items.getOrThrow('Ultor ring')!.equipment?.slot).toEqual('ring');
 		expect(Items.getOrThrow('Ultor ring')!.equipment?.melee_strength).toEqual(12);
+	});
+
+	test('Confliction gauntlets require 90 Hitpoints to equip', () => {
+		expect(Items.getOrThrow('Confliction gauntlets').equipment?.requirements?.hitpoints).toEqual(90);
 	});
 
 	test('EMonster', () => {

@@ -6,6 +6,7 @@ import { sinsOfTheFatherSkillRequirements } from '@/lib/skilling/functions/quest
 import Runecraft from '@/lib/skilling/skills/runecraft.js';
 import type { RunecraftActivityTaskOptions } from '@/lib/types/minions.js';
 import { determineRunes } from '@/lib/util/determineRunes.js';
+import { formatTripDuration } from '@/lib/util/minionUtils.js';
 import { formatSkillRequirements } from '@/lib/util/smallUtils.js';
 import { ouraniaAltarStartCommand } from '@/mahoji/lib/abstracted_commands/ouraniaAltarCommand.js';
 import { tiaraRunecraftCommand } from '@/mahoji/lib/abstracted_commands/tiaraRunecraftCommand.js';
@@ -28,7 +29,7 @@ export const runecraftCommand = defineCommand({
 		requiresMinion: true,
 		requiresMinionNotBusy: true,
 		categoryFlags: ['minion', 'skilling'],
-		examples: ['/runecraft']
+		examples: ['/runecraft rune:Air rune']
 	},
 	options: [
 		{
@@ -36,14 +37,18 @@ export const runecraftCommand = defineCommand({
 			name: 'rune',
 			description: 'The Rune/Tiara you want to craft.',
 			required: true,
-			autocomplete: async ({ value }: StringAutoComplete) => {
-				return [
-					...Runecraft.Runes.map(i => i.name),
-					'ourania altar',
-					'blood rune (zeah)',
-					'soul rune (zeah)',
-					...Runecraft.Tiaras.map(i => i.name)
-				]
+			autocomplete: async ({ value, options }: StringAutoComplete) => {
+				const useExtracts = options.extracts === 'true';
+				const useDaeyalt = options.daeyalt_essence === 'true';
+				const runes = Runecraft.Runes.map(rune => rune.name).filter(
+					name =>
+						!useExtracts || runeTypes.some(type => type.runes.has(name.toLowerCase().replace(' rune', '')))
+				);
+				if (!useExtracts) runes.push('ourania altar');
+				if (!useDaeyalt) runes.push('blood rune (zeah)', 'soul rune (zeah)');
+				if (!useExtracts && !useDaeyalt) runes.push(...Runecraft.Tiaras.map(tiara => tiara.name));
+
+				return runes
 					.filter(name => (!value ? true : name.toLowerCase().includes(value.toLowerCase())))
 					.map(i => ({
 						name: toTitleCase(i),
@@ -54,7 +59,7 @@ export const runecraftCommand = defineCommand({
 		{
 			type: 'Integer',
 			name: 'quantity',
-			description: 'The amount of runes/tiaras you want to craft.',
+			description: 'The amount of essence or extracts to use, or the number of tiaras to craft.',
 			required: false,
 			min_value: 1,
 			max_value: 1_000_000_000
@@ -336,9 +341,10 @@ export const runecraftCommand = defineCommand({
 			response += ' Pure ';
 		}
 
-		response += `Essence into ${runeObj.name}, it'll take around ${formatDuration(
+		response += `Essence into ${runeObj.name}, they are expected to finish ${formatTripDuration(
+			user,
 			duration
-		)} to finish, this will take ${numberOfInventories}x trips to the altar. You'll get ${
+		)}, this will take ${numberOfInventories}x trips to the altar. You'll get ${
 			quantityPerEssence * quantity
 		}x runes due to the multiplier.\n\n**Boosts:** ${boosts.join(', ')}`;
 

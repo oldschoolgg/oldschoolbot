@@ -10,22 +10,25 @@ import {
 	objectEntries,
 	reduceNumByPercent,
 	round,
-	SimpleTable,
 	scaleNumber,
 	sumArr,
 	Time,
 	uniqueArr
 } from '@oldschoolgg/toolkit';
-import { Bank, Items, itemID, LootTable, resolveItems } from 'oldschooljs';
+import { Bank, Items, itemID, LootTable, resolveItems, SimpleTable } from 'oldschooljs';
 import { clamp } from 'remeda';
 
 import { type Minigame, XpGainSource } from '@/prisma/main.js';
 import { getSimilarItems } from '@/lib/data/similarItems.js';
 import { degradeItem } from '@/lib/degradeableItems.js';
-import type { UserFullGearSetup } from '@/lib/gear/types.js';
 import { trackLoot } from '@/lib/lootTrack.js';
 import { TeamLoot } from '@/lib/simulation/TeamLoot.js';
-import { getToaKCs, mileStoneBaseDeathChances, type RaidLevel } from '@/lib/simulation/toaUtils.js';
+import {
+	didAllTOAMembersDieInRoom,
+	getToaKCs,
+	mileStoneBaseDeathChances,
+	type RaidLevel
+} from '@/lib/simulation/toaUtils.js';
 import { constructGearSetup } from '@/lib/structures/Gear.js';
 import type { MakePartyOptions, Skills } from '@/lib/types/index.js';
 import type { TOAOptions } from '@/lib/types/minions.js';
@@ -74,9 +77,9 @@ function estimatePoints(raidLevel: number, teamSize: number) {
 			approx: true
 		},
 		{ name: 'Kephri', hp: scaleHP(130, raidLevel, teamSize, averageWTPLevel[1]), mult: 1.0 },
-		{ name: 'P1 Obelisk', hp: scaleHP(260, raidLevel, teamSize, 0), mult: 1.5 },
-		{ name: 'P2 Warden', hp: scaleHP(140, raidLevel, teamSize, 0), mult: 2.0, count: 2 },
-		{ name: 'P3 Warden', hp: scaleHP(880, raidLevel, teamSize, 0), mult: 2.5 },
+		{ name: 'P1 Obelisk', hp: scaleHP(260, raidLevel, teamSize, 0), mult: 3 },
+		{ name: 'P2 Warden', hp: scaleHP(140, raidLevel, teamSize, 0), mult: 3, count: 2 },
+		{ name: 'P3 Warden', hp: scaleHP(880, raidLevel, teamSize, 0), mult: 3.5 },
 		{ name: 'Misc. damage', hp: 80 * teamSize, mult: 1.0, approx: true },
 		{ name: 'Het - seal mining', hp: 130 + Math.floor(95.81 * (teamSize - 1)), mult: 2.5 },
 		{ name: 'Scabaras - puzzles', points: 300 * teamSize, approx: true },
@@ -193,11 +196,17 @@ const BOW_ARROWS_NEEDED = 150;
 const ALLOWED_DARTS = ['Adamant dart', 'Rune dart', 'Amethyst dart', 'Dragon dart'].map(n => Items.getOrThrow(n));
 const BLOOD_FURY_CHARGES_PER_RAID = 150;
 const TUMEKEN_SHADOW_PER_RAID = 150;
+interface RaidGearSetupPercents {
+	melee: number;
+	range: number;
+	mage: number;
+	total: number;
+}
 const toaRequirements: {
 	name: string;
 	doesMeet: (options: {
 		user: MUser;
-		gearStats: GearSetupPercents;
+		gearStats: RaidGearSetupPercents;
 		allItemsOwned: Bank;
 		quantity: number;
 	}) => string | true;
@@ -800,7 +809,7 @@ function calculateTotalEffectiveness({
 }: {
 	totalKC: number;
 	totalAttempts: number;
-	gearStats: GearSetupPercents;
+	gearStats: RaidGearSetupPercents;
 	skillsAsLevels: Skills;
 	randomNess: boolean;
 	rng: RNGProvider;
@@ -902,13 +911,8 @@ function calcSetupPercent(
 	return totalPercent;
 }
 
-interface GearSetupPercents {
-	melee: number;
-	range: number;
-	mage: number;
-	total: number;
-}
-function calculateUserGearPercents(gear: UserFullGearSetup, raidLevel: number): GearSetupPercents {
+function calculateUserGearPercents(user: MUser, raidLevel: number): RaidGearSetupPercents {
+	const { gear } = user;
 	const maxMelee = raidLevel < 300 ? maxMeleeLessThan300Gear : maxMeleeOver300Gear;
 	const melee = calcSetupPercent(
 		maxMelee.stats,
@@ -931,11 +935,15 @@ function calculateUserGearPercents(gear: UserFullGearSetup, raidLevel: number): 
 		['attack_stab', 'attack_slash', 'attack_crush', 'attack_ranged'],
 		false
 	);
+	const avernicTreadsGearScoreBoost = user.hasEquippedOrInBank('Avernic treads') ? 3 : 0;
+	const boostedMelee = Math.min(100, melee + avernicTreadsGearScoreBoost);
+	const boostedRange = Math.min(100, range + avernicTreadsGearScoreBoost);
+	const boostedMage = Math.min(100, mage + avernicTreadsGearScoreBoost);
 	return {
-		melee,
-		range,
-		mage,
-		total: (melee + range + mage) / 3
+		melee: boostedMelee,
+		range: boostedRange,
+		mage: boostedMage,
+		total: (boostedMelee + boostedRange + boostedMage) / 3
 	};
 }
 
@@ -1017,7 +1025,7 @@ async function checkTOAUser(
 		return [true, `${user.usernameOrMention} doesn't have a minion`];
 	}
 
-	const setupPercents = calculateUserGearPercents(user.gear, raidLevel);
+	const setupPercents = calculateUserGearPercents(user, raidLevel);
 	const reqResults = toaRequirements.map(i => ({
 		...i,
 		result: i.doesMeet({ user, gearStats: setupPercents, allItemsOwned: user.allItemsOwned, quantity })
@@ -1232,7 +1240,7 @@ export async function toaStartCommand(
 			const effectiveCost = realCost.clone();
 			totalCost.add(effectiveCost);
 
-			const { total } = calculateUserGearPercents(u.gear, raidLevel);
+			const { total } = calculateUserGearPercents(u, raidLevel);
 
 			const gearMarker = users.length > 5 ? 'Gear: ' : Emoji.Gear;
 			const boostsMarker = users.length > 5 ? 'Boosts: ' : Emoji.CombatSword;
@@ -1288,7 +1296,7 @@ export async function toaStartCommand(
 		users.map(u => u.usernameOrMention)
 	)}) are now off to do ${
 		quantity === 1 ? 'a' : `${quantity}x`
-	} level ${raidLevel} Tombs of Amascut raid - the total trip will take ${formatDuration(fakeDuration)}.`;
+	} level ${raidLevel} Tombs of Amascut raid - the total trip will return in about ${formatDuration(fakeDuration)}.`;
 
 	str += ` \n\n${debugStr}`;
 
@@ -1351,7 +1359,7 @@ function createTOATeam({
 	const messages: string[] = [];
 
 	for (const { user, toaAttempts, minigameScores } of team) {
-		const gearStats = calculateUserGearPercents(user.gear, raidLevel);
+		const gearStats = calculateUserGearPercents(user, raidLevel);
 		const totalAttempts = toaAttempts;
 		const totalKC = minigameScores.tombs_of_amascut;
 		const effectiveness = calculateTotalEffectiveness({
@@ -1406,7 +1414,7 @@ function createTOATeam({
 		let userPercentChange = 0;
 
 		// Reduce time for gear
-		const gearPercents = calculateUserGearPercents(u.user.gear, raidLevel);
+		const gearPercents = calculateUserGearPercents(u.user, raidLevel);
 		const gearPercentBoost = calcPerc(gearPercents.total, speedReductionForGear);
 		userPercentChange += gearPercentBoost;
 
@@ -1496,7 +1504,7 @@ function createTOATeam({
 		let deathDuration: number | null = 0;
 		let wipedRoom: number | null = null;
 		for (const room of TOARooms) {
-			if (usersWithPointsAndDeaths.every(u => u.deaths.includes(room.id))) {
+			if (didAllTOAMembersDieInRoom(usersWithPointsAndDeaths, room.id)) {
 				wipedRoom = room.id;
 			}
 		}
@@ -1504,7 +1512,7 @@ function createTOATeam({
 		for (let i = 0; i < TOARooms.length; i++) {
 			const room = TOARooms[i];
 
-			if (usersWithPointsAndDeaths.every(member => member.deaths.includes(i))) {
+			if (didAllTOAMembersDieInRoom(usersWithPointsAndDeaths, room.id)) {
 				wipedRoom = room.id;
 				deathDuration += Math.floor(
 					calcPercentOfNum(
@@ -1583,7 +1591,7 @@ function calculateBoostString(user: MUser) {
 }
 
 export async function toaHelpCommand(user: MUser, channelId: string) {
-	const gearStats = calculateUserGearPercents(user.gear, 300);
+	const gearStats = calculateUserGearPercents(user, 300);
 	const stats = await user.fetchStats();
 	const { entryKC, normalKC, expertKC, totalKC } = getToaKCs(stats.toa_raid_levels_bank);
 

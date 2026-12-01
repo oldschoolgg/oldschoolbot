@@ -4,7 +4,7 @@ import { globalConfig, MASS_HOSTER_ROLE_ID } from '../constants.js';
 
 export const pingableRolesCommand = defineCommand({
 	name: 'pingableroles',
-	description: 'Oook ook ook!.',
+	description: 'Manage or ping roles on the pingable roles list.',
 	options: [
 		{
 			type: 'Subcommand',

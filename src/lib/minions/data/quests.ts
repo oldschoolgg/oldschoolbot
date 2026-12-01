@@ -1,5 +1,5 @@
 import { sumArr, Time } from '@oldschoolgg/toolkit';
-import { Bank } from 'oldschooljs';
+import { Bank, EItem } from 'oldschooljs';
 
 import type { Skills } from '@/lib/types/index.js';
 
@@ -35,7 +35,9 @@ export enum QuestID {
 	TheFinalDawn = 15,
 	'Scrambled!' = 16,
 	ShadowsOfCustodia = 17,
-	TutorialIsland = 18
+	TutorialIsland = 18,
+	AKingdomDivided = 19,
+	TheIdesOfMilk = 20
 }
 
 export const quests: Quest[] = [
@@ -428,6 +430,31 @@ export const quests: Quest[] = [
 		}
 	},
 	{
+		id: QuestID.AKingdomDivided,
+		qp: 2,
+		name: 'A Kingdom Divided',
+		skillReqs: {
+			agility: 54,
+			thieving: 52,
+			woodcutting: 52,
+			herblore: 50,
+			mining: 42,
+			crafting: 38,
+			magic: 35,
+			smithing: 34
+		},
+		qpReq: 50,
+		combatLevelReq: 65,
+		rewards: new Bank().add('Book of the dead').add('Antique lamp', 2).freeze(),
+		calcTime: (user: MUser) => {
+			let duration = Time.Minute * 45;
+			if (user.combatLevel < 85) {
+				duration += Time.Minute * 15;
+			}
+			return duration;
+		}
+	},
+	{
 		id: QuestID.TutorialIsland,
 		qp: 1,
 		name: 'Tutorial Island',
@@ -453,6 +480,19 @@ export const quests: Quest[] = [
 			.add(995, 25),
 		calcTime: () => {
 			return Time.Minute * 7;
+		}
+	},
+	{
+		id: QuestID.TheIdesOfMilk,
+		qp: 1,
+		name: 'The Ides of Milk',
+		rewards: new Bank().add('Cowbell amulet').add(EItem.MAGIC_LAMP).freeze(),
+		calcTime: (user: MUser) => {
+			let duration = Time.Minute * 2;
+			if (user.combatLevel < 15) {
+				duration += Time.Minute * 5;
+			}
+			return duration;
 		}
 	}
 ];

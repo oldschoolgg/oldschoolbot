@@ -1,4 +1,4 @@
-import { formatDuration, increaseNumByPercent, reduceNumByPercent, stringMatches } from '@oldschoolgg/toolkit';
+import { increaseNumByPercent, reduceNumByPercent, stringMatches, Time } from '@oldschoolgg/toolkit';
 import { Items, itemID } from 'oldschooljs';
 
 import { QuestID } from '@/lib/minions/data/quests.js';
@@ -9,6 +9,7 @@ import Mining from '@/lib/skilling/skills/mining.js';
 import type { Ore } from '@/lib/skilling/types.js';
 import type { GearBank } from '@/lib/structures/GearBank.js';
 import type { MiningActivityTaskOptions } from '@/lib/types/minions.js';
+import { formatTripDuration } from '@/lib/util/minionUtils.js';
 import { formatSkillRequirements } from '@/lib/util/smallUtils.js';
 import { motherlodeMineCommand } from '@/mahoji/lib/abstracted_commands/motherlodeMineCommand.js';
 
@@ -31,7 +32,34 @@ export function determineMiningTrip({
 	randomVariationEnabled?: boolean;
 	rng: RNGProvider;
 }) {
-	const boosts = [];
+	const boosts: string[] = [];
+	if (ore.fixedRatePerHour && ore.outputMultiplier && ore.outputId) {
+		const [minRate, maxRate] = ore.fixedRatePerHour;
+		const infernalShalePerHour = rng.randInt(minRate, maxRate);
+		const outputPerHour = infernalShalePerHour * ore.outputMultiplier;
+		const maxQuantity = Math.max(1, Math.floor((maxTripLength / Time.Hour) * outputPerHour));
+		const outputQuantity = quantityInput ? Math.min(quantityInput, maxQuantity) : maxQuantity;
+		const duration = Math.ceil((outputQuantity / outputPerHour) * Time.Hour);
+		const fakeDurationMin =
+			quantityInput && randomVariationEnabled
+				? rng.randomVariation(reduceNumByPercent(duration, 25), 20)
+				: duration;
+		const fakeDurationMax =
+			quantityInput && randomVariationEnabled
+				? rng.randomVariation(increaseNumByPercent(duration, 25), 20)
+				: duration;
+
+		return {
+			duration,
+			quantity: outputQuantity,
+			minedQuantity: Math.ceil(outputQuantity / ore.outputMultiplier),
+			boosts,
+			fakeDurationMin: Math.floor(fakeDurationMin),
+			fakeDurationMax: Math.floor(fakeDurationMax),
+			isPowermining: false
+		};
+	}
+
 	// Invisible mining level, dosen't help equip pickaxe etc
 	let miningLevel = gearBank.skillsAsLevels.mining;
 	if (ore.minerals && miningLevel >= 60) {
@@ -162,8 +190,16 @@ export const mineCommand = defineCommand({
 			name: 'name',
 			description: 'The thing you want to mine.',
 			required: true,
-			autocomplete: async ({ value }: StringAutoComplete) => {
-				return [...Mining.Ores.map(i => i.name), Mining.MotherlodeMine.name]
+			autocomplete: async ({ value, options }: StringAutoComplete) => {
+				const ores = Mining.Ores.filter(
+					ore =>
+						options.powermine !== 'true' ||
+						(!(ore.fixedRatePerHour && ore.outputMultiplier && ore.outputId) &&
+							(ore.bankingTime !== 0 || ore.name === 'Daeyalt essence rock'))
+				);
+				const names = ores.map(ore => ore.name);
+				if (options.powermine !== 'true') names.push(Mining.MotherlodeMine.name);
+				return names
 					.filter(name => (!value ? true : name.toLowerCase().includes(value.toLowerCase())))
 					.map(i => ({
 						name: i,
@@ -197,20 +233,26 @@ export const mineCommand = defineCommand({
 			return motherlodeMineCommand({ user, channelId, quantity, rng });
 		}
 		const ore = Mining.Ores.find(
-			ore =>
-				stringMatches(ore.id, options.name) ||
-				stringMatches(ore.name, options.name) ||
-				ore.aliases?.some(a => stringMatches(a, options.name))
+			oreToMine =>
+				stringMatches(oreToMine.id, options.name) ||
+				stringMatches(oreToMine.name, options.name) ||
+				oreToMine.aliases?.some(a => stringMatches(a, options.name))
 		);
 
 		if (!ore) {
-			return `Thats not a valid ore to mine. Valid ores are ${Mining.Ores.map(ore => ore.name).join(', ')}, or ${
-				Mining.MotherlodeMine.name
-			}.`;
+			return `Thats not a valid ore to mine. Valid ores are ${Mining.Ores.map(oreToMine => oreToMine.name).join(
+				', '
+			)}, or ${Mining.MotherlodeMine.name}.`;
 		}
 
 		if (user.skillsAsLevels.mining < ore.level) {
 			return `${user.minionName} needs ${ore.level} Mining to mine ${ore.name}.`;
+		}
+		if (ore.prayerLevel && user.skillsAsLevels.prayer < ore.prayerLevel) {
+			return `${user.minionName} needs ${ore.prayerLevel} Prayer to mine ${ore.name}.`;
+		}
+		if (ore.fixedRatePerHour && !pickaxes.some(pickaxe => user.gearBank.hasEquippedOrInBank(pickaxe.id))) {
+			return `You need a pickaxe equipped or in your bank to mine ${ore.name}.`;
 		}
 
 		// Check for daeyalt shard requirements.
@@ -246,6 +288,7 @@ export const mineCommand = defineCommand({
 			userID: user.id,
 			channelId,
 			quantity: res.quantity,
+			minedQuantity: res.minedQuantity,
 			iQty: options.quantity ? options.quantity : undefined,
 			powermine: res.isPowermining,
 			duration: res.duration,
@@ -254,13 +297,14 @@ export const mineCommand = defineCommand({
 			type: 'Mining'
 		});
 
+		const outputName = ore.outputId ? Items.itemNameFromId(ore.outputId) : ore.name;
 		let response = `${user.minionName} is now mining ${ore.name} until your minion ${
-			quantity ? `mined ${quantity}x or gets tired` : 'is satisfied'
-		}, it'll take ${
+			quantity ? `mined ${quantity}x ${outputName} or gets tired` : 'is satisfied'
+		}, they are expected to finish ${
 			quantity
-				? `between ${formatDuration(res.fakeDurationMin)} **and** ${formatDuration(res.fakeDurationMax)}`
-				: formatDuration(res.duration)
-		} to finish.`;
+				? `between ${formatTripDuration(user, res.fakeDurationMin)} **and** ${formatTripDuration(user, res.fakeDurationMax)}`
+				: formatTripDuration(user, res.duration)
+		}.`;
 
 		if (res.boosts.length > 0) {
 			response += `\n\n**Boosts:** ${res.boosts.join(', ')}.`;

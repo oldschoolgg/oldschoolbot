@@ -3,6 +3,7 @@ import { Bank, itemID, resolveItems } from 'oldschooljs';
 
 import Smithing from '@/lib/skilling/skills/smithing/index.js';
 import type { SmeltingActivityTaskOptions } from '@/lib/types/minions.js';
+import { formatTripDuration } from '@/lib/util/minionUtils.js';
 import { formatSkillRequirements } from '@/lib/util/smallUtils.js';
 
 export const smeltingCommand = defineCommand({
@@ -11,7 +12,7 @@ export const smeltingCommand = defineCommand({
 	attributes: {
 		requiresMinion: true,
 		requiresMinionNotBusy: true,
-		examples: ['/smelt runite bar', '/smelt runite bar [quantity: 1]']
+		examples: ['/smelt name:Bronze bar quantity:1']
 	},
 	options: [
 		{
@@ -19,8 +20,10 @@ export const smeltingCommand = defineCommand({
 			name: 'name',
 			description: 'The name of the thing you want to smelt.',
 			required: true,
-			autocomplete: async ({ value }: StringAutoComplete) => {
-				return Smithing.Bars.filter(bar => bar.name.toLowerCase().includes(value.toLowerCase()))
+			autocomplete: async ({ value, options }: StringAutoComplete) => {
+				const bars = options.blast_furnace === 'true' ? Smithing.BlastableBars : Smithing.Bars;
+				return bars
+					.filter(bar => bar.name.toLowerCase().includes(value.toLowerCase()))
 					.slice(0, 10)
 					.map(i => ({ name: i.name, value: i.name }));
 			}
@@ -157,7 +160,7 @@ export const smeltingCommand = defineCommand({
 
 		const response = `${user.minionName} is now smelting ${quantity}x ${
 			bar.name
-		}, it'll take around ${formatDuration(duration)} to finish. ${
+		}, they are expected to finish ${formatTripDuration(user, duration)}. ${
 			blast_furnace ? `You paid ${coinsToRemove} GP to use the Blast Furnace.` : ''
 		} ${boosts.length > 0 ? `\n\n**Boosts: ** ${boosts.join(', ')}` : ''}`;
 

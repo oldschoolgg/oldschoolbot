@@ -120,15 +120,20 @@ const slotOptions = Object.values(EquipmentSlot).map(slot =>
 		name: slot,
 		description: `The item you want to put in the ${slot} slot in this gear setup.`,
 		required: false,
-		autocomplete: async ({ value }: StringAutoComplete) => {
-			const matchingItems = (
-				value
-					? allEquippableItems.filter(i => i.name.toLowerCase().includes(value.toLowerCase()))
-					: allEquippableItems
-			)
-				.filter(i => i.equipment?.slot === slot)
-				.slice(0, 20)
-				.map(i => ({ name: i.name, value: i.name }));
+		autocomplete: async ({ value, options }: StringAutoComplete) => {
+			const twoHandedItem = Items.getItem(options[EquipmentSlot.TwoHanded]);
+			const blockedByTwoHanded =
+				(slot === EquipmentSlot.Weapon || slot === EquipmentSlot.Shield) &&
+				twoHandedItem?.equipment?.slot === EquipmentSlot.TwoHanded;
+			const matchingItems = blockedByTwoHanded
+				? []
+				: (value
+						? allEquippableItems.filter(i => i.name.toLowerCase().includes(value.toLowerCase()))
+						: allEquippableItems
+					)
+						.filter(i => i.equipment?.slot === slot)
+						.slice(0, 20)
+						.map(i => ({ name: i.name, value: i.name }));
 			if (!value || 'none'.includes(value.toLowerCase())) {
 				matchingItems.unshift({ name: 'None', value: 'none' });
 				if (matchingItems.length > 20) matchingItems.pop();
@@ -142,12 +147,12 @@ const setupOption = choicesOf([...GearSetupTypes, 'reset']);
 
 export const gearPresetsCommand = defineCommand({
 	name: 'gearpresets',
-	description: 'Manage, equip, unequip your gear presets.',
+	description: 'Create, view, edit, equip, or delete gear presets.',
 	options: [
 		{
 			type: 'Subcommand',
 			name: 'view',
-			description: 'View your gear setups.',
+			description: 'View a saved or global gear preset.',
 			options: [
 				{
 					...gearPresetOption,
@@ -159,7 +164,7 @@ export const gearPresetsCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'equip',
-			description: 'Equip an item or preset to one of your gear setups.',
+			description: 'Equip a preset to one of your gear setups.',
 			options: [
 				{
 					...gearSetupOption,

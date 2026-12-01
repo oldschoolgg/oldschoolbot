@@ -2,12 +2,16 @@ import { formatDuration, isWeekend, notEmpty, stringMatches, Time } from '@oldsc
 import { Bank, type ItemBank, Items } from 'oldschooljs';
 
 import type { PlayerOwnedHouse } from '@/prisma/main.js';
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
+import { MessageBuilder } from '@/discord/MessageBuilder.js';
 import type { ClueTier } from '@/lib/clues/clueTiers.js';
 import { ClueTiers } from '@/lib/clues/clueTiers.js';
 import { BitField, MAX_CLUES_DROPPED } from '@/lib/constants.js';
 import { allOpenables, getOpenableLoot } from '@/lib/openables.js';
 import { getPOHObject } from '@/lib/poh/index.js';
 import type { ClueActivityTaskOptions } from '@/lib/types/minions.js';
+import { FriendlyTask } from '@/lib/util/FriendlyTask.js';
+import { formatTripDuration } from '@/lib/util/minionUtils.js';
 import { getPOH } from '@/mahoji/lib/abstracted_commands/pohCommand.js';
 import { addToOpenablesScores } from '@/mahoji/mahojiSettings.js';
 
@@ -233,12 +237,18 @@ export const clueCommand = defineCommand({
 			name: 'tier',
 			description: 'The clue you want to do.',
 			required: true,
-			autocomplete: async ({ value, user }: StringAutoComplete) => {
-				return ClueTiers.map(i => ({
-					name: `${i.name} (${user.bank.amount(i.scrollID)}x Owned)`,
-					value: i.name
-				})).filter(i => !value || i.value.toLowerCase().includes(value));
-			}
+			autocomplete: cachedAutocomplete({
+				async load({ getUser }) {
+					const user = await getUser();
+					return ClueTiers.map(i => ({
+						name: `${i.name} (${user.bank.amount(i.scrollID)}x Owned)`,
+						value: i.name
+					}));
+				},
+				match(candidates, { value }) {
+					return candidates.filter(i => !value || i.value.toLowerCase().includes(value.toLowerCase()));
+				}
+			})
 		},
 		{
 			type: 'Integer',
@@ -252,18 +262,26 @@ export const clueCommand = defineCommand({
 			name: 'implings',
 			description: 'Implings to use for multiple clues per trip.',
 			required: false,
-			autocomplete: async ({ value, user }: StringAutoComplete) => {
-				const allClueImps = ClueTiers.filter(t => t.name !== 'Beginner')
-					.map(i => i.implings)
-					.filter(notEmpty)
-					.flat()
-					.map(id => Items.get(id))
-					.filter(notEmpty);
-				const hasClueImps = allClueImps.filter(imp => user.bank.has(imp.id));
-				return hasClueImps
-					.filter(i => (!value ? true : i.name.toLowerCase().includes(value.toLowerCase())))
-					.map(i => ({ name: `${i.name} (${user.bank.amount(i.id)}x Owned)`, value: i.name }));
-			}
+			autocomplete: cachedAutocomplete({
+				async load({ getUser }) {
+					const user = await getUser();
+					return ClueTiers.filter(t => t.name !== 'Beginner')
+						.flatMap(t => t.implings ?? [])
+						.map(id => Items.get(id))
+						.filter(notEmpty)
+						.filter(imp => user.bank.has(imp.id))
+						.map(imp => ({ id: imp.id, name: imp.name, quantity: user.bank.amount(imp.id) }));
+				},
+				match(candidates, { value, options }) {
+					const tier = ClueTiers.find(
+						t => stringMatches(t.name, options.tier ?? '') || t.id.toString() === options.tier
+					);
+					return candidates
+						.filter(i => !tier || tier.implings?.includes(i.id))
+						.filter(i => !value || i.name.toLowerCase().includes(value.toLowerCase()))
+						.map(i => ({ name: `${i.name} (${i.quantity}x Owned)`, value: i.name }));
+				}
+			})
 		}
 	],
 	run: async ({ options, user, channelId, rng }) => {
@@ -276,13 +294,14 @@ export const clueCommand = defineCommand({
 
 		const maxTripLength = await user.calcMaxTripLength('ClueCompletion');
 
-		const clueImpling = options.implings
-			? Items.getItem(/^[0-9]+$/.test(options.implings) ? Number(options.implings) : options.implings)
+		const implingInput = options.implings?.replace(/\s*\([0-9,]+x [^)]*\)/g, '').trim();
+		const clueImpling = implingInput
+			? Items.getItem(/^[0-9]+$/.test(implingInput) ? Number(implingInput) : implingInput)
 			: null;
 
 		if (options.implings) {
 			if (!clueImpling) {
-				return `Invalid impling. Please check your entry, **${options.implings}** doesn't match any impling jars. Make sure the quantity isn't included, etc.`;
+				return `Invalid impling. Please check your entry, **${options.implings}** doesn't match any impling jars.`;
 			}
 			if (!user.bank.has(clueImpling.id)) return `You don't have any ${clueImpling.name}s in your bank.`;
 			if (!clueTier.implings?.includes(clueImpling.id)) return `These clues aren't found in ${clueImpling.name}s`;
@@ -369,12 +388,28 @@ export const clueCommand = defineCommand({
 			const bankedImplings = user.bank.amount(clueImpling.id);
 			let openedImplings = 0;
 			const implingLoot = new Bank();
+			const yielder = new FriendlyTask(`ClueImplings`, {
+				yieldAfterMs: 50,
+				warnAfterMs: 500,
+				data: {
+					openable: implingJarOpenable,
+					quantity,
+					userId: user.id
+				}
+			});
 			while (implingClues + bankedClues < quantity && openedImplings < bankedImplings) {
-				const impLoot = await getOpenableLoot({ openable: implingJarOpenable, user, quantity: 1, rng });
+				const impLoot = await getOpenableLoot({
+					openable: implingJarOpenable,
+					user,
+					quantity: 1,
+					rng,
+					yielder
+				});
 				implingLoot.add(impLoot.bank);
 				implingClues = implingLoot.amount(clueTier.scrollID);
 				openedImplings++;
 			}
+			yielder.finish();
 			if (implingLoot.has(clueTier.scrollID)) {
 				implingLoot.remove(clueTier.scrollID, implingLoot.amount(clueTier.scrollID));
 			}
@@ -435,7 +470,7 @@ export const clueCommand = defineCommand({
 		response.setContent(
 			`${user.minionName} is now completing ${cluesDone}x ${
 				clueTier.name
-			} clues, it'll take around ${formatDuration(duration)} to finish (${((cluesDone / duration) * 3600000).toFixed(1)}/hr).${
+			} clues, they are expected to finish ${formatTripDuration(user, duration)} (${((cluesDone / duration) * 3600000).toFixed(1)}/hr).${
 				boosts.length > 0 ? `\n\n**Boosts:** ${boosts.join(', ')}.` : ''
 			}${implingLootString}`
 		);

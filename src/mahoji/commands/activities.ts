@@ -1,3 +1,4 @@
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { ownedItemOption } from '@/discord/index.js';
 import { Planks } from '@/lib/minions/data/planks.js';
 import Potions from '@/lib/minions/data/potions.js';
@@ -29,10 +30,10 @@ import puroOptions, { puroPuroStartCommand } from '@/mahoji/lib/abstracted_comma
 import { questCommand } from '@/mahoji/lib/abstracted_commands/questCommand.js';
 import { sawmillCommand } from '@/mahoji/lib/abstracted_commands/sawmillCommand.js';
 import { scatterCommand } from '@/mahoji/lib/abstracted_commands/scatterCommand.js';
+import { unchargeGloriesCommand } from '@/mahoji/lib/abstracted_commands/unchargeGloriesCommand.js';
 import { underwaterAgilityThievingCommand } from '@/mahoji/lib/abstracted_commands/underwaterCommand.js';
 import { warriorsGuildCommand } from '@/mahoji/lib/abstracted_commands/warriorsGuildCommand.js';
 import { collectables } from '@/mahoji/lib/collectables.js';
-
 export const activitiesCommand = defineCommand({
 	name: 'activities',
 	description: 'Miscellaneous activities you can do.',
@@ -169,16 +170,25 @@ export const activitiesCommand = defineCommand({
 					type: 'String',
 					name: 'name',
 					description: 'The name of the quest (optional).',
-					autocomplete: async ({ userId }: StringAutoComplete) => {
-						const user = await mUserFetch(userId);
-						let list = quests
-							.filter(i => !user.user.finished_quest_ids.includes(i.id))
-							.map(i => ({ name: i.name, value: i.name }));
-						if (list.length === 0) {
-							list = quests.map(i => ({ name: `${i.name} (completed)`, value: i.name }));
+					autocomplete: cachedAutocomplete({
+						async load({ getUser }) {
+							const user = await getUser();
+							return quests.map(quest => ({
+								name: quest.name,
+								completed: user.user.finished_quest_ids.includes(quest.id)
+							}));
+						},
+						match(candidates, { value }) {
+							const search = value.toLowerCase();
+							const matching = candidates.filter(
+								quest => !search || quest.name.toLowerCase().includes(search)
+							);
+							const unfinished = matching.filter(quest => !quest.completed);
+							return unfinished.length
+								? unfinished.map(quest => ({ name: quest.name, value: quest.name }))
+								: matching.map(quest => ({ name: `${quest.name} (completed)`, value: quest.name }));
 						}
-						return list;
-					},
+					}),
 					required: false
 				}
 			]
@@ -212,28 +222,36 @@ export const activitiesCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'charge',
-			description: 'Charge glories, or rings of wealth.',
+			description: 'Charge/uncharge glories, or charge rings of wealth.',
 			options: [
 				{
 					type: 'String',
 					name: 'item',
-					description: 'The item you want to charge',
+					description: 'The jewellery you want to charge or uncharage',
 					required: true,
 					choices: [
 						{
-							name: 'Amulet of glory',
+							name: 'Charge Amulet of glory',
 							value: 'glory'
 						},
 						{
-							name: 'Ring of wealth',
+							name: 'Charge Ring of wealth',
 							value: 'wealth'
+						},
+						{
+							name: "Uncharge Glory's manually in a trip",
+							value: 'glory_uncharge'
+						},
+						{
+							name: "Uncharge Glory's (Instant via GE for 5000 gp/ea)",
+							value: 'glory_exchange'
 						}
 					]
 				},
 				{
 					type: 'Integer',
 					name: 'quantity',
-					description: 'The amount of inventories you want to charge.  (optional)',
+					description: 'The amount to do. (optional)',
 					required: false,
 					min_value: 1
 				}
@@ -502,6 +520,9 @@ export const activitiesCommand = defineCommand({
 		if (options.decant) {
 			return decantCommand(user, options.decant.potion_name, options.decant.dose);
 		}
+		if (options.charge?.item === 'glory_exchange') {
+			return unchargeGloriesCommand(user, channelId, options.charge.quantity, true);
+		}
 		if (options.inferno?.action === 'stats') return infernoStatsCommand({ rng, user });
 		if (options.birdhouses?.action === 'check') return birdhouseCheckCommand(user);
 
@@ -511,7 +532,7 @@ export const activitiesCommand = defineCommand({
 		if (isBusy) return busyStr;
 
 		if (options.other) {
-			return otherActivitiesCommand(interaction, options.other.activity);
+			return otherActivitiesCommand({ interaction, type: options.other.activity, user, channelId, rng });
 		}
 		if (options.birdhouses?.action === 'harvest') {
 			return birdhouseHarvestCommand(user, channelId, options.birdhouses.birdhouse);
@@ -560,6 +581,9 @@ export const activitiesCommand = defineCommand({
 		}
 		if (options.charge?.item === 'wealth') {
 			return chargeWealthCommand(user, channelId, options.charge.quantity);
+		}
+		if (options.charge?.item === 'glory_uncharge') {
+			return unchargeGloriesCommand(user, channelId, options.charge.quantity, false);
 		}
 		if (options.fight_caves) {
 			return fightCavesCommand({ rng, user, channelId });

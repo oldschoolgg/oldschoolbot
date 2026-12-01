@@ -3,6 +3,7 @@ import {
 	Bank,
 	BeginnerCasket,
 	ChambersOfXeric,
+	Dossier,
 	EasyCasket,
 	EliteCasket,
 	EliteMimicTable,
@@ -35,7 +36,8 @@ import {
 	theGauntletCL,
 	theNightmareCL,
 	theNightmareNormalCL,
-	wintertodtCL
+	wintertodtCL,
+	yamaCL
 } from '@/lib/data/CollectionsExport.js';
 import pets from '@/lib/data/pets.js';
 import killableMonsters from '@/lib/minions/data/killableMonsters/index.js';
@@ -184,6 +186,19 @@ export const finishables: Finishable[] = [
 		]
 	},
 	{
+		name: 'Yama',
+		aliases: Monsters.Yama.aliases,
+		cl: yamaCL,
+		kill: () => {
+			const loot = Monsters.Yama.kill(1, {});
+			const dossiersDropped = loot.amount('Dossier');
+			for (let i = 0; i < dossiersDropped; i++) {
+				loot.add(Dossier.table.roll(1));
+			}
+			return loot;
+		}
+	},
+	{
 		name: 'Beginner Clue Scolls',
 		cl: cluesBeginnerCL,
 		aliases: ['beginner clues', 'beginner clue', 'beginner clue scroll', 'beginner clue scrolls'],
@@ -268,7 +283,13 @@ export const finishables: Finishable[] = [
 				const key = Items.getOrThrow(`${tier} key red`);
 				const lock = Items.getOrThrow(`${tier} locks`);
 				if (accumulatedLoot.has(lock.id) && tier !== 'Gold') continue;
-				return openShadeChest({ item: key, allItemsOwned: accumulatedLoot, qty: totalRuns, rng }).bank;
+				return openShadeChest({
+					item: key,
+					allItemsOwned: accumulatedLoot,
+					qty: totalRuns,
+					rng,
+					hasEliteCA: true
+				}).bank;
 			}
 			throw new Error('Not possible!');
 		}

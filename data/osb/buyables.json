@@ -21,7 +21,7 @@
 		"output_items": {
 			"13069": 1
 		},
-		"qp_required": 328,
+		"qp_required": 331,
 		"gp_cost": 99000
 	},
 	{
@@ -118,7 +118,7 @@
 	{
 		"name": "Angler boots",
 		"item_cost": {
-			"22820": 100
+			"22820": 50
 		},
 		"output_items": {
 			"13261": 1
@@ -127,7 +127,7 @@
 	{
 		"name": "Angler hat",
 		"item_cost": {
-			"22820": 100
+			"22820": 50
 		},
 		"output_items": {
 			"13258": 1
@@ -136,7 +136,7 @@
 	{
 		"name": "Angler top",
 		"item_cost": {
-			"22820": 100
+			"22820": 50
 		},
 		"output_items": {
 			"13259": 1
@@ -145,7 +145,7 @@
 	{
 		"name": "Angler waders",
 		"item_cost": {
-			"22820": 100
+			"22820": 50
 		},
 		"output_items": {
 			"13260": 1
@@ -1295,7 +1295,7 @@
 	{
 		"name": "Expert mining gloves",
 		"item_cost": {
-			"21341": 60,
+			"21341": 40,
 			"21343": 1,
 			"21345": 1
 		},
@@ -1455,7 +1455,7 @@
 	{
 		"name": "Fish sack",
 		"item_cost": {
-			"22820": 1000
+			"22820": 500
 		},
 		"output_items": {
 			"22838": 1
@@ -2755,7 +2755,7 @@
 	{
 		"name": "Mining gloves",
 		"item_cost": {
-			"21341": 60
+			"21341": 40
 		},
 		"output_items": {
 			"21343": 1
@@ -2950,6 +2950,20 @@
 		}
 	},
 	{
+		"name": "Olive oil pack",
+		"gp_cost": 27000,
+		"output_items": {
+			"12857": 1
+		}
+	},
+	{
+		"name": "Olive oil(4)",
+		"gp_cost": 270,
+		"output_items": {
+			"3422": 1
+		}
+	},
+	{
 		"name": "Pearl barbarian rod",
 		"item_cost": {
 			"22820": 150
@@ -2974,6 +2988,14 @@
 		},
 		"output_items": {
 			"22844": 1
+		}
+	},
+	{
+		"name": "Pestle and mortar",
+		"gp_cost": 10000,
+		"ironman_price": 128,
+		"output_items": {
+			"233": 1
 		}
 	},
 	{
@@ -3253,7 +3275,7 @@
 			"9813": 1,
 			"9814": 1
 		},
-		"qp_required": 328,
+		"qp_required": 331,
 		"gp_cost": 99000
 	},
 	{
@@ -3261,7 +3283,7 @@
 		"output_items": {
 			"13068": 1
 		},
-		"qp_required": 328,
+		"qp_required": 331,
 		"gp_cost": 99000
 	},
 	{
@@ -3629,6 +3651,14 @@
 		}
 	},
 	{
+		"name": "Rock",
+		"gp_cost": 500000,
+		"ironman_price": 100000,
+		"output_items": {
+			"968": 1
+		}
+	},
+	{
 		"name": "Rolling pin",
 		"gp_cost": 70000,
 		"ironman_price": 18720,
@@ -3768,6 +3798,15 @@
 		}
 	},
 	{
+		"name": "Shark lure pack",
+		"item_cost": {
+			"22820": 1
+		},
+		"output_items": {
+			"34065": 1
+		}
+	},
+	{
 		"name": "Shield right half",
 		"qp_required": 111,
 		"gp_cost": 1000000,
@@ -3857,6 +3896,24 @@
 		}
 	},
 	{
+		"name": "Soft clay pack (golden nuggets)",
+		"output_items": {
+			"12009": 1
+		},
+		"item_cost": {
+			"12012": 10
+		}
+	},
+	{
+		"name": "Soft clay pack (minerals)",
+		"output_items": {
+			"12009": 1
+		},
+		"item_cost": {
+			"21341": 10
+		}
+	},
+	{
 		"name": "Spiny helmet",
 		"gp_cost": 65000,
 		"output_items": {
@@ -3933,7 +3990,7 @@
 	{
 		"name": "Superior mining gloves",
 		"item_cost": {
-			"21341": 120
+			"21341": 100
 		},
 		"output_items": {
 			"21345": 1

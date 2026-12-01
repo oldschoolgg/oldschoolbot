@@ -773,6 +773,12 @@ const noveltyFood: Buyable[] = [
 
 const Buyables: Buyable[] = [
 	{
+		name: 'Pestle and mortar',
+		aliases: ['mortar and pestle', 'pestle & mortar', 'mortar & pestle'],
+		gpCost: 10_000,
+		ironmanPrice: 128
+	},
+	{
 		name: 'Rope',
 		aliases: ['rope'],
 		gpCost: 100,
@@ -1090,6 +1096,14 @@ const Buyables: Buyable[] = [
 		gpCost: 2000
 	},
 	{
+		name: 'Olive oil(4)',
+		gpCost: 270
+	},
+	{
+		name: 'Olive oil pack',
+		gpCost: 27_000
+	},
+	{
 		name: 'Keris partisan',
 		gpCost: 100_000,
 		ironmanPrice: 60_000,
@@ -1104,6 +1118,11 @@ const Buyables: Buyable[] = [
 			const toaKCs = stats.getToaKCs();
 			return toaKCs.expertKC >= 25 ? [true] : [false, 'You need a 25 Expert KC in Tombs of Amascut to buy this.'];
 		}
+	},
+	{
+		name: 'Rock',
+		gpCost: 500_000,
+		ironmanPrice: 100_000
 	},
 	{
 		name: 'Lockpick',

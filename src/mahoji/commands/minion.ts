@@ -1,7 +1,15 @@
 import { bold } from '@oldschoolgg/discord';
-import { FormattedCustomEmoji, formatOrdinal, notEmpty, roboChimpCLRankQuery } from '@oldschoolgg/toolkit';
+import {
+	FormattedCustomEmoji,
+	formatDuration,
+	formatOrdinal,
+	notEmpty,
+	roboChimpCLRankQuery,
+	stringMatches
+} from '@oldschoolgg/toolkit';
 import { convertLVLtoXP, Items } from 'oldschooljs';
 
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { skillOption } from '@/discord/index.js';
 import { bankImageTask } from '@/lib/canvas/bankImage.js';
 import { BitFieldData, MAX_LEVEL, PerkTier } from '@/lib/constants.js';
@@ -12,15 +20,16 @@ import { effectiveMonsters } from '@/lib/minions/data/killableMonsters/index.js'
 import { blowpipeCommand, blowpipeDarts } from '@/lib/minions/functions/blowpipeCommand.js';
 import { degradeableItemsCommand } from '@/lib/minions/functions/degradeableItemsCommand.js';
 import { allPossibleStyles, trainCommand } from '@/lib/minions/functions/trainCommand.js';
-import { roboChimpUserFetch } from '@/lib/roboChimp.js';
 import { Minigames } from '@/lib/settings/minigames.js';
 import creatures from '@/lib/skilling/skills/hunter/creatures/index.js';
 import { Skills } from '@/lib/skilling/skills/index.js';
 import { MUserStats } from '@/lib/structures/MUserStats.js';
+import { calcMaxTripLengthSync } from '@/lib/util/calcMaxTripLength.js';
 import { getAllKillCounts, getKCByName } from '@/lib/util/getKCByName.js';
 import { minionStatsEmbed } from '@/lib/util/minionStatsEmbed.js';
 import { getPeakTimesString } from '@/lib/util/peaks.js';
-import { isValidNickname, patronMsg } from '@/lib/util/smallUtils.js';
+import { refreshUserCache } from '@/lib/util/refreshCache.js';
+import { isValidNickname, isValidSkill, patronMsg } from '@/lib/util/smallUtils.js';
 import {
 	achievementDiaryCommand,
 	claimAchievementDiaryCommand
@@ -44,7 +53,8 @@ const patMessages = [
 ];
 
 export async function getUserInfo(user: MUser) {
-	const roboChimpUser = await roboChimpUserFetch(user.id);
+	await refreshUserCache({ user });
+	const roboChimpUser = await Cache.getRoboChimpUser(user.id);
 	const leaguesRanking = await roboChimpClient.user.count({
 		where: {
 			leagues_points_total: {
@@ -65,29 +75,48 @@ export async function getUserInfo(user: MUser) {
 	const taskText = task ? `${task.type}` : 'None';
 
 	const result = {
-		perkTier: await user.fetchPerkTier(),
+		perkTier: user.perkTier,
 		isBlacklisted: await user.isBlacklisted(),
 		badges: user.badgesString,
 		isIronman: user.isIronman,
 		bitfields,
 		currentTask: taskText,
 		patreon: roboChimpUser.patreon_id ? 'Yes' : 'None',
-		github: roboChimpUser.github_id ? 'Yes' : 'None'
+		github: roboChimpUser.github_id ? 'Yes' : 'None',
+		maxTripLength: calcMaxTripLengthSync(user, roboChimpUser),
+		perkDebugInfo: [] as string[]
 	};
 
 	const globalCLPercent = (((roboChimpUser.bso_cl_percent ?? 0) + (roboChimpUser.osb_cl_percent ?? 0)) / 2).toFixed(
 		2
 	);
 
-	const roboCache = await Cache.getRoboChimpUser(user.id);
+	const perkTierDisplay = user.getPerkTierDisplay(roboChimpUser);
+	const premiumTimeActive = Boolean(
+		roboChimpUser.premium_balance_tier &&
+			roboChimpUser.premium_balance_expiry_date &&
+			roboChimpUser.premium_balance_expiry_date > Date.now()
+	);
+
+	result.perkDebugInfo.push(`**Raw perk tier**: ${user.perkTier}`);
+	result.perkDebugInfo.push(`**Robo perk tier**: ${roboChimpUser.perk_tier}`);
+
+	if (roboChimpUser.premium_balance_tier || roboChimpUser.premium_balance_expiry_date) {
+		result.perkDebugInfo.push(`**Premium Balance Tier**: ${roboChimpUser.premium_balance_tier}`);
+		result.perkDebugInfo.push(
+			`**Premium Balance Expiry**: ${premiumTimeActive ? '🟢' : '🔴'} ${roboChimpUser.premium_balance_expiry_date} (${formatDuration(Number(roboChimpUser.premium_balance_expiry_date))}))`
+		);
+	}
+
 	return {
 		...result,
 		everythingString: `${user.badgedUsername}[${user.id}]
 **Current Trip:** ${taskText}
-**Perk Tier:** ${roboCache?.perk_tier ?? 'None'}
+**Perk Tier:** ${perkTierDisplay}
 **Blacklisted:** ${result.isBlacklisted}
 **Badges:** ${result.badges}
 **Ironman:** ${result.isIronman}
+**Max Trip Length:** ${formatDuration(result.maxTripLength)} ⏱️
 **Bitfields:** ${result.bitfields}
 **Patreon Connected:** ${result.patreon}
 **Github Connected:** ${result.github}
@@ -106,7 +135,7 @@ export const minionCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'buy',
-			description: 'Buy a minion so you can start playing the bot!',
+			description: 'Get a free minion and start playing.',
 			options: [
 				{
 					type: 'Boolean',
@@ -168,21 +197,28 @@ export const minionCommand = defineCommand({
 					type: 'String',
 					name: 'name',
 					description: 'The name of the bank background you want.',
-					autocomplete: async ({ value, user }: StringAutoComplete) => {
-						const bankImages = bankImageTask.backgroundImages;
-						const owned = bankImages
-							.filter(bg => bg.storeBitField && user.user.store_bitfield.includes(bg.storeBitField))
-							.map(bg => bg.id);
-						return bankImages
-							.filter(bg => user.isModOrAdmin() || bg.available || owned.includes(bg.id))
-							.filter(bg => (!value ? true : bg.name.toLowerCase().includes(value.toLowerCase())))
-							.map(i => {
-								const name = i.perkTierNeeded
-									? `${i.name} (Tier ${i.perkTierNeeded - 1} patrons)`
-									: i.name;
-								return { name, value: i.name };
-							});
-					}
+					autocomplete: cachedAutocomplete({
+						async load({ getUser }) {
+							const user = await getUser();
+							const isModOrAdmin = user.isModOrAdmin;
+							return bankImageTask.backgroundImages.filter(
+								bg =>
+									isModOrAdmin ||
+									bg.available ||
+									(bg.storeBitField && user.user.store_bitfield.includes(bg.storeBitField))
+							);
+						},
+						match(candidates, { value }) {
+							return candidates
+								.filter(i => !value || i.name.toLowerCase().includes(value.toLowerCase()))
+								.map(i => ({
+									name: i.perkTierNeeded
+										? `${i.name} (Tier ${i.perkTierNeeded - 1} patrons)`
+										: i.name,
+									value: i.name
+								}));
+						}
+					})
 				}
 			]
 		},
@@ -192,32 +228,40 @@ export const minionCommand = defineCommand({
 			description: 'Use lamps to claim XP.',
 			options: [
 				{
-					type: 'String',
-					name: 'item',
-					description: 'The item you want to use.',
-					autocomplete: async ({ value, user }: StringAutoComplete) => {
-						const mappedLampables = Lampables.map(i => i.items)
-							.flat(2)
-							.map(id => Items.get(id))
-							.filter(notEmpty)
-							.map(i => ({ id: i.id, name: i.name }));
-
-						return user.bank
-							.items()
-							.filter(i => mappedLampables.map(l => l.id).includes(i[0].id))
-							.filter(i => {
-								if (!value) return true;
-								return i[0].name.toLowerCase().includes(value.toLowerCase());
-							})
-							.map(i => ({ name: `${i[0].name} (${i[1]}x Owned)`, value: i[0].name.toLowerCase() }));
-					},
-					required: true
-				},
-				{
 					...skillOption,
 					required: true,
 					name: 'skill',
 					description: 'The skill you want to use the item on.'
+				},
+				{
+					type: 'String',
+					name: 'item',
+					description: 'The item you want to use.',
+					autocomplete: cachedAutocomplete({
+						async load({ getUser }) {
+							const user = await getUser();
+							return user.bank.items().flatMap(([item, quantity]) => {
+								const lamp = Lampables.find(candidate => candidate.items.includes(item.id));
+								if (!lamp) return [];
+								const [skills] = lamp.function({ user, item, quantity: 1 });
+								return [{ item, quantity, skills }];
+							});
+						},
+						match(candidates, { value, options }) {
+							const skill = options.skill;
+							return candidates
+								.filter(
+									({ item, skills }) =>
+										(!skill || (isValidSkill(skill) && Boolean(skills[skill]))) &&
+										(!value || item.name.toLowerCase().includes(value.toLowerCase()))
+								)
+								.map(({ item, quantity }) => ({
+									name: `${item.name} (${quantity}x Owned)`,
+									value: item.name.toLowerCase()
+								}));
+						}
+					}),
+					required: true
 				},
 				{
 					type: 'Integer',
@@ -335,13 +379,33 @@ export const minionCommand = defineCommand({
 					name: 'amount',
 					description: 'The amount you want to charge',
 					required: false
+				},
+				{
+					type: 'String',
+					name: 'method',
+					description: 'The charging method to use (if the item supports multiple).',
+					required: false,
+					autocomplete: async ({ value, options }: StringAutoComplete) => {
+						const items = options.item
+							? degradeableItems.filter(item =>
+									[item.item.name, ...item.aliases].some(name => stringMatches(name, options.item))
+								)
+							: degradeableItems;
+						if (items.length === 0) return [];
+
+						const alternatives = new Set(items.flatMap(item => item.altChargeInput?.name ?? []));
+						return [
+							{ name: 'Runes', value: 'runes' },
+							...[...alternatives].map(name => ({ name, value: name }))
+						].filter(method => !value || method.name.toLowerCase().includes(value.toLowerCase()));
+					}
 				}
 			]
 		},
 		{
 			type: 'Subcommand',
 			name: 'daily',
-			description: 'Claim some daily free GP.'
+			description: 'Answer a daily trivia question to earn rewards.'
 		},
 		{
 			type: 'Subcommand',
@@ -535,7 +599,13 @@ export const minionCommand = defineCommand({
 		if (options.buy) return minionBuyCommand(user, Boolean(options.buy.ironman));
 		if (options.ironman) return ironmanCommand(user, interaction, Boolean(options.ironman.permanent));
 		if (options.charge) {
-			return degradeableItemsCommand(interaction, user, options.charge.item, options.charge.amount);
+			return degradeableItemsCommand(
+				interaction,
+				user,
+				options.charge.item,
+				options.charge.amount,
+				options.charge.method
+			);
 		}
 		if (options.daily) {
 			return dailyCommand(rng, interaction, user);

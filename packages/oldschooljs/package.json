@@ -16,7 +16,7 @@
 	},
 	"license": "MIT",
 	"scripts": {
-		"test:types": "concurrently \"tsc --noEmit -p test\" \"tsc --noEmit -p src\"",
+		"test:types": "concurrently \"tsc --noEmit -p test\" \"tsc -p . --noEmit\"",
 		"test:unit": "vitest run",
 		"generate": "tsx --tsconfig scripts/tsconfig.json scripts/prepare && tsx --tsconfig scripts/tsconfig.json scripts/itemsPostProcess.ts",
 		"enum": "tsx --tsconfig scripts/tsconfig.json scripts/enum.ts",
@@ -25,10 +25,12 @@
 	"dependencies": {
 		"deepmerge": "4.3.1",
 		"@oldschoolgg/gear": "workspace:*",
-		"@oldschoolgg/util": "workspace:*"
+		"@oldschoolgg/util": "workspace:*",
+		"node-rng": "workspace:*"
 	},
 	"devDependencies": {
 		"deep-object-diff": "^1.1.9",
-		"wtf_wikipedia": "^10.3.2"
+		"wtf_wikipedia": "^10.3.2",
+		"@oldschoolgg/toolkit": "workspace:*"
 	}
 }

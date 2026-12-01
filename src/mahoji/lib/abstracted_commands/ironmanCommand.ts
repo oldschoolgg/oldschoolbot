@@ -1,8 +1,8 @@
 import type { ItemBank } from 'oldschooljs';
 
 import { Prisma } from '@/prisma/main.js';
+import { invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import { BitField, DELETED_USER_ID } from '@/lib/constants.js';
-import { roboChimpUserFetch } from '@/lib/roboChimp.js';
 import { assert } from '@/lib/util/logError.js';
 
 async function ensureDeletedUserExists() {
@@ -127,21 +127,24 @@ After becoming an ironman:
 		| 'id'
 		| 'pets'
 		| 'RSN'
-		| 'bitfield';
+		| 'bitfield'
+		| 'minion_ironman'
+		| 'minion_hasBought';
 
 	const bitFieldsToKeep: BitField[] = [
-		BitField.IsPatronTier1,
-		BitField.IsPatronTier2,
-		BitField.IsPatronTier3,
-		BitField.IsPatronTier4,
-		BitField.IsPatronTier5,
-		BitField.isModerator,
+		BitField.PatronTier1,
+		BitField.PatronTier2,
+		BitField.PatronTier3,
+		BitField.PatronTier4,
+		BitField.PatronTier5,
+		BitField.Moderator,
 		BitField.BypassAgeRestriction,
 		BitField.HasPermanentEventBackgrounds,
 		BitField.HasPermanentTierOne,
 		BitField.DisabledRandomEvents,
 		BitField.AlwaysSmallBank,
-		BitField.IsPatronTier6
+		BitField.PatronTier6,
+		BitField.OriginalCyrSupporter
 	];
 
 	const createOptions: Required<Pick<Prisma.UserCreateInput, KeysThatArentReset>> = {
@@ -152,12 +155,14 @@ After becoming an ironman:
 		minion_bought_date: user.user.minion_bought_date,
 		RSN: user.user.RSN,
 		pets: user.user.pets as ItemBank,
-		bitfield: bitFieldsToKeep.filter(i => user.bitfield.includes(i))
+		bitfield: bitFieldsToKeep.filter(i => user.bitfield.includes(i)),
+		minion_ironman: true,
+		minion_hasBought: true
 	};
 
 	// Ensure deleted user exists
 	await ensureDeletedUserExists();
-	await prisma.bingoParticipant.updateMany({ where: { user_id: user.id }, data: { user_id: DELETED_USER_ID } });
+	await prisma.bingoParticipant.deleteMany({ where: { user_id: user.id } });
 	await prisma.bingo.updateMany({ where: { creator_id: user.id }, data: { creator_id: DELETED_USER_ID } });
 
 	// Delete tables with foreign keys first:
@@ -166,18 +171,11 @@ After becoming an ironman:
 	await prisma.botItemSell.deleteMany({ where: { user_id: user.id } });
 	await prisma.pinnedTrip.deleteMany({ where: { user_id: user.id } });
 	await prisma.farmedCrop.deleteMany({ where: { user_id: user.id } });
-	// Now we can delete the user
-	await prisma.user.deleteMany({
-		where: { id: user.id }
-	});
-	await prisma.user.create({
-		data: createOptions
-	});
+
 	await prisma.slayerTask.deleteMany({ where: { user_id: user.id } });
 	await prisma.playerOwnedHouse.deleteMany({ where: { user_id: user.id } });
 	await prisma.minigame.deleteMany({ where: { user_id: user.id } });
 	await prisma.xPGain.deleteMany({ where: { user_id: BigInt(user.id) } });
-	await prisma.newUser.deleteMany({ where: { id: user.id } });
 	await prisma.activity.deleteMany({ where: { user_id: BigInt(user.id) } });
 	await prisma.stashUnit.deleteMany({ where: { user_id: BigInt(user.id) } });
 	await prisma.userEvent.deleteMany({ where: { user_id: user.id } });
@@ -185,26 +183,35 @@ After becoming an ironman:
 	await prisma.buyCommandTransaction.deleteMany({ where: { user_id: BigInt(user.id) } });
 	await prisma.jsonBank.deleteMany({ where: { user_id: user.id } });
 
+	await prisma.gearPreset.deleteMany({ where: { user_id: user.id } });
+	await prisma.reclaimableItem.deleteMany({ where: { user_id: user.id } });
+	await prisma.tableBank.deleteMany({ where: { user_id: user.id } });
+	await prisma.shootingStars.deleteMany({ where: { user_id: user.id } });
+	await prisma.lootTrack.deleteMany({ where: { user_id: BigInt(user.id) } });
+	await prisma.lastManStandingGame.deleteMany({ where: { user_id: BigInt(user.id) } });
+	// Now we can delete the user
+	await prisma.user.deleteMany({
+		where: { id: user.id }
+	});
+	await prisma.user.create({
+		data: createOptions
+	});
+	invalidateAutocompleteCache(user.id);
+	await user.sync();
+
 	// Refund the leagues points they spent
-	const roboChimpUser = await roboChimpUserFetch(user.id);
+	const roboChimpUser = await Cache.getRoboChimpUser(user.id);
 	if (roboChimpUser.leagues_points_total >= 0) {
-		await roboChimpClient.user.upsert({
+		await roboChimpClient.user.update({
 			where: {
 				id: BigInt(user.id)
 			},
-			update: {
-				leagues_points_balance_osb: roboChimpUser.leagues_points_balance_osb
-			},
-			create: {
-				id: BigInt(user.id)
+			data: {
+				leagues_points_balance_osb: roboChimpUser.leagues_points_total
 			}
 		});
 	}
 
-	await user.update({
-		minion_ironman: true,
-		minion_hasBought: true
-	});
 	assert(
 		!user.user.GP && !user.user.QP && !user.user.skills_woodcutting,
 		`Ironman sanity check - ID: ${user.user.id}`

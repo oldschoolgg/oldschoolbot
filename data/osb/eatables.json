@@ -79,6 +79,11 @@
 		"heal_amount": 3
 	},
 	{
+		"name": "Cooked t-bone steak",
+		"id": 33109,
+		"heal_amount": 9
+	},
+	{
 		"name": "Curry",
 		"id": 2011,
 		"heal_amount": 19
@@ -161,6 +166,11 @@
 		"name": "Potato with cheese",
 		"id": 6705,
 		"heal_amount": 16
+	},
+	{
+		"name": "Rainbow fish",
+		"id": 10136,
+		"heal_amount": 11
 	},
 	{
 		"name": "Salmon",

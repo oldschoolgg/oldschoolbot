@@ -4,10 +4,12 @@ import { TimerManager } from '@sapphire/timer-manager';
 
 import type { User } from '@/prisma/main.js';
 import { analyticsTick } from '@/lib/analytics.js';
-import { globalConfig } from '@/lib/constants.js';
+import { BOT_TYPE, Channel, globalConfig } from '@/lib/constants.js';
 import { GrandExchange } from '@/lib/grandExchange.js';
 import { cacheGEPrices } from '@/lib/marketPrices.js';
 import { collectMetrics } from '@/lib/metrics.js';
+import { syncRolesIfDue } from '@/lib/rolesTask.js';
+import { runCommand } from '@/lib/settings/settings.js';
 import { Farming } from '@/lib/skilling/skills/farming/index.js';
 import type { FarmingPatchName, FarmingPatchSettingsKey } from '@/lib/skilling/skills/farming/utils/farmingHelpers.js';
 import type { IPatchData } from '@/lib/skilling/skills/farming/utils/types.js';
@@ -63,8 +65,19 @@ export const tickers: {
 	interval: number;
 	timer: NodeJS.Timeout | null;
 	productionOnly?: true;
-	cb: () => Promise<unknown>;
+	cb: () => Promise<number | void>;
 }[] = [
+	...(BOT_TYPE === 'OSB'
+		? [
+				{
+					name: 'sync_roles',
+					timer: null,
+					productionOnly: true as const,
+					interval: Time.Hour,
+					cb: syncRolesIfDue
+				}
+			]
+		: []),
 	{
 		name: 'giveaways',
 		startupWait: Time.Second * 30,
@@ -101,6 +114,43 @@ export const tickers: {
 				select: {
 					timestamp: true
 				}
+			});
+		}
+	},
+	{
+		name: 'shutdown',
+		timer: null,
+		interval: Time.Minute,
+		cb: async () => {
+			const settings = await ClientSettings.fetch({ shutdown: true });
+			if (!settings.shutdown) return;
+			await ClientSettings.update({ shutdown: false });
+
+			const adminUser = await mUserFetch(globalConfig.adminUserIDs[0]);
+			const interaction = {
+				user: adminUser,
+				userId: adminUser.id,
+				channelId: Channel.BotLogs,
+				guildId: globalConfig.supportServerID,
+				member: null,
+				rawInteraction: {},
+				defer: async () => {},
+				confirmation: async () => {},
+				reply: async (message: BaseSendableMessage | string) => {
+					await globalClient.sendMessage(
+						Channel.BotLogs,
+						typeof message === 'string' ? { content: message } : message
+					);
+				}
+			} as unknown as OSInteraction;
+
+			await runCommand({
+				commandName: 'admin',
+				args: { shut_down: {} },
+				interaction,
+				user: adminUser,
+				continueDeltaMillis: null,
+				ignoreUserIsBusy: true
 			});
 		}
 	},
@@ -146,11 +196,11 @@ export const tickers: {
 FROM users u
 WHERE
   bitfield && ARRAY[
-    4,  -- IsPatronTier3
-    5,  -- IsPatronTier4
-    6,  -- IsPatronTier5
-    21, -- IsPatronTier6
-    7   -- isModerator
+    4,  -- PatronTier3
+    5,  -- PatronTier4
+    6,  -- PatronTier5
+    21, -- PatronTier6
+    7   -- Moderator
   ]::int[]
 AND last_command_date > now() - INTERVAL '5 days'
 AND EXISTS (
@@ -333,6 +383,7 @@ LIMIT 10;`;
 ];
 
 async function runTicker(ticker: (typeof tickers)[number]): Promise<void> {
+	let nextInterval = ticker.interval;
 	try {
 		if (globalClient.isShuttingDown) return;
 
@@ -340,12 +391,12 @@ async function runTicker(ticker: (typeof tickers)[number]): Promise<void> {
 			Logging.logDebug(`Running ${ticker.name} ticker`);
 		}
 
-		await ticker.cb();
+		nextInterval = (await ticker.cb()) ?? ticker.interval;
 	} catch (err) {
 		Logging.logError(err as Error);
 	} finally {
 		if (ticker.timer) TimerManager.clearTimeout(ticker.timer);
-		ticker.timer = TimerManager.setTimeout(runTicker, ticker.interval, ticker);
+		ticker.timer = TimerManager.setTimeout(runTicker, nextInterval, ticker);
 	}
 }
 
