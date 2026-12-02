@@ -35,6 +35,7 @@ export type BaseSendableMessage = {
 	embeds?: EmbedBuilder[];
 	allowedMentions?: RESTPostAPIChannelMessageJSONBody['allowed_mentions'];
 	files?: (SendableFile | undefined)[];
+	clearAttachments?: boolean;
 	ephemeral?: boolean;
 	threadId?: string;
 	withResponse?: boolean;
@@ -93,6 +94,7 @@ export async function sendableMsgToApiCreate({ msg }: { msg: SendableMessage }):
 				: undefined,
 		message_reference: msg.messageReference
 	};
+	if (msg.clearAttachments) message.attachments = [];
 
 	if ('files' in msg && msg.files && msg.files.length > 0) {
 		const files: RawFile[] = [];
@@ -119,6 +121,7 @@ export async function sendableMsgToApiEdit({ msg }: { msg: SendableMessage }): P
 	if (msg.components !== undefined) message.components = resolveComponents(msg.components);
 	if (msg.embeds !== undefined) message.embeds = msg.embeds.map(embed => embed.toJSON());
 	if (msg.allowedMentions !== undefined) message.allowed_mentions = msg.allowedMentions;
+	if (msg.clearAttachments) message.attachments = [];
 
 	if ('files' in msg && msg.files && msg.files.length > 0) {
 		const files: RawFile[] = [];
