@@ -155,9 +155,8 @@ export class ChambersOfXericClass {
 	}
 
 	public complete(_options: ChambersOfXericOptions): LootBank {
-		const rng = _options.rng ?? MathRNG;
-		delete _options.rng;
-		const options = JSON.parse(JSON.stringify(_options)) as ChambersOfXericOptions;
+		const { rng = MathRNG, ...raidOptions } = _options;
+		const options = JSON.parse(JSON.stringify(raidOptions)) as ChambersOfXericOptions;
 		const eligibleForDust =
 			typeof options.timeToComplete === 'number' &&
 			options.challengeMode &&
@@ -209,7 +208,7 @@ export class ChambersOfXericClass {
 		while (uniqueLoot.length > 0) {
 			if (uniqueDeciderTable.table.length === 0) break;
 			const receipientID = uniqueDeciderTable.rollOrThrow(rng);
-			const uniqueItem = uniqueLoot.random()!;
+			const uniqueItem = uniqueLoot.random(rng)!;
 			lootResult[receipientID].add(uniqueItem.id, 1);
 			uniqueLoot.remove(uniqueItem.id, 1);
 			if (rng.roll(53)) {
@@ -226,14 +225,14 @@ export class ChambersOfXericClass {
 				member => member.id === leftOverRecipient.item
 			)!.personalPoints;
 
-			const entries = Object.entries(this.rollNonUniqueLoot(pointsOfThisMember));
+			const entries = Object.entries(this.rollNonUniqueLoot(pointsOfThisMember, rng));
 			for (const [itemID, quantity] of entries) {
 				lootResult[leftOverRecipient.item].add(Number.parseInt(itemID), quantity);
 			}
 		}
 
 		const onyxChance = options.team.length * 70;
-		for (const bank of MathRNG.shuffle(Object.values(lootResult))) {
+		for (const bank of rng.shuffle(Object.values(lootResult))) {
 			if (rng.roll(onyxChance)) {
 				bank.add('Onyx');
 				break;
