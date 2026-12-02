@@ -6,7 +6,7 @@ import { Bank, type ItemBank, toKMB } from 'oldschooljs';
 import type { Prisma } from '@/prisma/main.js';
 import { cachedBingoBoard } from '@/lib/bingo/bingoRenderer.js';
 import { clImageGenerator } from '@/lib/collectionLogTask.js';
-import { BOT_TYPE, globalConfig } from '@/lib/constants.js';
+import { BOT_TYPE } from '@/lib/constants.js';
 import { doMenuWrapper } from '@/lib/menuWrapper.js';
 import { isValidNickname } from '@/lib/util/smallUtils.js';
 import { BingoManager, BingoTrophies } from '@/mahoji/lib/bingo/BingoManager.js';
@@ -18,13 +18,13 @@ import {
 	seasonalManageOptions
 } from '@/mahoji/lib/bingo/seasonalBingo.js';
 
-const bingoAutocomplete = async ({ value, user, guildId }: StringAutoComplete) => {
+const bingoAutocomplete = async ({ value, userId, guildId }: StringAutoComplete) => {
 	const bingos = await prisma.bingo.findMany({
 		where: {
 			OR: [
-				{ bingo_participant: { some: { user_id: user.id } } },
-				{ creator_id: user.id },
-				{ organizers: { has: user.id } },
+				{ bingo_participant: { some: { user_id: userId } } },
+				{ creator_id: userId },
+				{ organizers: { has: userId } },
 				{ is_global: true },
 				...(guildId ? [{ guild_id: guildId }] : [])
 			]
@@ -99,7 +99,7 @@ async function bingoTeamLeaderboard(interaction: MInteraction, bingo: BingoManag
 		ironmanOnly: false,
 		interaction,
 		users,
-		title: `${bingo.title} — Team Leaderboard`,
+		title: `${bingo.title} - Team Leaderboard`,
 		formatter: v => v.toLocaleString()
 	});
 }
@@ -595,10 +595,29 @@ export const bingoCommand = defineCommand({
 		}
 
 		if (options.create_bingo) {
-			const tiles = await importBingoConfiguration(options.create_bingo.configuration);
 			if (user.isIronman) {
 				return 'Ironmen cannot create bingos.';
 			}
+
+			const bingoGuildId = interaction.guildId;
+			if (!bingoGuildId) {
+				return 'You must be a server administrator or have the bingo admin role to create a bingo.';
+			}
+			if (!interaction.member?.permissions.includes('ADMINISTRATOR')) {
+				const guild = await Cache.getGuild(bingoGuildId);
+				const member = guild.bingo_admin_role
+					? await Cache.getMember({ guildId: bingoGuildId, userId: user.id, forceCheck: true })
+					: null;
+				if (
+					!guild.bingo_admin_role ||
+					!member ||
+					(guild.bingo_admin_role !== bingoGuildId && !member.roles.includes(guild.bingo_admin_role))
+				) {
+					return 'You must be a server administrator or have the bingo admin role to create a bingo.';
+				}
+			}
+
+			const tiles = await importBingoConfiguration(options.create_bingo.configuration);
 			const fee = BOT_TYPE === 'OSB' ? 20_000_000 : 50_000_000;
 			const creationCost = new Bank().add('Coins', fee);
 			if (user.GP < creationCost.amount('Coins')) {
@@ -609,24 +628,19 @@ export const bingoCommand = defineCommand({
 			if (!isValidDiscordSnowflake(channelId)) {
 				return "That's not a valid channel ID, if you need help on how to get a channel id, you can ask us for help.";
 			}
-			const channel = await Cache.getChannel(options.create_bingo.notifications_channel_id);
+			const channel = await Cache.getChannel(channelId);
+			if (!channel || !channel.guild_id) {
+				return 'Invalid notifications channel.';
+			}
+			if (channel.guild_id !== bingoGuildId) {
+				return 'The notifications channel must be in the same server as the command.';
+			}
 			const sendable = await globalClient.channelIsSendable(channel);
 			if (!sendable) {
 				return 'I cannot send messages to the notifications channel.';
 			}
-			if (!channel || !channel.guild_id) {
-				return 'Invalid notifications channel.';
-			}
 			if (!isValidNickname(options.create_bingo.title)) {
 				return 'Invalid title.';
-			}
-			if (channel.guild_id !== interaction.guildId) {
-				return 'The notifications channel must be in the same server as the command.';
-			}
-			// Use the interaction's permissions; the member cache only covers selected servers.
-			const member = interaction.member;
-			if (globalConfig.isProduction && (!member || !member.permissions.includes('ADMINISTRATOR'))) {
-				return 'You can only use a notifications channel if you are an Administrator of that server.';
 			}
 
 			const createOptions = {
@@ -643,7 +657,7 @@ export const bingoCommand = defineCommand({
 				bingo_tiles: tiles as unknown as Prisma.InputJsonObject[],
 				theme: options.create_bingo.theme ?? null,
 				creator_id: user.id,
-				guild_id: channel.guild_id
+				guild_id: bingoGuildId
 			};
 
 			if (createOptions.team_size < 1 || createOptions.team_size > 5) {

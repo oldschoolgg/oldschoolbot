@@ -2,6 +2,8 @@ import type { RNGProvider } from 'node-rng';
 import { Bank, EItem, type Item } from 'oldschooljs';
 
 import Herblore from '@/lib/skilling/skills/herblore/herblore.js';
+import { barbMixes } from '@/lib/skilling/skills/herblore/mixables/barbMixes.js';
+import Potions from '@/lib/skilling/skills/herblore/mixables/potions.js';
 import type { Mixable } from '@/lib/skilling/types.js';
 import type { HerbloreActivityTaskOptions } from '@/lib/types/minions.js';
 
@@ -24,6 +26,7 @@ const herbNames = [
 ];
 
 function isSaveableSecondary(item: Item, mixableName: string): boolean {
+	if (mixableName === 'Coconut milk' || mixableName === 'Half coconut') return false;
 	if (item.name === 'Vial of water') return false;
 	if (item.name === 'Coconut milk') return false;
 	if (item.name === 'Crystal dust') return false;
@@ -60,6 +63,8 @@ function isSaveableSecondary(item: Item, mixableName: string): boolean {
 
 export function calculatePrescriptionGogglesSavedItems(mixableItem: Mixable, quantity: number, rng: RNGProvider): Bank {
 	const savedItems = new Bank();
+	if (![...Potions, ...barbMixes].some(potion => potion.item.id === mixableItem.item.id)) return savedItems;
+
 	for (let i = 0; i < quantity; i++) {
 		for (const [item, qty] of mixableItem.inputItems.items()) {
 			if (!isSaveableSecondary(item, mixableItem.item.name)) continue;
@@ -110,6 +115,9 @@ export const herbloreTask: MinionTask = {
 
 		const xpRes = await user.addXP({ skillName: 'herblore', amount: xpReceived, duration });
 		const loot = new Bank().add(mixableItem.item.id, outputQuantity).add(savedItems);
+		if (mixableItem.item.id === EItem.COCONUT_MILK) {
+			loot.add('Coconut shell', quantity);
+		}
 
 		await user.transactItems({ collectionLog: true, itemsToAdd: loot });
 

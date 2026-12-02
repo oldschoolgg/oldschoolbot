@@ -9,7 +9,7 @@ async function emitBlacklistLog(message: string) {
 
 export const blacklistCommand = defineCommand({
 	name: 'blacklist',
-	description: 'Oook ook ook!.',
+	description: 'Manage blacklisted users.',
 	options: [
 		{
 			type: 'Subcommand',

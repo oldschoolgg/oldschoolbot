@@ -3,6 +3,7 @@ import type { Bank } from 'oldschooljs';
 import { isDeepEqual } from 'remeda';
 
 import type { TriviaQuestion, User } from '@/prisma/clients/robochimp/client.js';
+import { invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import { BitField, BOT_TYPE, globalConfig, masteryKey } from '@/lib/constants.js';
 import { getTotalCl } from '@/lib/data/Collections.js';
 import { calculateMastery } from '@/lib/mastery.js';
@@ -68,7 +69,11 @@ export async function getRandomTriviaQuestions(): Promise<TriviaQuestion[]> {
 		];
 	}
 	const random: TriviaQuestion[] = await roboChimpClient.$queryRaw`SELECT id, question, answers
-FROM trivia_question
+FROM (
+	SELECT DISTINCT ON (lower(answers[1])) id, question, answers
+	FROM trivia_question
+	ORDER BY lower(answers[1]), random()
+) AS distinct_answers
 ORDER BY random()
 LIMIT 10;`;
 	return random;
@@ -93,6 +98,7 @@ export async function syncOriginalCyrSupporterBit(user: MUser, roboChimpUser: Ro
 			}
 		}
 	});
+	invalidateAutocompleteCache(user.id);
 }
 export async function roboChimpSyncData(user: MUser, newCL?: Bank) {
 	const id = BigInt(user.id);

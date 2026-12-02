@@ -23,9 +23,10 @@ export const OpenUntilItems = uniqueArr(allOpenables.map(i => i.allItems).flat(2
 		return 0;
 	});
 
-export function userOpenUntilItems(user: MUser) {
+export function userOpenUntilItems(user: MUser, selected?: UnifiedOpenable) {
+	const openables = selected ? [selected] : allOpenables;
 	return OpenUntilItems.filter(item =>
-		allOpenables.some(openable => {
+		openables.some(openable => {
 			if (!openable.allItems.includes(item.id)) return false;
 			const canOpenUntil = openable.canOpenUntil?.({ user, item });
 			return canOpenUntil ? canOpenUntil === true : true;

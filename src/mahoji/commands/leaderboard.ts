@@ -1,5 +1,5 @@
 import { calcWhatPercent, formatDuration, stringMatches, toTitleCase } from '@oldschoolgg/toolkit';
-import { convertXPtoLVL } from 'oldschooljs';
+import { convertXPtoLVL, Items } from 'oldschooljs';
 
 import { defineOption } from '@/discord/index.js';
 import { ClueTiers } from '@/lib/clues/clueTiers.js';
@@ -8,6 +8,7 @@ import { allClNames, getCollectionItems } from '@/lib/data/Collections.js';
 import { doMenuWrapper } from '@/lib/menuWrapper.js';
 import { effectiveMonsters } from '@/lib/minions/data/killableMonsters/index.js';
 import { allOpenables } from '@/lib/openables.js';
+import { allPetVariations } from '@/lib/petVariations.js';
 import { Minigames } from '@/lib/settings/minigames.js';
 import Agility from '@/lib/skilling/skills/agility.js';
 import Hunter from '@/lib/skilling/skills/hunter/hunter.js';
@@ -16,6 +17,34 @@ import { type SkillNameType, SkillsArray } from '@/lib/skilling/types.js';
 import { fetchCLLeaderboard } from '@/lib/util/clLeaderboard.js';
 import { LEADERBOARD_OVERFETCH } from '@/lib/util/leaderboardEligibility.js';
 import { userEventsToMap } from '@/lib/util/userEvents.js';
+
+const rareMetamorphChoices = allPetVariations
+	.flatMap(variation => variation.metamorphs)
+	.filter(form => (form.chance ?? 1) > 1)
+	.map(form => ({ name: Items.getOrThrow(form.pet).name, value: String(form.pet) }));
+
+async function metamorphsLb(interaction: MInteraction, petId: string) {
+	const metamorph = rareMetamorphChoices.find(choice => choice.value === petId);
+	if (!metamorph) return "That's not a valid rare metamorph.";
+	const limit = 50;
+	const users = await prisma.$queryRaw<{ id: string; score: number }[]>`
+		SELECT users.id, (metamorph_tracking->>${petId}::text)::int AS score
+		FROM user_stats
+		INNER JOIN users ON users.id = user_stats.user_id::text
+		WHERE (metamorph_tracking->>${petId}::text)::int > 0
+			AND (users."collectionLogBank"->>${petId}::text)::int > 0
+		ORDER BY score DESC, user_stats.user_id
+		LIMIT ${limit * LEADERBOARD_OVERFETCH}
+	`;
+	return doMenuWrapper({
+		limit,
+		interaction,
+		ironmanOnly: false,
+		users,
+		title: `${metamorph.name} Metamorph Leaderboard`,
+		formatter: score => `${score.toLocaleString()} rolls`
+	});
+}
 
 async function kcLb(interaction: MInteraction, name: string, ironmanOnly: boolean) {
 	const monster = effectiveMonsters.find(mon => [mon.name, ...mon.aliases].some(alias => stringMatches(alias, name)));
@@ -680,8 +709,22 @@ const ironmanOnlyOption = defineOption({
 
 export const leaderboardCommand = defineCommand({
 	name: 'lb',
-	description: 'Simulate killing monsters.',
+	description: 'Leaderboards',
 	options: [
+		{
+			type: 'Subcommand',
+			name: 'metamorphs',
+			description: 'Check the rare metamorph roll leaderboard.',
+			options: [
+				{
+					type: 'String',
+					name: 'metamorph',
+					description: 'The rare metamorph to rank.',
+					required: true,
+					choices: rareMetamorphChoices
+				}
+			]
+		},
 		{
 			type: 'Subcommand',
 			name: 'kc',
@@ -806,7 +849,7 @@ export const leaderboardCommand = defineCommand({
 				{
 					type: 'String',
 					name: 'course',
-					description: 'The particular creature you want to check.',
+					description: 'The Agility course to rank by laps completed.',
 					required: true,
 					autocomplete: async ({ value }: StringAutoComplete) => {
 						return Agility.Courses.filter(i =>
@@ -968,6 +1011,10 @@ export const leaderboardCommand = defineCommand({
 	],
 	run: async ({ options, interaction }) => {
 		await interaction.defer();
+
+		if (options.metamorphs) {
+			return metamorphsLb(interaction, options.metamorphs.metamorph);
+		}
 
 		if (options.kc) {
 			return kcLb(interaction, options.kc.monster, Boolean(options.kc.ironmen_only));

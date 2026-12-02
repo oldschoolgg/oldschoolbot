@@ -173,7 +173,8 @@ export enum BitField {
 	HasRiteOfVileTransference = 59,
 	DisableRiteOfVileTransference = 60,
 	CompostWarning = 61,
-	SkillMilestoneDMs = 62,
+	// 62 was used for Beaver pet recolors.
+	SkillMilestoneDMs = 63,
 
 	OriginalCyrSupporter = 199,
 	BannedFromGambling = 237

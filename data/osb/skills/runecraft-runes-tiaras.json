@@ -3,6 +3,7 @@
 		"xp": 5,
 		"id": 556,
 		"name": "Air rune",
+		"rift_guardian": 20667,
 		"levels": [[1, 1], [11, 2], [22, 3], [33, 4], [44, 5], [55, 6], [66, 7], [77, 8], [88, 9], [99, 10]],
 		"trip_length": 55020,
 		"ardy_diary_chance": 25
@@ -20,6 +21,7 @@
 		"xp": 8.7,
 		"id": 9075,
 		"name": "Astral rune",
+		"rift_guardian": 20689,
 		"levels": [[40, 1], [82, 2]],
 		"qp_required": 15,
 		"trip_length": 55020,
@@ -29,6 +31,7 @@
 		"xp": 10.5,
 		"id": 565,
 		"name": "Blood rune",
+		"rift_guardian": 20691,
 		"levels": [[77, 1]],
 		"qp_required": 125,
 		"trip_length": 61680,
@@ -48,6 +51,7 @@
 		"xp": 7.5,
 		"id": 559,
 		"name": "Body rune",
+		"rift_guardian": 20675,
 		"levels": [[20, 1], [46, 2], [92, 3]],
 		"trip_length": 55020,
 		"ardy_diary_chance": 25
@@ -65,6 +69,7 @@
 		"xp": 8.5,
 		"id": 562,
 		"name": "Chaos rune",
+		"rift_guardian": 20679,
 		"levels": [[35, 1], [74, 2]],
 		"trip_length": 110040,
 		"ardy_diary_chance": 25
@@ -82,6 +87,7 @@
 		"xp": 8,
 		"id": 564,
 		"name": "Cosmic rune",
+		"rift_guardian": 20677,
 		"levels": [[27, 1], [59, 2]],
 		"trip_length": 71520,
 		"qp_required": 5,
@@ -101,6 +107,7 @@
 		"xp": 10,
 		"id": 560,
 		"name": "Death rune",
+		"rift_guardian": 20685,
 		"levels": [[65, 1], [99, 2]],
 		"qp_required": 10,
 		"trip_length": 71520,
@@ -120,6 +127,7 @@
 		"xp": 9,
 		"id": 4696,
 		"name": "Dust rune",
+		"rift_guardian": 20673,
 		"levels": [[10, 1]],
 		"trip_length": 52200,
 		"input_rune": {
@@ -134,6 +142,7 @@
 		"xp": 6.5,
 		"id": 557,
 		"name": "Earth rune",
+		"rift_guardian": 20673,
 		"levels": [[9, 1], [26, 2], [52, 3], [78, 4]],
 		"trip_length": 55020,
 		"ardy_diary_chance": 25
@@ -151,6 +160,7 @@
 		"xp": 7,
 		"id": 554,
 		"name": "Fire rune",
+		"rift_guardian": 20665,
 		"levels": [[14, 1], [35, 2], [70, 3]],
 		"trip_length": 55020,
 		"ardy_diary_chance": 25
@@ -168,6 +178,7 @@
 		"xp": 10.5,
 		"id": 4699,
 		"name": "Lava rune",
+		"rift_guardian": 20665,
 		"levels": [[23, 1]],
 		"trip_length": 30900,
 		"input_rune": {
@@ -182,6 +193,7 @@
 		"xp": 9.5,
 		"id": 563,
 		"name": "Law rune",
+		"rift_guardian": 20683,
 		"levels": [[54, 1], [95, 2]],
 		"qp_required": 10,
 		"trip_length": 93600,
@@ -201,6 +213,7 @@
 		"xp": 5.5,
 		"id": 558,
 		"name": "Mind rune",
+		"rift_guardian": 20669,
 		"levels": [[2, 1], [14, 2], [28, 3], [42, 4], [56, 5], [70, 6], [84, 7], [98, 8]],
 		"trip_length": 55020,
 		"ardy_diary_chance": 25
@@ -218,6 +231,7 @@
 		"xp": 8.5,
 		"id": 4695,
 		"name": "Mist rune",
+		"rift_guardian": 20671,
 		"levels": [[6, 1]],
 		"trip_length": 52200,
 		"input_rune": {
@@ -232,6 +246,7 @@
 		"xp": 9.5,
 		"id": 4698,
 		"name": "Mud rune",
+		"rift_guardian": 20673,
 		"levels": [[13, 1]],
 		"trip_length": 52200,
 		"input_rune": {
@@ -246,6 +261,7 @@
 		"xp": 9,
 		"id": 561,
 		"name": "Nature rune",
+		"rift_guardian": 20681,
 		"levels": [[44, 1], [91, 2]],
 		"trip_length": 82800,
 		"ardy_diary_chance": 22.5
@@ -263,6 +279,7 @@
 		"xp": 9.5,
 		"id": 4697,
 		"name": "Smoke rune",
+		"rift_guardian": 20665,
 		"levels": [[15, 1]],
 		"trip_length": 30900,
 		"input_rune": {
@@ -277,6 +294,7 @@
 		"xp": 10,
 		"id": 4694,
 		"name": "Steam rune",
+		"rift_guardian": 20665,
 		"levels": [[19, 1]],
 		"trip_length": 30900,
 		"input_rune": {
@@ -291,6 +309,7 @@
 		"xp": 6,
 		"id": 555,
 		"name": "Water rune",
+		"rift_guardian": 20671,
 		"levels": [[5, 1], [19, 2], [38, 3], [57, 4], [76, 5], [95, 6]],
 		"trip_length": 55020,
 		"ardy_diary_chance": 25
@@ -308,6 +327,7 @@
 		"xp": 8,
 		"id": 21880,
 		"name": "Wrath rune",
+		"rift_guardian": 21990,
 		"levels": [[95, 1]],
 		"qp_required": 200,
 		"trip_length": 55020

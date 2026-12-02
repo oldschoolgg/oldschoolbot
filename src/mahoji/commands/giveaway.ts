@@ -4,6 +4,7 @@ import { Bank, type ItemBank, toKMB } from 'oldschooljs';
 import { chunk } from 'remeda';
 
 import type { Giveaway } from '@/prisma/main.js';
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { giveawayCache } from '@/lib/cache.js';
 import { BitField, patronFeatures } from '@/lib/constants.js';
 import { EmojiId } from '@/lib/data/emojis.js';
@@ -15,7 +16,7 @@ import { makeBankImage } from '@/lib/util/makeBankImage.js';
 import { parseBank } from '@/lib/util/parseStringBank.js';
 
 function userHasUnlimitedGiveaways(user: MUser) {
-	return user.isTrusted() || user.bitfield.includes(BitField.UnlimitedGiveaways);
+	return user.isTrusted || user.bitfield.includes(BitField.UnlimitedGiveaways);
 }
 
 export function makeGiveawayButtons(giveawayID: string) {
@@ -45,7 +46,7 @@ export const giveawayCommand = defineCommand({
 	description: 'Giveaway items from your bank to other players.',
 	attributes: {
 		requiresMinion: true,
-		examples: ['/giveaway items:10 trout, 5 coal time:1h']
+		examples: ['/giveaway start duration:1h items:10 trout, 5 coal']
 	},
 	options: [
 		{
@@ -67,25 +68,47 @@ export const giveawayCommand = defineCommand({
 				},
 				{
 					type: 'String',
-					name: 'filter',
-					description: 'The filter you want to use.',
-					required: false,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						const res = !value
-							? filterableTypes
-							: [...filterableTypes].filter(filter =>
-									filter.name.toLowerCase().includes(value.toLowerCase())
-								);
-						return [...res]
-							.sort((a, b) => baseFilters.indexOf(b) - baseFilters.indexOf(a))
-							.map(val => ({ name: val.name, value: val.aliases[0] ?? val.name }));
-					}
-				},
-				{
-					type: 'String',
 					name: 'search',
 					description: 'A search query for items in your bank to giveaway.',
 					required: false
+				},
+				{
+					type: 'String',
+					name: 'filter',
+					description: 'The filter you want to use.',
+					required: false,
+					autocomplete: cachedAutocomplete({
+						async load({ getUser }) {
+							const user = await getUser();
+							const tradeableItems = parseBank({
+								inputBank: user.bankWithGP,
+								excludeItems: user.user.favoriteItems,
+								user,
+								filters: ['tradeables']
+							}).items();
+							return { user, tradeableItems };
+						},
+						match({ user, tradeableItems }, { value, options }) {
+							if (options.items) return [];
+							const query = value?.toLowerCase() ?? '';
+							const search = options.search?.toLowerCase();
+							const matchingItemIds = search
+								? new Set(
+										tradeableItems
+											.filter(([item]) => item.name.toLowerCase().includes(search))
+											.map(([item]) => item.id)
+									)
+								: undefined;
+							return filterableTypes
+								.filter(
+									filter =>
+										filter.name.toLowerCase().includes(query) &&
+										(!matchingItemIds || filter.items(user).some(id => matchingItemIds.has(id)))
+								)
+								.sort((a, b) => baseFilters.indexOf(b) - baseFilters.indexOf(a))
+								.map(filter => ({ name: filter.name, value: filter.aliases[0] ?? filter.name }));
+						}
+					})
 				}
 			]
 		},

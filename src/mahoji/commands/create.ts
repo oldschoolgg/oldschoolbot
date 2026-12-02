@@ -2,6 +2,7 @@ import { stringMatches } from '@oldschoolgg/toolkit';
 import { Bank } from 'oldschooljs';
 
 import Createables from '@/lib/data/createables.js';
+import { recordPetMetamorphUnlock } from '@/lib/minions/functions/unlockPetMetamorph.js';
 import type { SkillNameType } from '@/lib/skilling/types.js';
 import { formatList } from '@/lib/util/smallUtils.js';
 
@@ -177,16 +178,26 @@ export const createCommand = defineCommand({
 			addToCl = true;
 		}
 
+		const unlockItem = createableItem.metamorphUnlockItem;
+		const otherQueries = unlockItem
+			? [recordPetMetamorphUnlock(user.id, unlockItem, inItems.amount(unlockItem))]
+			: undefined;
+
 		await user.transactItems({
 			collectionLog: addToCl,
 			itemsToAdd: outItems,
-			itemsToRemove: inItems
+			itemsToRemove: inItems,
+			otherQueries
 		});
 
 		await ClientSettings.updateBankSetting('create_cost', inItems);
 		await ClientSettings.updateBankSetting('create_loot', outItems);
 		await user.statsBankUpdate('create_cost_bank', inItems);
 		await user.statsBankUpdate('create_loot_bank', outItems);
+
+		if (unlockItem !== undefined) {
+			extraMessage += `\n\nUse ${globalClient.mentionCommand('gear', 'pet', 'change')} to change your equipped pet.`;
+		}
 
 		if (action === 'revert') {
 			return `You reverted ${inItems} into ${outItems}.${extraMessage}`;
