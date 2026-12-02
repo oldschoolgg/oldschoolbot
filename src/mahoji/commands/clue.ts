@@ -7,6 +7,7 @@ import { clamp } from 'remeda';
 import { MessageBuilderClass } from '@/discord/MessageBuilder.js';
 import { type ClueTier, ClueTiers } from '@/lib/clues/clueTiers.js';
 import { clueHunterOutfit } from '@/lib/data/CollectionsExport.js';
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { getPOHObject } from '@/lib/poh/index.js';
 import type { ClueActivityTaskOptions } from '@/lib/types/minions.js';
 import { formatTripDuration } from '@/lib/util/minionUtils.js';
@@ -89,16 +90,18 @@ export const clueCommand = defineCommand({
 			name: 'tier',
 			description: 'The clue you want to do.',
 			required: true,
-			autocomplete: async ({ user }: StringAutoComplete) => {
-				const res: { name: string; value: string }[] = [
-					{ name: 'Elder (Info)', value: 'Elder (Info)' },
-					...ClueTiers.map(i => ({
+			autocomplete: cachedAutocomplete({
+				async load({ getUser }) {
+					const user = await getUser();
+					return ClueTiers.map(i => ({
 						name: `${i.name} (${user.bank.amount(i.scrollID)}x Owned)`,
 						value: i.name
-					}))
-				];
-				return res;
-			}
+					}));
+				},
+				match(candidates, { value }) {
+					return candidates.filter(i => !value || i.value.toLowerCase().includes(value.toLowerCase()));
+				}
+			})
 		},
 		{
 			type: 'Integer',
@@ -106,6 +109,32 @@ export const clueCommand = defineCommand({
 			description: 'The quantity you want to do.',
 			required: false,
 			min_value: 1
+		},
+		{
+			type: 'String',
+			name: 'implings',
+			description: 'Implings to use for multiple clues per trip.',
+			required: false,
+			autocomplete: cachedAutocomplete({
+				async load({ getUser }) {
+					const user = await getUser();
+					return ClueTiers.filter(t => t.name !== 'Beginner')
+						.flatMap(t => t.implings ?? [])
+						.map(id => Items.get(id))
+						.filter(notEmpty)
+						.filter(imp => user.bank.has(imp.id))
+						.map(imp => ({ id: imp.id, name: imp.name, quantity: user.bank.amount(imp.id) }));
+				},
+				match(candidates, { value, options }) {
+					const tier = ClueTiers.find(
+						t => stringMatches(t.name, options.tier ?? '') || t.id.toString() === options.tier
+					);
+					return candidates
+						.filter(i => !tier || tier.implings?.includes(i.id))
+						.filter(i => !value || i.name.toLowerCase().includes(value.toLowerCase()))
+						.map(i => ({ name: `${i.name} (${i.quantity}x Owned)`, value: i.name }));
+				}
+			})
 		}
 	],
 	run: async ({ options, user, channelId, rng }) => {

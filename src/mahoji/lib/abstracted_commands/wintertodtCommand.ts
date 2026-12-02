@@ -117,7 +117,7 @@ export async function wintertodtCommand(user: MUser, channelId: string, quantity
 		type: 'Wintertodt'
 	});
 
-	return `${user.minionName} is now off to kill Wintertodt ${quantity}x times, their trip will return in about ${formatTripDuration(
+	return `${user.minionName} is now off to kill Wintertodt ${quantity}x times, their trip will return ${formatTripDuration(
 		user,
 		durationPerTodt * quantity
 	)}. (${formatDuration(durationPerTodt)} per Wintertodt)${messages.length > 0 ? `\n\n${messages.join(', ')}.` : ''}`;

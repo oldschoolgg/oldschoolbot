@@ -574,7 +574,7 @@ class BankImageTask {
 
 		items.sort(sorts[sort]);
 
-		if (favorites) {
+		if (favorites && favorites.length > 0) {
 			items.sort((a, b) => {
 				const aFav = favorites.includes(a[0].id);
 				const bFav = favorites.includes(b[0].id);

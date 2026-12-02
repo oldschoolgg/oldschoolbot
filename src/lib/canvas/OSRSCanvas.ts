@@ -352,6 +352,8 @@ export class OSRSCanvas {
 		itemID: number;
 		iconPackId?: IconPackID;
 	}): Promise<Canvas | CanvasImage> {
+		await CanvasModule.waitTillReady();
+
 		// Custom item icon pack icons
 		if (iconPackId && ItemIconPacks[iconPackId].icons.has(itemID)) {
 			return ItemIconPacks[iconPackId].icons.get(itemID) as Image;
@@ -373,7 +375,10 @@ export class OSRSCanvas {
 	private static async loadLocalIcon(itemID: number): Promise<Image> {
 		const cached = OSRSCanvas.LOCAL_ICON_CACHE.get(itemID);
 		if (cached) return cached;
-		let onDisk = await readFile(path.join(OSRSCanvas.ITEM_ICON_CACHE_DIR, `${itemID}.png`)).catch(() => null);
+		const filename = `${itemID}.png`;
+		let onDisk = await readFile(path.join('./src/lib/resources/images/osb_icons', filename)).catch(() =>
+			readFile(path.join(OSRSCanvas.ITEM_ICON_CACHE_DIR, filename)).catch(() => null)
+		);
 		// BSO only: Check if the image is in the bso_icons folder
 		if (!onDisk)
 			onDisk = await readFile(path.join(OSRSCanvas.ITEM_BSO_ICON_DIR, `${itemID}.png`)).catch(() => null);

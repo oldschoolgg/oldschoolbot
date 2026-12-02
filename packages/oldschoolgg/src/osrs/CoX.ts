@@ -208,7 +208,7 @@ export class ChambersOfXericClass {
 		// For every unique item received, add it to someone's loot.
 		while (uniqueLoot.length > 0) {
 			if (uniqueDeciderTable.table.length === 0) break;
-			const receipientID = uniqueDeciderTable.roll(rng);
+			const receipientID = uniqueDeciderTable.rollOrThrow(rng);
 			const uniqueItem = uniqueLoot.random()!;
 			lootResult[receipientID].add(uniqueItem.id, 1);
 			uniqueLoot.remove(uniqueItem.id, 1);

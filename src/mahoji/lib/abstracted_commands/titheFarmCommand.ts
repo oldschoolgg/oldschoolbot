@@ -78,7 +78,8 @@ export async function titheFarmShopCommand(
 	const { tithe_farm_points: titheFarmPoints } = await user.fetchStats();
 
 	if (titheFarmPoints < cost) {
-		return `You need ${cost} Tithe Farm points to make this purchase.`;
+		const maxCanAfford = Math.floor(titheFarmPoints / buyable.titheFarmPoints);
+		return `You need ${cost.toLocaleString()} Tithe Farm points to make this purchase, but you only have ${titheFarmPoints.toLocaleString()}. You can currently afford ${maxCanAfford.toLocaleString()}x ${buyable.name}.`;
 	}
 
 	const purchaseMsg = `${loot} for ${cost} Tithe Farm points`;
@@ -95,7 +96,7 @@ export async function titheFarmShopCommand(
 		itemsToAdd: loot
 	});
 
-	return `You purchased ${loot} for ${cost} Tithe Farm points.`;
+	return `You purchased ${loot} for ${cost.toLocaleString()} Tithe Farm points. You now have ${(titheFarmPoints - cost).toLocaleString()} points left.`;
 }
 
 export async function titheFarmShopInfoCommand(user: MUser) {

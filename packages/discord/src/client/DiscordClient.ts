@@ -76,7 +76,8 @@ export class DiscordClient extends AsyncEventEmitter<DiscordClientEventsMap> imp
 		initialPresence,
 		isProduction,
 		mainServerId,
-		userUsernameFetcher
+		userUsernameFetcher,
+		buildStrategy
 	}: DiscordClientOptions) {
 		super();
 		this.isProduction = isProduction;
@@ -87,7 +88,7 @@ export class DiscordClient extends AsyncEventEmitter<DiscordClientEventsMap> imp
 			rest: this.rest,
 			token: token,
 			intents: new BitField(intents).bitfield,
-			buildStrategy: manager => new WorkerShardingStrategy(manager, { shardsPerWorker: 4 }),
+			buildStrategy: buildStrategy ?? (manager => new WorkerShardingStrategy(manager, { shardsPerWorker: 4 })),
 			initialPresence: {
 				since: Date.now() - process.uptime() * 1000,
 				activities: [initialPresence.activity],
@@ -212,10 +213,10 @@ export class DiscordClient extends AsyncEventEmitter<DiscordClientEventsMap> imp
 		return res as IMessage;
 	}
 
-	async createWebhook(channelId: string, imagePath: string): Promise<IWebhook> {
+	async createWebhook(channelId: string, imagePath?: string): Promise<IWebhook> {
 		const requestBody = ZCreateWebhook.parse({
 			name: this.application!.name,
-			avatar: await imageFileToDataUri(imagePath)
+			avatar: imagePath ? await imageFileToDataUri(imagePath) : undefined
 		});
 		const data: unknown = await this.rest.post(Routes.channelWebhooks(channelId), {
 			body: requestBody
@@ -423,12 +424,20 @@ export class DiscordClient extends AsyncEventEmitter<DiscordClientEventsMap> imp
 		messageId: string;
 		emojiId: string;
 	}): Promise<void> {
-		// Handle format like: :SkyStare:718251514899988488
-		if (emojiId.includes(':')) {
-			emojiId = emojiId.split(':').slice(-1)[0];
+		// Handle wide variety of formats like: :SkyStare:718251514899988488
+		const emojiRegex = /^(?:<|<(a))?:?(\w+:\d+)>?$/;
+		const matches = emojiId.match(emojiRegex);
+		if (matches) {
+			emojiId = `${matches[1] === 'a' ? 'a:' : ''}${matches[2]}`;
 		}
+
 		const route = Routes.channelMessageOwnReaction(channelId, messageId, encodeURIComponent(emojiId));
-		await this.rest.put(route);
+		try {
+			await this.rest.put(route);
+		} catch (err) {
+			console.log(`Emoji React Error: Emoji ID: ${emojiId}\nroute\n${route}\nError: ${err}`);
+			throw err;
+		}
 	}
 
 	apiInteractionParse(itx: APIInteraction): Promise<MInteraction | undefined> {

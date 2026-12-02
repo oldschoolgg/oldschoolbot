@@ -1,14 +1,56 @@
-import { calcWhatPercent, formatOrdinal, RoboChimpBit, round, sumArr } from '@oldschoolgg/toolkit';
+import { calcWhatPercent, formatOrdinal, PerkTier, RoboChimpBit, round, sumArr } from '@oldschoolgg/toolkit';
 import type { Bank } from 'oldschooljs';
 import { isDeepEqual } from 'remeda';
 
 import type { TriviaQuestion, User } from '@/prisma/clients/robochimp/client.js';
+import { invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import { BitField, BOT_TYPE, globalConfig, masteryKey } from '@/lib/constants.js';
 import { getTotalCl } from '@/lib/data/Collections.js';
 import { calculateMastery } from '@/lib/mastery.js';
 import { MUserStats } from '@/lib/structures/MUserStats.js';
 
 export type RobochimpUser = User;
+type RoboChimpPerkData = Pick<
+	RobochimpUser,
+	'bits' | 'premium_balance_tier' | 'premium_balance_is_cyr' | 'premium_balance_expiry_date'
+>;
+
+function bestPremium(users: RoboChimpPerkData[]) {
+	const now = Date.now();
+	return (
+		users
+			.filter(user => user.premium_balance_tier && user.premium_balance_expiry_date)
+			.filter(user => Number(user.premium_balance_expiry_date) > now)
+			.sort(
+				(a, b) =>
+					(b.premium_balance_tier ?? PerkTier.Zero) - (a.premium_balance_tier ?? PerkTier.Zero) ||
+					Number(b.premium_balance_expiry_date) - Number(a.premium_balance_expiry_date)
+			)[0] ?? null
+	);
+}
+
+function mergeRoboChimpPerks(users: RobochimpUser[]): RobochimpUser[] {
+	const premium = bestPremium(users);
+	const bits = [...new Set(users.flatMap(groupUser => groupUser.bits))];
+	return users.map(user => ({
+		...user,
+		bits,
+		premium_balance_tier: premium?.premium_balance_tier ?? null,
+		premium_balance_is_cyr: premium?.premium_balance_is_cyr ?? null,
+		premium_balance_expiry_date: premium?.premium_balance_expiry_date ?? null
+	}));
+}
+
+export async function loadRoboChimpGroup(user: RobochimpUser): Promise<RobochimpUser[]> {
+	const users = user.user_group_id
+		? await roboChimpClient.user.findMany({
+				where: {
+					user_group_id: user.user_group_id
+				}
+			})
+		: [user];
+	return mergeRoboChimpPerks(users);
+}
 
 export async function getRandomTriviaQuestions(): Promise<TriviaQuestion[]> {
 	if (!globalConfig.isProduction) {
@@ -26,7 +68,11 @@ export async function getRandomTriviaQuestions(): Promise<TriviaQuestion[]> {
 		];
 	}
 	const random: TriviaQuestion[] = await roboChimpClient.$queryRaw`SELECT id, question, answers
-FROM trivia_question
+FROM (
+	SELECT DISTINCT ON (lower(answers[1])) id, question, answers
+	FROM trivia_question
+	ORDER BY lower(answers[1]), random()
+) AS distinct_answers
 ORDER BY random()
 LIMIT 10;`;
 	return random;
@@ -51,8 +97,8 @@ export async function syncOriginalCyrSupporterBit(user: MUser, roboChimpUser: Ro
 			}
 		}
 	});
+	invalidateAutocompleteCache(user.id);
 }
-
 export async function roboChimpSyncData(user: MUser, newCL?: Bank) {
 	const id = BigInt(user.id);
 	const newCLArray: number[] = (newCL ?? user.cl).itemIDs;

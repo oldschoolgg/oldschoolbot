@@ -5,6 +5,7 @@ import { calcWhatPercent, formatDuration, reduceNumByPercent, round, stringMatch
 import { Bank, Items } from 'oldschooljs';
 import { clamp } from 'remeda';
 
+import { MessageBuilder } from '@/discord/MessageBuilder.js';
 import { buildClueButtons } from '@/lib/clues/clueUtils.js';
 import { degradeItem } from '@/lib/degradeableItems.js';
 import { HighGambleTable, LowGambleTable, MediumGambleTable } from '@/lib/simulation/baGamble.js';
@@ -254,7 +255,7 @@ export async function barbAssaultStartCommand({ user, channelId, rng }: OSIntera
 		user.minionName
 	} is now off to do ${quantity} waves of Barbarian Assault. Each wave takes ${formatDuration(
 		waveTime
-	)} - the total trip will return in about ${formatTripDuration(user, duration)}.`;
+	)} - the total trip will return ${formatTripDuration(user, duration)}.`;
 
 	str += `\n\n**Boosts:** ${boosts.join(', ')}.${venBowMsg}`;
 	await ActivityManager.startTrip<MinigameActivityTaskOptionsWithNoChanges>({

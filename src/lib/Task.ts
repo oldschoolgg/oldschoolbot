@@ -48,6 +48,7 @@ import { cookingTask } from '@/tasks/minions/cookingActivity.js';
 import { craftingTask } from '@/tasks/minions/craftingActivity.js';
 import { cutLeapingFishTask } from '@/tasks/minions/cutLeapingFishActivity.js';
 import { darkAltarTask } from '@/tasks/minions/darkAltarActivity.js';
+import { doomOfMokhaiotlTask } from '@/tasks/minions/doomOfMokhaiotlActivity.js';
 import { enchantingTask } from '@/tasks/minions/enchantingActivity.js';
 import { farmingTask } from '@/tasks/minions/farmingActivity.js';
 import { firemakingTask } from '@/tasks/minions/firemakingActivity.js';
@@ -78,6 +79,10 @@ import { infernoTask } from '@/tasks/minions/minigames/infernoActivity.js';
 import { lmsTask } from '@/tasks/minions/minigames/lmsActivity.js';
 import { mageTrainingTask } from '@/tasks/minions/minigames/mageTrainingArenaActivity.js';
 import { mahoganyHomesTask } from '@/tasks/minions/minigames/mahoganyHomesActivity.js';
+import {
+	MasteringMixologyContractTask,
+	MixologyPasteCreationTask
+} from '@/tasks/minions/minigames/masteringMixologyActivity.js';
 import { nightmareTask } from '@/tasks/minions/minigames/nightmareActivity.js';
 import { nightmareZoneTask } from '@/tasks/minions/minigames/nightmareZoneActivity.js';
 import { pestControlTask } from '@/tasks/minions/minigames/pestControlActivity.js';
@@ -127,6 +132,7 @@ import { woodcuttingTask } from '@/tasks/minions/woodcuttingActivity.js';
 import { ancientMycologyTask } from '../tasks/minions/ancientMycologyActivity.js';
 import { archaicMiningTask } from '../tasks/minions/archaicMiningActivity.js';
 import { gemstoneFishingTask } from '../tasks/minions/gemstoneFishingActivity.js';
+import { yamaTask } from '@/tasks/minions/yamaActivity.js';
 
 type MinionTaskRunOptions = {
 	user: MUser;
@@ -163,6 +169,7 @@ export const allTasks: MinionTask[] = [
 	castleWarsTask,
 	championsChallengeTask,
 	chompHuntTask,
+	yamaTask,
 	fightCavesTask,
 	gauntletTask,
 	gnomeResTask,
@@ -252,6 +259,7 @@ export const allTasks: MinionTask[] = [
 	archaicMiningTask,
 	myNotesTask,
 	colosseumTask,
+	doomOfMokhaiotlTask,
 	CreateForestersRationsTask,
 	buyTask,
 	kalphiteKingTask,
@@ -279,7 +287,9 @@ export const allTasks: MinionTask[] = [
 	dominionTask,
 	brimstoneDistilleryTask,
 	constructionContractsTask,
-	discoBloodbathTask
+	discoBloodbathTask,
+	MasteringMixologyContractTask,
+	MixologyPasteCreationTask
 ];
 
 for (const a of Object.values(activity_type_enum)) {

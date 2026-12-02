@@ -1,11 +1,10 @@
-import { isGEUntradeable } from '@/lib/bso/bsoUtil.js';
 
 import { dateFm } from '@oldschoolgg/discord';
-import { evalMathExpression, formatDuration, uniqueArr } from '@oldschoolgg/toolkit';
+import { evalMathExpression, formatDuration, partialMatch, uniqueArr } from '@oldschoolgg/toolkit';
 import { Items, toKMB } from 'oldschooljs';
 
-import { defineOption } from '@/discord/index.js';
-import { itemArr, itemOption } from '@/discord/presetCommandOptions.js';
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
+import { defineOption, itemOption, tradeableItemArr } from '@/discord/index.js';
 import { marketPricemap } from '@/lib/cache.js';
 import { GeImageGenerator } from '@/lib/canvas/geImage.js';
 import { PerkTier } from '@/lib/constants.js';
@@ -60,10 +59,8 @@ export const geCommand = defineCommand({
 									select: {
 										item_id: true
 									},
-									take: 10,
-									orderBy: {
-										created_at: 'desc'
-									}
+									orderBy: { created_at: 'desc' },
+									take: 10
 								})
 							).map(i => i.item_id);
 							return uniqueArr(tradesOfUser).map(itemID => ({
@@ -71,7 +68,7 @@ export const geCommand = defineCommand({
 								value: itemID.toString()
 							}));
 						}
-						const res = itemArr.filter(i => i.key.includes(value.toLowerCase()) && !isGEUntradeable(i));
+						const res = tradeableItemArr.filter(i => partialMatch(value, i.key));
 						return res.map(i => ({ name: `${i.name}`, value: i.id.toString() }));
 					}
 				},
@@ -84,20 +81,29 @@ export const geCommand = defineCommand({
 			name: 'sell',
 			description: 'Sell something on the grand exchange.',
 			options: [
+				quantityOption,
 				{
 					name: 'item',
 					type: 'String',
 					description: 'The item you want to sell.',
 					required: true,
-					autocomplete: async ({ value, user }: StringAutoComplete) => {
-						return user.bank
-							.items()
-							.filter(i => !isGEUntradeable(i[0].id))
-							.filter(i => (!value ? true : i[0].name.toLowerCase().includes(value.toLowerCase())))
-							.map(i => ({ name: `${i[0].name} (${i[1]}x Owned)`, value: i[0].name }));
-					}
+					autocomplete: cachedAutocomplete({
+						async load({ getUser }) {
+							const user = await getUser();
+							return user.bank.items().filter(([item]) => item.tradeable_on_ge);
+						},
+						match(items, { value, options }) {
+							const requestedQuantity = Math.max(0, parseNumber(options.quantity ?? ''));
+							return items
+								.filter(([, quantity]) => requestedQuantity <= quantity)
+								.filter(([item]) => !value || partialMatch(value, item))
+								.map(([item, quantity]) => ({
+									name: `${item.name} (${quantity}x Owned)`,
+									value: item.name
+								}));
+						}
+					})
 				},
-				quantityOption,
 				priceOption
 			]
 		},

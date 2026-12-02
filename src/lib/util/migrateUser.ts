@@ -1,8 +1,15 @@
 import { UserError } from '@oldschoolgg/toolkit';
 
+import { invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import { cancelUsersListings } from '@/mahoji/lib/abstracted_commands/cancelGEListingCommand.js';
 
 export async function migrateUser(_source: string | MUser, _dest: string | MUser): Promise<string | true> {
+	const deletedUserId = '456226577798135808';
+	if (_source === deletedUserId || _dest === deletedUserId) {
+		throw new UserError(
+			`This is not a real user ID, it's the BS user ID that discord replaces deleted user's with, sorry. You need the real user ID to find your data.`
+		);
+	}
 	const sourceUser = typeof _source === 'string' ? await mUserFetch(_source) : _source;
 	const destUser = typeof _dest === 'string' ? await mUserFetch(_dest) : _dest;
 
@@ -91,6 +98,14 @@ export async function migrateUser(_source: string | MUser, _dest: string | MUser
 	transactions.push(
 		prisma.bingoParticipant.updateMany({ where: { user_id: sourceUser.id }, data: { user_id: destUser.id } })
 	);
+	transactions.push(prisma.$executeRaw`
+		UPDATE bingo
+		SET organizers = ARRAY(
+			SELECT DISTINCT CASE WHEN organizer_id = ${sourceUser.id} THEN ${destUser.id} ELSE organizer_id END
+			FROM UNNEST(organizers) AS organizer(organizer_id)
+		)
+		WHERE ${sourceUser.id} = ANY(organizers)
+	`);
 
 	transactions.push(prisma.$executeRaw`
 		UPDATE bingo
@@ -227,6 +242,18 @@ export async function migrateUser(_source: string | MUser, _dest: string | MUser
 	transactions.push(
 		prisma.gEListing.updateMany({ where: { user_id: sourceUser.id }, data: { user_id: destUser.id } })
 	);
+	transactions.push(
+		prisma.userLog.updateMany({
+			where: { user_id: BigInt(sourceUser.id) },
+			data: { user_id: BigInt(destUser.id) }
+		})
+	);
+	transactions.push(
+		prisma.giftBox.updateMany({ where: { creator_id: sourceUser.id }, data: { creator_id: destUser.id } })
+	);
+	transactions.push(
+		prisma.giftBox.updateMany({ where: { owner_id: sourceUser.id }, data: { owner_id: destUser.id } })
+	);
 
 	// BSO Updates:
 	transactions.push(
@@ -285,6 +312,8 @@ export async function migrateUser(_source: string | MUser, _dest: string | MUser
 
 	try {
 		await prisma.$transaction(transactions);
+		invalidateAutocompleteCache(sourceUser.id);
+		invalidateAutocompleteCache(destUser.id);
 	} catch (err: unknown) {
 		const error = err instanceof Error ? err : new Error(String(err));
 

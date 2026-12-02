@@ -1,5 +1,6 @@
 import { Monsters } from 'oldschooljs';
 
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { choicesOf } from '@/discord/index.js';
 import { autoslayChoices, slayerMasterChoices } from '@/lib/slayer/constants.js';
 import { SlayerRewardsShop } from '@/lib/slayer/slayerUnlocks.js';
@@ -44,7 +45,7 @@ export const slayerCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'new_task',
-			description: 'Send your minion to slay your current task.',
+			description: 'Get a new Slayer task from a Slayer master.',
 			options: [
 				{
 					type: 'String',
@@ -69,7 +70,7 @@ export const slayerCommand = defineCommand({
 				{
 					type: 'String',
 					name: 'command',
-					description: 'Skip your current task',
+					description: 'Skip or block your current task, or list your blocked tasks.',
 					required: true,
 					choices: choicesOf(['skip', 'block', 'list_blocks'])
 				},
@@ -97,23 +98,26 @@ export const slayerCommand = defineCommand({
 							name: 'unlockable',
 							description: 'Unlockable to purchase',
 							required: true,
-							autocomplete: async ({ value, user }: StringAutoComplete) => {
-								const slayerUnlocks = SlayerRewardsShop.filter(
-									r => !r.item && !user.user.slayer_unlocks.includes(r.id)
-								);
-								return slayerUnlocks
-									.filter(r =>
-										!value
-											? true
-											: r.name.toLowerCase().includes(value) ||
+							autocomplete: cachedAutocomplete({
+								async load({ getUser }) {
+									const user = await getUser();
+									return SlayerRewardsShop.filter(
+										r => !r.item && !user.user.slayer_unlocks.includes(r.id)
+									);
+								},
+								match(candidates, { value }) {
+									return candidates
+										.filter(
+											r =>
+												!value ||
+												r.name.toLowerCase().includes(value.toLowerCase()) ||
 												r.aliases?.some(alias =>
 													alias.toLowerCase().includes(value.toLowerCase())
 												)
-									)
-									.map(m => {
-										return { name: m.name, value: m.name };
-									});
-							}
+										)
+										.map(r => ({ name: r.name, value: r.name }));
+								}
+							})
 						}
 					]
 				},
@@ -128,19 +132,22 @@ export const slayerCommand = defineCommand({
 							name: 'assignment',
 							description: 'Assignment to unblock',
 							required: true,
-							autocomplete: async ({ value, user }: StringAutoComplete) => {
-								if (user.user.slayer_blocked_ids.length === 0) {
-									return [{ name: "You don't have any monsters blocked", value: '' }];
-								}
-								const blockedMonsters = user.user.slayer_blocked_ids.map(
-									mId => Monsters.find(m => m.id === mId)!
-								);
-								return blockedMonsters
-									.filter(m => (!value ? true : m?.name.toLowerCase().includes(value.toLowerCase())))
-									.map(m => {
-										return { name: m?.name, value: m?.name };
+							autocomplete: cachedAutocomplete({
+								async load({ getUser }) {
+									const user = await getUser();
+									return user.user.slayer_blocked_ids.flatMap(id => {
+										const monster = Monsters.get(id);
+										return monster ? [monster] : [];
 									});
-							}
+								},
+								match(candidates, { value }) {
+									if (!candidates.length)
+										return [{ name: "You don't have any monsters blocked", value: '' }];
+									return candidates
+										.filter(m => !value || m.name.toLowerCase().includes(value.toLowerCase()))
+										.map(m => ({ name: m.name, value: m.name }));
+								}
+							})
 						}
 					]
 				},
@@ -161,7 +168,7 @@ export const slayerCommand = defineCommand({
 										r.item &&
 										(!value
 											? true
-											: r.name.toLowerCase().includes(value) ||
+											: r.name.toLowerCase().includes(value.toLowerCase()) ||
 												r.aliases?.some(alias =>
 													alias.toLowerCase().includes(value.toLowerCase())
 												))
@@ -211,22 +218,26 @@ export const slayerCommand = defineCommand({
 							name: 'unlockable',
 							description: 'Slayer unlock to disable',
 							required: true,
-							autocomplete: async ({ value, user }: StringAutoComplete) => {
-								return SlayerRewardsShop.filter(
-									r =>
-										!r.item &&
-										r.canBeRemoved &&
-										user.user.slayer_unlocks.includes(r.id) &&
-										(!value
-											? true
-											: r.name.toLowerCase().includes(value) ||
+							autocomplete: cachedAutocomplete({
+								async load({ getUser }) {
+									const user = await getUser();
+									return SlayerRewardsShop.filter(
+										r => !r.item && r.canBeRemoved && user.user.slayer_unlocks.includes(r.id)
+									);
+								},
+								match(candidates, { value }) {
+									return candidates
+										.filter(
+											r =>
+												!value ||
+												r.name.toLowerCase().includes(value.toLowerCase()) ||
 												r.aliases?.some(alias =>
 													alias.toLowerCase().includes(value.toLowerCase())
-												))
-								).map(m => {
-									return { name: m.name, value: m.name };
-								});
-							}
+												)
+										)
+										.map(r => ({ name: r.name, value: r.name }));
+								}
+							})
 						}
 					]
 				}

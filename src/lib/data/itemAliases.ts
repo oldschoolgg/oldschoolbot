@@ -1,6 +1,8 @@
 import { replaceWhitespaceAndUppercase } from '@oldschoolgg/toolkit';
 import { ItemGroups, Items } from 'oldschooljs';
 
+import { registerMetamorphAliases } from './itemAliasesMetamorphs.js';
+
 function setItemAlias(id: number, name: string | string[], rename = true) {
 	const existingItem = Items.get(id);
 	if (!existingItem) {
@@ -26,9 +28,9 @@ function setItemAlias(id: number, name: string | string[], rename = true) {
 			name: firstName!,
 			id
 		});
-		if (Items.get(id)!.name !== firstName) {
-			throw new Error(`Failed to set item alias for item ${id}`);
-		}
+	}
+	if (rename && Items.get(id)!.name !== firstName) {
+		throw new Error(`Failed to set item alias for item ${id}`);
 	}
 }
 
@@ -122,6 +124,8 @@ setItemAlias(50_421, ['cmb'], false);
 setItemAlias(40_058, ['ccu'], false);
 setItemAlias(40_059, ['cct'], false);
 setItemAlias(13_345, ['tgb'], false);
+// Yama Dossier
+setItemAlias(30_803, 'Dossier');
 
 // Castle wars
 setItemAlias(25_165, 'Red decorative full helm');
@@ -254,7 +258,10 @@ setItemAlias(12_940, 'Tanzanite pet snakeling');
 setItemAlias(25_842, 'Orange sraracha');
 setItemAlias(25_843, 'Blue sraracha');
 setItemAlias(12_654, 'Airborne kalphite princess');
+registerMetamorphAliases(setItemAlias);
 
+setItemAlias(453, 'Coal ore', false);
+setItemAlias(31_722, 'Rubium ore', false);
 // Kittens
 setItemAlias(1555, 'Grey and black kitten');
 setItemAlias(1556, 'White kitten');

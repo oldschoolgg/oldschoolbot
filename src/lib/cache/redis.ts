@@ -16,6 +16,7 @@ import {
 } from '@oldschoolgg/schemas';
 import { cleanUsername, Time } from '@oldschoolgg/toolkit';
 import { isValidDiscordSnowflake, MockedRedis, RedisKeys } from '@oldschoolgg/util';
+import { Mutex } from 'async-mutex';
 import { Redis } from 'ioredis';
 
 import type { Guild, Prisma } from '@/prisma/main.js';
@@ -68,13 +69,23 @@ const roboChimpBigIntFields = [
 	'premium_balance_expiry_date',
 	'last_patreon_gift'
 ] as const;
-type CachedGuildSettings = Pick<Guild, 'id' | 'disabledCommands' | 'petchannel' | 'staffOnlyChannels'>;
-type GuildUpdateInput = Partial<IGuild> & {
-	mega_duck_location?: MegaDuckLocation | Prisma.InputJsonValue;
-};
+type CachedGuildSettings = Pick<
+	Guild,
+	'id' | 'disabledCommands' | 'petchannel' | 'staffOnlyChannels' | 'bingoAdminRole'
+>;
+type CachedGuild = IGuild & { bingo_admin_role: string | null; bingo_role_version: string };
+type CachedMember = IMember & { bingo_role_version?: string };
+type GuildSettingsUpdate = Partial<{
+	bingo_admin_role: string | null;
+	disabled_commands: string[];
+	petchannel: string | null;
+	staff_only_channels: string[];
+	mega_duck_location: MegaDuckLocation | Prisma.InputJsonValue;
+}>;
 
 class CacheManager {
 	private client: Redis;
+	private disabledCommandsMutex = new Mutex();
 	private readyPromise = Promise.withResolvers<void>();
 
 	async waitTillReady() {
@@ -148,34 +159,40 @@ class CacheManager {
 				id: true,
 				disabledCommands: true,
 				petchannel: true,
-				staffOnlyChannels: true
+				staffOnlyChannels: true,
+				bingoAdminRole: true
 			}
 		});
 		return guildSettings;
 	}
 
-	async getGuild(guildId: string): Promise<IGuild> {
+	async getGuild(guildId: string): Promise<CachedGuild> {
+		const version = (await this.getString(`${BotKeys.GuildSettings(guildId)}:bingo_role_version`)) ?? '0';
 		const delayCheck = await this.tryRatelimit(guildId, 'delay_guild_fetch');
 		if (!delayCheck.success) {
 			// If we're under time out, it could be assumed to be cached, but...
-			const cacheGuild = await this.getJson<IGuild>(BotKeys.GuildSettings(guildId));
-			if (cacheGuild) {
+			const cacheGuild = await this.getJson<CachedGuild>(BotKeys.GuildSettings(guildId));
+			if (cacheGuild && cacheGuild.bingo_admin_role !== undefined && cacheGuild.bingo_role_version === version) {
 				return cacheGuild;
 			}
 		}
 
 		const guildSettings = await this.getGuildSettings(guildId);
-		const guild: IGuild = guildSettings
+		const guild: CachedGuild = guildSettings
 			? {
 					id: guildSettings.id,
 					disabled_commands: guildSettings.disabledCommands,
 					petchannel: guildSettings.petchannel,
+					bingo_admin_role: guildSettings.bingoAdminRole,
+					bingo_role_version: version,
 					staff_only_channels: guildSettings.staffOnlyChannels
 				}
 			: {
 					id: guildId,
 					disabled_commands: [],
 					petchannel: null,
+					bingo_admin_role: null,
+					bingo_role_version: version,
 					staff_only_channels: []
 				};
 
@@ -183,59 +200,88 @@ class CacheManager {
 		return guild;
 	}
 
-	public async updateGuild(guildId: string, updates: GuildUpdateInput) {
+	public async updateGuild(guildId: string, updates: GuildSettingsUpdate) {
+		const versionKey = `${BotKeys.GuildSettings(guildId)}:bingo_role_version`;
+		let version = (await this.getString(versionKey)) ?? '0';
 		const guildSettings = await prisma.guild.upsert({
 			where: { id: guildId },
 			create: {
 				id: guildId,
 				disabledCommands: updates.disabled_commands ?? undefined,
 				petchannel: updates.petchannel ?? undefined,
+				bingoAdminRole: updates.bingo_admin_role,
 				staffOnlyChannels: updates.staff_only_channels ?? undefined,
 				mega_duck_location: updates.mega_duck_location as Prisma.InputJsonValue | undefined
 			},
 			update: {
 				disabledCommands: updates.disabled_commands ?? undefined,
 				petchannel: updates.petchannel ?? undefined,
+				bingoAdminRole: updates.bingo_admin_role,
 				staffOnlyChannels: updates.staff_only_channels ?? undefined,
 				mega_duck_location: updates.mega_duck_location as Prisma.InputJsonValue | undefined
 			}
 		});
 
-		const newGuild: IGuild = {
+		if (updates.bingo_admin_role !== undefined) {
+			version = String(await this.client.incr(versionKey));
+		}
+		const newGuild: CachedGuild = {
 			id: guildSettings.id,
 			disabled_commands: guildSettings.disabledCommands,
 			petchannel: guildSettings.petchannel,
+			bingo_admin_role: guildSettings.bingoAdminRole,
+			bingo_role_version: version,
 			staff_only_channels: guildSettings.staffOnlyChannels
 		};
 		return this.setJson(BotKeys.GuildSettings(guildId), newGuild);
 	}
 
-	// We will only try to getMember's when guildId == SupportServerID, UNLESS forceFetch is true, in which case we will always fetch.
 	async getMember({
 		guildId,
 		userId,
 		cacheOnly,
 		refreshCache,
-		externalServer
+		externalServer,
+		forceCheck
 	}: {
 		guildId: string;
 		userId: string;
 		cacheOnly?: boolean;
 		refreshCache?: boolean;
 		externalServer?: boolean;
+		forceCheck?: boolean;
 	}): Promise<IMember | null> {
 		const cachedServer = globalConfig.guildIdsToCache.includes(guildId);
-		if (cachedServer && !refreshCache) {
-			const cached = await this.getJson<IMember>(RedisKeys.Discord.Member(guildId, userId));
-			if (cacheOnly || (cached && (await this.client.ttl(RedisKeys.Discord.Member(guildId, userId))) > 0))
-				return cached;
+		if (!cachedServer && !forceCheck && !externalServer) return null;
+		const version = forceCheck
+			? `${BOT_TYPE}:${(await this.getString(`${BotKeys.GuildSettings(guildId)}:bingo_role_version`)) ?? '0'}`
+			: undefined;
+		if (!refreshCache) {
+			const key = RedisKeys.Discord.Member(guildId, userId);
+			const member = await this.getJson<CachedMember>(key);
+			if (
+				member &&
+				(!forceCheck || member.bingo_role_version === version) &&
+				(cacheOnly || (await this.client.ttl(key)) > 0)
+			)
+				return member;
 		}
-		if (cachedServer || externalServer) {
-			const member = await globalClient.fetchMember({ guildId, userId });
-			if (cachedServer) await this.setMember(member);
-			return member;
-		}
-		return null;
+		if (cacheOnly) return null;
+		const member = await globalClient.fetchMember({ guildId, userId });
+		if (cachedServer || forceCheck) await this.setMember(forceCheck ? { ...member, bingo_role_version: version } : member);
+		return member;
+	}
+
+	private get lastRoleSyncKey() {
+		return `${BOT_TYPE}:sync_roles:${globalConfig.clientID}:last_success`;
+	}
+
+	async getLastRoleSync(): Promise<number> {
+		return Number(await this.getString(this.lastRoleSyncKey)) || 0;
+	}
+
+	async setLastRoleSync(timestamp: number): Promise<void> {
+		await this.client.set(this.lastRoleSyncKey, String(timestamp));
 	}
 
 	private managedRoleKey(guildId: string, roleId: string) {
@@ -257,6 +303,7 @@ class CacheManager {
 		if (hasRole) await this.client.sadd(key, userId);
 		else await this.client.srem(key, userId);
 	}
+
 
 	async getChannel(channelId: string): Promise<IChannel> {
 		const key = RedisKeys.Discord.Channel(channelId);
@@ -280,7 +327,7 @@ class CacheManager {
 		return this.getJson<IMember>(RedisKeys.Discord.Member(globalConfig.supportServerID, userId));
 	}
 
-	async setMember(member: IMember): Promise<void> {
+	async setMember(member: CachedMember): Promise<void> {
 		ZMember.parse(member);
 		await this.setJsonWithTTL(RedisKeys.Discord.Member(member.guild_id, member.user_id), member, TTL.Day * 10);
 	}
@@ -290,15 +337,7 @@ class CacheManager {
 	}
 
 	async bulkSetMembers(members: IMember[]): Promise<void> {
-		const pipeline = this.client.pipeline();
-		for (const member of members)
-			pipeline.set(
-				RedisKeys.Discord.Member(member.guild_id, member.user_id),
-				JSON.stringify(member),
-				'EX',
-				TTL.Day * 10
-			);
-		await pipeline.exec();
+		await Promise.all(members.map(member => this.setMember(member)));
 	}
 
 	async bulkSetEmojis(emojis: IEmoji[]): Promise<void> {
@@ -422,6 +461,40 @@ class CacheManager {
 	private jitterTTL(baseSeconds: number, percent: number): number {
 		const jitterSeconds = Math.floor(baseSeconds * percent);
 		return baseSeconds + Math.floor(Math.random() * (jitterSeconds * 2 + 1)) - jitterSeconds;
+	}
+
+	async updateUsername(userId: string, username: string): Promise<boolean> {
+		const cached = await this.getExpiringString(RedisKeys.Discord.Username(userId));
+		if (cached) return false;
+
+		username = cleanUsername(username);
+		if (!username) return false;
+
+		const successfulUpdate = await this.prismaUpdateUsername(userId, username);
+
+		await this.setUsername(userId, username);
+		return successfulUpdate;
+	}
+
+	private async prismaUpdateUsername(userId: string, username: string) {
+		const user = await prisma.user.upsert({
+			where: {
+				id: userId
+			},
+			create: {
+				id: userId,
+				username: username ?? undefined
+			},
+			update: username
+				? {
+						username
+					}
+				: {},
+			select: {
+				username: true
+			}
+		});
+		return user?.username === username;
 	}
 
 	async getUsername(userId: string): Promise<string> {
@@ -565,8 +638,73 @@ class CacheManager {
 		return res;
 	}
 
-	async setDisabledCommands(newDisabledCommands: string[]): Promise<void> {
-		await this.setJson(BotKeys.DisabledCommands, newDisabledCommands);
+	async setDisabledCommands(paths: string[]): Promise<void> {
+		await this.setJson(BotKeys.DisabledCommands, paths);
+	}
+
+	async setCommandDisabled(path: string, disabled: boolean): Promise<boolean> {
+		if (this.client instanceof MockedRedis) {
+			return this.disabledCommandsMutex.runExclusive(async () => {
+				const paths = await this.getDisabledCommands();
+				if (paths.includes(path) === disabled) return false;
+				await this.setJson(
+					BotKeys.DisabledCommands,
+					disabled ? [...paths, path] : paths.filter(p => p !== path)
+				);
+				return true;
+			});
+		}
+
+		const changed = await this.client.eval(
+			`local paths = cjson.decode(redis.call('GET', KEYS[1]) or '[]')
+			local path = ARGV[1]
+			local disable = ARGV[2] == '1'
+			local found = false
+			for i = #paths, 1, -1 do
+				if paths[i] == path then
+					found = true
+					if not disable then table.remove(paths, i) end
+				end
+			end
+			if found == disable then return 0 end
+			if disable then table.insert(paths, path) end
+			redis.call('SET', KEYS[1], #paths == 0 and '[]' or cjson.encode(paths))
+			return 1`,
+			1,
+			BotKeys.DisabledCommands,
+			path,
+			disabled ? '1' : '0'
+		);
+		return changed === 1;
+	}
+
+	async getExtraSettings({ forceRefresh = false }: { forceRefresh?: boolean } = {}): Promise<IExtraSettings> {
+		if (!forceRefresh) {
+			const cached = await this.getJson(BotKeys.Global.ExtraClientSettings);
+			if (cached) return ZExtraSettings.parse(cached);
+		}
+
+		const [clientSettings] = await prisma.$queryRaw<{ extra_settings: unknown }[]>`
+			SELECT extra_settings
+			FROM "clientStorage"
+			WHERE id = ${globalConfig.clientID}
+		`;
+		const settings = ZExtraSettings.parse(clientSettings?.extra_settings ?? {});
+		await this.setExtraSettings(settings);
+		return settings;
+	}
+
+	async setExtraSettings(value: IExtraSettings): Promise<void> {
+		await this.setJsonWithTTL(BotKeys.Global.ExtraClientSettings, value, TTL.Hour);
+	}
+
+	async refreshExtraSettingsCache(): Promise<IExtraSettings> {
+		await this.resetExtraSettings();
+		return this.getExtraSettings({ forceRefresh: true });
+	}
+
+	async resetExtraSettings(): Promise<void> {
+		await this.client.del(BotKeys.Global.ExtraClientSettings);
 	}
 
 	async getStaffGrantsSchedule({ forceRefresh = false }: { forceRefresh?: boolean } = {}): Promise<StaffGrants> {
@@ -598,34 +736,6 @@ class CacheManager {
 		await this.client.del(BotKeys.Global.StaffGrantsSchedule);
 	}
 
-	async getExtraSettings({ forceRefresh = false }: { forceRefresh?: boolean } = {}): Promise<IExtraSettings> {
-		if (!forceRefresh) {
-			const cached = await this.getJson(BotKeys.Global.ExtraClientSettings);
-			if (cached) return ZExtraSettings.parse(cached);
-		}
-
-		const [clientSettings] = await prisma.$queryRaw<{ extra_settings: unknown }[]>`
-			SELECT extra_settings
-			FROM "clientStorage"
-			WHERE id = ${globalConfig.clientID}
-		`;
-		const settings = ZExtraSettings.parse(clientSettings?.extra_settings ?? {});
-		await this.setExtraSettings(settings);
-		return settings;
-	}
-
-	async setExtraSettings(value: IExtraSettings): Promise<void> {
-		await this.setJsonWithTTL(BotKeys.Global.ExtraClientSettings, value, TTL.Hour);
-	}
-
-	async refreshExtraSettingsCache(): Promise<IExtraSettings> {
-		await this.resetExtraSettings();
-		return this.getExtraSettings({ forceRefresh: true });
-	}
-
-	async resetExtraSettings(): Promise<void> {
-		await this.client.del(BotKeys.Global.ExtraClientSettings);
-	}
 
 	async isUserBlacklisted(id: string): Promise<boolean> {
 		return (await this.client.sismember(RedisKeys.BlacklistedUsers, id)) === 1;

@@ -12,10 +12,10 @@ import { InventionID } from '@/lib/bso/skills/invention/inventions.js';
 
 import type { OffenceGearStat, PrimaryGearSetupType } from '@oldschoolgg/gear';
 import { calcWhatPercent, sumArr, Time } from '@oldschoolgg/toolkit';
-import { Bank, type Item, Items, type Monster, MonsterAttribute, Monsters } from 'oldschooljs';
+import { Bank, EMonster, type Item, Items, type Monster, MonsterAttribute, Monsters } from 'oldschooljs';
 import { omit } from 'remeda';
 
-import type { PvMMethod } from '@/lib/constants.js';
+import { BitField, type PvMMethod } from '@/lib/constants.js';
 import { degradeableItems, degradeablePvmBoostItems } from '@/lib/degradeableItems.js';
 import {
 	boostCannon,
@@ -31,6 +31,14 @@ import {
 	superiorCannonSingleConsumables
 } from '@/lib/minions/data/combatConstants.js';
 import { revenantMonsters } from '@/lib/minions/data/killableMonsters/revs.js';
+import {
+	calcDeathChargeCasts,
+	DEATH_CHARGE_MAGIC_LEVEL,
+	deathChargeCastCost,
+	formatDeathChargeBoost,
+	maxAffordableDeathChargeCasts,
+	scaleDeathChargeBoost
+} from '@/lib/minions/functions/deathCharge.js';
 import type { AttackStyles } from '@/lib/minions/functions/index.js';
 import type { Consumable } from '@/lib/minions/types.js';
 import { calcPOHBoosts } from '@/lib/poh/index.js';
@@ -38,7 +46,7 @@ import { ChargeBank } from '@/lib/structures/Bank.js';
 import { maxOffenceStats } from '@/lib/structures/Gear.js';
 import type { MonsterActivityTaskOptions } from '@/lib/types/minions.js';
 import { determineIfUsingCannon } from '@/mahoji/lib/abstracted_commands/minionKill/determineIfUsingCannon.js';
-import { dragonHunterWeapons } from '@/mahoji/lib/abstracted_commands/minionKill/minionKillData.js';
+import { calculateVirtusBoost, dragonHunterWeapons } from '@/mahoji/lib/abstracted_commands/minionKill/minionKillData.js';
 import type { MinionKillOptions } from '@/mahoji/lib/abstracted_commands/minionKill/newMinionKill.js';
 import type { PostBoostEffect } from '@/mahoji/lib/abstracted_commands/minionKill/postBoostEffects.js';
 import { staticEquippedItemBoosts } from '@/mahoji/lib/abstracted_commands/minionKill/staticEquippedItemBoosts.js';
@@ -211,7 +219,7 @@ const salveBoost: Boost = {
 			const percent = salveEnhanced ? 20 : oneSixthBoost;
 			return {
 				percentageReduction: percent,
-				message: `${percent}% for Salve amulet${salveEnhanced ? ' (e)' : ''} on melee task`
+				message: `${percent}% for Salve amulet${salveEnhanced ? ' (e)' : ''}`
 			};
 		}
 	}
@@ -309,6 +317,22 @@ const blackMaskBoost: Boost = {
 	}
 };
 
+const riteOfVileTransferenceBoostByMonsterID: Record<number, number> = {
+	[Monsters.Yama.id]: 5,
+	[Monsters.Scurrius.id]: 5,
+	[Monsters.Amoxliatl.id]: 3,
+	[Monsters.Branda.id]: 5,
+	[Monsters.Eldric.id]: 5,
+	[Monsters.RoyalTitans.id]: 5,
+	[EMonster.NIGHTMARE]: 5,
+	[EMonster.PHOSANI_NIGHTMARE]: 5,
+	[Monsters.GrotesqueGuardians.id]: 5,
+	[Monsters.Cerberus.id]: 5,
+	[Monsters.Araxxor.id]: 7,
+	[Monsters.Hydra.id]: 3,
+	[Monsters.AlchemicalHydra.id]: 3
+};
+
 // if an array, only the highest applies
 export const mainBoostEffects: (Boost | Boost[])[] = [
 	{
@@ -322,6 +346,35 @@ export const mainBoostEffects: (Boost | Boost[])[] = [
 				});
 			}
 			return results;
+		}
+	},
+	{
+		description: 'Rite of vile transference boost',
+		run: ({ monster, bitfield, gearBank, addPostBoostEffect }) => {
+			if (!bitfield.includes(BitField.HasRiteOfVileTransference)) return null;
+			if (bitfield.includes(BitField.DisableRiteOfVileTransference)) return null;
+			if (gearBank.skillsAsLevels.magic < DEATH_CHARGE_MAGIC_LEVEL) return null;
+			if (maxAffordableDeathChargeCasts(gearBank.bank) < 1) return null;
+			const riteBoost = riteOfVileTransferenceBoostByMonsterID[monster.id];
+			if (riteBoost === undefined) return null;
+			addPostBoostEffect({
+				description: 'Rite of vile transference',
+				run: ({ duration, quantity, gearBank }) => {
+					const casts = calcDeathChargeCasts({
+						bank: gearBank.bank,
+						duration,
+						quantity
+					});
+					if (casts < 1) return null;
+					const scaledBoost = scaleDeathChargeBoost(riteBoost, casts, quantity);
+					return {
+						percentageReduction: scaledBoost,
+						itemCost: deathChargeCastCost(casts),
+						message: formatDeathChargeBoost(scaledBoost, casts)
+					};
+				}
+			});
+			return null;
 		}
 	},
 	{
@@ -369,7 +422,7 @@ export const mainBoostEffects: (Boost | Boost[])[] = [
 	cannonBoost,
 	{
 		description: 'Barrage/Bursting',
-		run: ({ monster, attackStyles, combatMethods, isInWilderness }) => {
+		run: ({ monster, attackStyles, combatMethods, isOnTask, isInWilderness, gearBank, osjsMon }) => {
 			const isBarraging = combatMethods.includes('barrage');
 			const isBursting = combatMethods.includes('burst');
 			const canBarrageMonster = monster.canBarrage || (monster.id === Monsters.Jelly.id && isInWilderness);
@@ -384,11 +437,12 @@ export const mainBoostEffects: (Boost | Boost[])[] = [
 				}
 			}
 
-			if (isBarraging && attackStyles.includes('magic') && monster.canBarrage) {
+			const { virtusBoost } = calculateVirtusBoost({ isInWilderness, gearBank, isOnTask, osjsMon });
+			if (isBarraging && attackStyles.includes('magic')) {
 				return {
-					percentageReduction: boostIceBarrage,
+					percentageReduction: boostIceBarrage + virtusBoost,
 					consumables: [iceBarrageConsumables],
-					message: `${boostIceBarrage}% for Ice Barrage`,
+					message: `${boostIceBarrage + virtusBoost}% for Ice Barrage${virtusBoost > 0 ? ` with ${virtusBoost / 2} Virtus pieces` : ''}`,
 					changes: {
 						bob: SlayerActivityConstants.IceBarrage,
 						attackStyles: newAttackStyles
@@ -396,11 +450,11 @@ export const mainBoostEffects: (Boost | Boost[])[] = [
 				};
 			}
 
-			if (isBursting && attackStyles.includes('magic')) {
+			if (isBursting && newAttackStyles.includes('magic')) {
 				return {
-					percentageReduction: boostIceBurst,
+					percentageReduction: boostIceBurst + virtusBoost,
 					consumables: [iceBurstConsumables],
-					message: `${boostIceBurst}% for Ice Burst`,
+					message: `${boostIceBurst + virtusBoost}% for Ice Burst`,
 					changes: {
 						bob: SlayerActivityConstants.IceBurst,
 						attackStyles: newAttackStyles
@@ -450,7 +504,7 @@ export const mainBoostEffects: (Boost | Boost[])[] = [
 							degItem.charges({
 								killableMon: monster,
 								osjsMonster: osjsMon!,
-								totalHP: (osjsMon?.data.hitpoints ?? 100) * quantity,
+								totalHP: (monster.customMonsterHP ?? osjsMon?.data?.hitpoints ?? 100) * quantity,
 								duration,
 								gearBank
 							})

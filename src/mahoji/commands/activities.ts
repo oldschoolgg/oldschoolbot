@@ -1,3 +1,4 @@
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { ownedItemOption } from '@/discord/index.js';
 import { canvasToBuffer, loadImage } from '@/lib/canvas/canvasUtil.js';
 import { Planks } from '@/lib/minions/data/planks.js';
@@ -302,16 +303,25 @@ export const activitiesCommand = defineCommand({
 					type: 'String',
 					name: 'name',
 					description: 'The name of the quest (optional).',
-					autocomplete: async ({ userId }: StringAutoComplete) => {
-						const user = await mUserFetch(userId);
-						let list = quests
-							.filter(i => !user.user.finished_quest_ids.includes(i.id))
-							.map(i => ({ name: i.name, value: i.name }));
-						if (list.length === 0) {
-							list = quests.map(i => ({ name: `${i.name} (completed)`, value: i.name }));
+					autocomplete: cachedAutocomplete({
+						async load({ getUser }) {
+							const user = await getUser();
+							return quests.map(quest => ({
+								name: quest.name,
+								completed: user.user.finished_quest_ids.includes(quest.id)
+							}));
+						},
+						match(candidates, { value }) {
+							const search = value.toLowerCase();
+							const matching = candidates.filter(
+								quest => !search || quest.name.toLowerCase().includes(search)
+							);
+							const unfinished = matching.filter(quest => !quest.completed);
+							return unfinished.length
+								? unfinished.map(quest => ({ name: quest.name, value: quest.name }))
+								: matching.map(quest => ({ name: `${quest.name} (completed)`, value: quest.name }));
 						}
-						return list;
-					},
+					}),
 					required: false
 				}
 			]
@@ -676,7 +686,7 @@ export const activitiesCommand = defineCommand({
 		if (isBusy) return busyStr;
 
 		if (options.other) {
-			return otherActivitiesCommand(interaction, options.other.activity);
+			return otherActivitiesCommand({ interaction, type: options.other.activity, user, channelId, rng });
 		}
 		if (options.birdhouses?.action === 'harvest') {
 			return birdhouseHarvestCommand(user, channelId, options.birdhouses.birdhouse);

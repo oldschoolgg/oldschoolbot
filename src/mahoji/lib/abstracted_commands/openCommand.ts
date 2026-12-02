@@ -44,6 +44,17 @@ export const OpenUntilItems = uniqueArr(allOpenables.map(i => i.allItems).flat(2
 		return 0;
 	});
 
+export function userOpenUntilItems(user: MUser, selected?: UnifiedOpenable) {
+	const openables = selected ? [selected] : allOpenables;
+	return OpenUntilItems.filter(item =>
+		openables.some(openable => {
+			if (!openable.allItems.includes(item.id)) return false;
+			const canOpenUntil = openable.canOpenUntil?.({ user, item });
+			return canOpenUntil ? canOpenUntil === true : true;
+		})
+	);
+}
+
 export async function abstractedOpenUntilCommand(
 	rng: RNGProvider,
 	user: MUser,
@@ -82,6 +93,9 @@ export async function abstractedOpenUntilCommand(
 		return `${openable.openedItem.name} doesn't drop ${openUntil.name}.`;
 	}
 
+	const eligibility = openable.canOpenUntil?.({ user, item: openUntil });
+	if (typeof eligibility === 'string') return eligibility;
+
 	let amountOfThisOpenableOwned = user.bank.amount(openableItem.id);
 	if (amountOfThisOpenableOwned === 0) return "You don't own any of that item.";
 
@@ -104,7 +118,7 @@ export async function abstractedOpenUntilCommand(
 	const totalLeaguesPoints = (await Cache.getRoboChimpUser(user.id)).leagues_points_total;
 	for (let i = 0; i < max; i++) {
 		cost.add(openable.openedItem.id);
-		const thisLoot = await getOpenableLoot({ openable, quantity: 1, user, rng, totalLeaguesPoints });
+		const thisLoot = await getOpenableLoot({ openable, quantity: 1, user, rng, totalLeaguesPoints, openedCountOffset: i, previousLoot: loot });
 		loot.add(thisLoot.bank);
 		amountOpened++;
 		targetCount = loot.amount(openUntil.id);

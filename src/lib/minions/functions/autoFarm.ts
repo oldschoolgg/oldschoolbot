@@ -36,6 +36,7 @@ export interface PrepareAutoFarmResult {
 	firstPrepareError: string | null;
 	errorString: string;
 	autoFarmPlan: AutoFarmStepData[];
+	blockedResponse: Awaited<CommandResponse> | null;
 }
 
 export async function planAutoFarmTrip(
@@ -129,6 +130,22 @@ export async function planAutoFarmTrip(
 			quantity: request.quantity
 		});
 
+		if (selection.blockedResponse) {
+			const autoFarmPlan = buildAutoFarmPlan(plannedSteps, Date.now());
+			return {
+				plannedSteps,
+				totalDuration: selection.updatedTotalDuration,
+				totalCost,
+				maxTripLength,
+				skippedDueToTripLength: skippedDueToTripLength || selection.skippedDueToTripLength,
+				skippedPatchNamesDueToTripLength: [...skippedPatchNamesDueToTripLength],
+				firstPrepareError,
+				errorString,
+				autoFarmPlan,
+				blockedResponse: selection.blockedResponse
+			};
+		}
+
 		totalDuration = selection.updatedTotalDuration;
 		skippedDueToTripLength = skippedDueToTripLength || selection.skippedDueToTripLength;
 		if (!selection.planned && selection.firstError && !firstPrepareError) {
@@ -147,7 +164,8 @@ export async function planAutoFarmTrip(
 		skippedPatchNamesDueToTripLength: [...skippedPatchNamesDueToTripLength],
 		firstPrepareError,
 		errorString,
-		autoFarmPlan
+		autoFarmPlan,
+		blockedResponse: null
 	};
 }
 
@@ -171,8 +189,13 @@ export async function autoFarm(
 		skippedPatchNamesDueToTripLength,
 		firstPrepareError,
 		errorString,
-		autoFarmPlan
+		autoFarmPlan,
+		blockedResponse
 	} = planning;
+
+	if (blockedResponse) {
+		return blockedResponse;
+	}
 
 	if (plannedSteps.length === 0) {
 		if (firstPrepareError !== null) {
@@ -268,10 +291,7 @@ export async function autoFarm(
 	const patchGroupCount = summaryLines.length;
 	let response = `${user.minionName} is now auto farming ${patchGroupCount.toLocaleString()} patch group${
 		patchGroupCount === 1 ? '' : 's'
-	}, the trip will return in about ${formatTripDuration(
-		user,
-		totalDuration
-	)}:\n\n**Patches:**\n${summaryLines.join('\n')}`;
+	}, the trip will return ${formatTripDuration(user, totalDuration)}:\n\n**Patches:**\n${summaryLines.join('\n')}`;
 
 	const itemsUsed = formatItemsUsed(totalCost);
 	if (itemsUsed.length > 0) {

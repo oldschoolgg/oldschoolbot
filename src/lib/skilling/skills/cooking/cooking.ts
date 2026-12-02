@@ -5,7 +5,22 @@ import { itemID } from 'oldschooljs';
 
 import { type Cookable, defineSkill } from '@/lib/skilling/types.js';
 
+export enum CookingMethodEnum {
+	Default = 0,
+	KarambwanShop = 1
+}
+
 export const Cookables: Cookable[] = [
+	{
+		level: 13,
+		xp: 90,
+		id: itemID('Cooked t-bone steak'),
+		name: 'T-bone steak',
+		inputCookables: { [itemID('Raw t-bone steak')]: 1 },
+		stopBurnAt: 49,
+		burnKourendBonus: [46, 46, 46, 46],
+		burntCookable: itemID('Burnt t-bone steak')
+	},
 	{
 		level: 1,
 		xp: 30,
@@ -299,6 +314,17 @@ export const Cookables: Cookable[] = [
 	},
 	...bsoCookables
 ];
+
+export const CookingMethods = [
+	{
+		type: CookingMethodEnum.KarambwanShop,
+		name: 'Karambwan Shop Cook + Drop',
+		aliases: ['karambwan shop', 'karambwan shop cook', 'karambwan shop cook drop'],
+		level: 92,
+		gpCost: 133,
+		quantityPerHour: 2450
+	}
+] as const;
 
 const Cooking = defineSkill({
 	aliases: ['cooking', 'cook'],

@@ -17,7 +17,7 @@ const perkTierHotCache = new LRUCache<string, PerkTierHotCacheEntry>({
 	updateAgeOnGet: false
 });
 
-function setHotCache(userId: string, tier: number) {
+export function setHotCache(userId: string, tier: number) {
 	perkTierHotCache.set(userId, { tier, expires: Date.now() + PerkTierHotTTL });
 }
 

@@ -115,10 +115,12 @@ function getSlayerContext({
 
 	let effectiveSlayed = quantitySlayed;
 
-	// TODO: is this even right? it looks wrong
+	// If the task is NOT Zammy, you get 2 per Zammy kill
+	// (Not on Zammy task but Killing Kril means must be a greater demons task)
 	if (monsterID === EMonster.KRIL_TSUTSAROTH && slayerTaskMonsterID !== Monsters.KrilTsutsaroth.id) {
 		effectiveSlayed = quantitySlayed * 2;
 	} else if (monsterID === EMonster.KREEARRA && slayerTaskMonsterID !== Monsters.Kreearra.id) {
+		// 4 Aviansies
 		effectiveSlayed = quantitySlayed * 4;
 	} else if (
 		monsterID === EMonster.GROTESQUE_GUARDIANS &&
@@ -161,6 +163,7 @@ interface newOptions {
 	hasKourendElite: boolean;
 	kcBank: KCBank;
 	gearBank: GearBank;
+	metamorphUnlocks?: Bank;
 	slayerInfo: CurrentSlayerInfo;
 	slayerUnlocks: SlayerTaskUnlocksEnum[];
 	tertiaryItemPercentageChanges: ReturnType<MUser['buildTertiaryItemChanges']>;
@@ -389,10 +392,17 @@ export function doMonsterTrip(data: newOptions) {
 
 	if (!wiped) {
 		if (monster.specialLoot) {
-			monster.specialLoot({ loot, ownedItems: gearBank.bank, quantity: finalQuantity, cl: data.cl });
+			monster.specialLoot({
+				loot,
+				ownedItems: gearBank.bank,
+				metamorphUnlocks: data.metamorphUnlocks,
+				quantity: finalQuantity,
+				cl: data.cl,
+				bitfield
+			});
 		}
 		if (
-			monster.name.toLowerCase() === 'unicorn' &&
+			monster.id === Monsters.Unicorn.id &&
 			gearBank.hasEquipped('Iron dagger') &&
 			!gearBank.hasEquippedOrInBank('Clue hunter cloak') &&
 			!gearBank.hasEquippedOrInBank('Clue hunter boots')
@@ -415,18 +425,13 @@ export function doMonsterTrip(data: newOptions) {
 				}
 			}
 		}
-		if (
-			monster.id === Monsters.Unicorn.id &&
-			gearBank.hasEquipped('Iron dagger') &&
-			!gearBank.hasEquippedOrInBank('Clue hunter cloak')
-		) {
-			loot.add('Clue hunter cloak');
-			loot.add('Clue hunter boots');
-			messages.push(
-				'\nWhile killing a Unicorn, you discover some strange clothing in the ground - you pick them up.'
-			);
+		const bullBones = loot.amount('Bull bones');
+		if (bullBones > 0) {
+			loot.remove('Bull bones', bullBones);
+			updateBank.collectionLogOnlyBank.add('Bull bones', bullBones);
+			updateBank.xpBank.add('prayer', bullBones * 40);
+			messages.push(`Your minion buried ${bullBones} bull bones.`);
 		}
-
 		updateBank.itemLootBank.add(loot);
 		updateBank.xpBank.add(
 			addMonsterXPRaw({
@@ -495,6 +500,7 @@ export function doMonsterTrip(data: newOptions) {
 			monster,
 			loot,
 			gearBank,
+			metamorphUnlocks: data.metamorphUnlocks,
 			updateBank,
 			rng
 		});
@@ -552,7 +558,8 @@ export const monsterTask: MinionTask = {
 				monster_scores: true,
 				recently_killed_monsters: true,
 				on_task_monster_scores: true,
-				on_task_with_mask_monster_scores: true
+				on_task_with_mask_monster_scores: true,
+				metamorph_unlocks: true
 			},
 			create: { user_id: BigInt(user.id) },
 			update: {}
@@ -570,6 +577,7 @@ export const monsterTask: MinionTask = {
 				slayerInfo.assignedTask?.monster?.id === data.mi
 			),
 			gearBank: user.gearBank,
+			metamorphUnlocks: new Bank(stats.metamorph_unlocks as ItemBank),
 			kcBank: safelyMakeKCBank(stats.monster_scores),
 			hasKourendHard: user.hasDiary('kourend&kebos.hard'),
 			hasKourendElite: user.hasDiary('kourend&kebos.elite'),
@@ -653,7 +661,7 @@ export const monsterTask: MinionTask = {
 			return;
 		}
 		const { itemTransactionResult, rawResults } = resultOrError;
-		messages.push(...rawResults.filter(r => typeof r === 'string'));
+		messages.push(...rawResults.filter(r => typeof r === 'string' && r.trim().length > 0));
 		const str = `${user}, ${user.minionName} finished killing ${quantity} ${monster.name} (${calcPerHour(data.q, data.duration).toFixed(1)}/hr), you now have ${newKC} KC.`;
 
 		let image: Awaited<ReturnType<typeof makeBankImage>> | undefined;

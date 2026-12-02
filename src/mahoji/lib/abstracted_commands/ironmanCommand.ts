@@ -2,6 +2,7 @@ import { ButtonBuilder, ButtonStyle, InteractionID } from '@oldschoolgg/discord'
 import type { ItemBank } from 'oldschooljs';
 
 import { Prisma } from '@/prisma/main.js';
+import { invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import { BitField, DELETED_USER_ID } from '@/lib/constants.js';
 import { assert } from '@/lib/util/logError.js';
 
@@ -130,7 +131,9 @@ Type \`confirm permanent ironman\` if you understand the above information, and 
 		| 'id'
 		| 'pets'
 		| 'RSN'
-		| 'bitfield';
+		| 'bitfield'
+		| 'minion_ironman'
+		| 'minion_hasBought';
 
 	const bitFieldsToKeep: BitField[] = [
 		BitField.PatronTier1,
@@ -144,7 +147,8 @@ Type \`confirm permanent ironman\` if you understand the above information, and 
 		BitField.HasPermanentTierOne,
 		BitField.DisabledRandomEvents,
 		BitField.AlwaysSmallBank,
-		BitField.PatronTier6
+		BitField.PatronTier6,
+		BitField.OriginalCyrSupporter
 	];
 
 	const createOptions: Required<Pick<Prisma.UserCreateInput, KeysThatArentReset>> = {
@@ -155,7 +159,9 @@ Type \`confirm permanent ironman\` if you understand the above information, and 
 		minion_bought_date: user.user.minion_bought_date,
 		RSN: user.user.RSN,
 		pets: user.user.pets as ItemBank,
-		bitfield: bitFieldsToKeep.filter(i => user.bitfield.includes(i))
+		bitfield: bitFieldsToKeep.filter(i => user.bitfield.includes(i)),
+		minion_ironman: true,
+		minion_hasBought: true
 	};
 
 	// Ensure deleted user exists
@@ -201,6 +207,22 @@ Type \`confirm permanent ironman\` if you understand the above information, and 
 	await prisma.userCounter.deleteMany({ where: { user_id: BigInt(user.id) } });
 	await prisma.jsonBank.deleteMany({ where: { user_id: user.id } });
 
+	await prisma.gearPreset.deleteMany({ where: { user_id: user.id } });
+	await prisma.reclaimableItem.deleteMany({ where: { user_id: user.id } });
+	await prisma.tableBank.deleteMany({ where: { user_id: user.id } });
+	await prisma.shootingStars.deleteMany({ where: { user_id: user.id } });
+	await prisma.lootTrack.deleteMany({ where: { user_id: BigInt(user.id) } });
+	await prisma.lastManStandingGame.deleteMany({ where: { user_id: BigInt(user.id) } });
+	// Now we can delete the user
+	await prisma.user.deleteMany({
+		where: { id: user.id }
+	});
+	await prisma.user.create({
+		data: createOptions
+	});
+	invalidateAutocompleteCache(user.id);
+	await user.sync();
+
 	// Refund the leagues points they spent
 	const roboChimpUser = await Cache.getRoboChimpUser(user.id);
 	if (roboChimpUser.leagues_points_total >= 0) {
@@ -214,10 +236,6 @@ Type \`confirm permanent ironman\` if you understand the above information, and 
 		});
 	}
 
-	await user.update({
-		minion_ironman: true,
-		minion_hasBought: true
-	});
 	assert(
 		!user.user.GP && !user.user.QP && !user.user.skills_woodcutting,
 		`Ironman sanity check - ID: ${user.user.id}`

@@ -3,6 +3,7 @@ import { InventionID, inventionBoosts, inventionItemBoost } from '@/lib/bso/skil
 import { formatDuration, reduceNumByPercent, round, stringMatches, Time } from '@oldschoolgg/toolkit';
 import { Bank } from 'oldschooljs';
 
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import Constructables from '@/lib/skilling/skills/construction/constructables.js';
 import type { Skills } from '@/lib/types/index.js';
 import type { ConstructionActivityTaskOptions } from '@/lib/types/minions.js';
@@ -44,14 +45,17 @@ export const buildCommand = defineCommand({
 			name: 'name',
 			description: 'The object you want to build.',
 			required: true,
-			autocomplete: async ({ value, user }: StringAutoComplete) => {
-				return Constructables.filter(i => (!value ? true : i.name.toLowerCase().includes(value.toLowerCase())))
-					.filter(c => c.level <= user.skillsAsLevels.construction)
-					.map(i => ({
-						name: i.name,
-						value: i.name
-					}));
-			}
+			autocomplete: cachedAutocomplete({
+				async load({ getUser }) {
+					const user = await getUser();
+					return Constructables.filter(item => item.level <= user.skillsAsLevels.construction);
+				},
+				match(candidates, { value }) {
+					return candidates
+						.filter(i => !value || i.name.toLowerCase().includes(value.toLowerCase()))
+						.map(i => ({ name: i.name, value: i.name }));
+				}
+			})
 		},
 		{
 			type: 'Integer',
@@ -170,7 +174,7 @@ export const buildCommand = defineCommand({
 		let str = `${user.minionName} is now constructing ${quantity}x ${object.name}, it'll take around ${formatTripDuration(
 			user,
 			duration
-		)} to finish. Removed ${cost} from your bank. **${xpHr}**
+		)}. Removed ${cost} from your bank. **${xpHr}**
 
 You paid ${gpNeeded.toLocaleString()} GP, because you used ${invsPerTrip} inventories of planks.`;
 		if (boosts.length > 0) {

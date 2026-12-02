@@ -71,6 +71,34 @@ type RichErrorLogArgs = {
 	context?: AnyContextObj;
 };
 
+type ClockLogContext = {
+	duration: number;
+	source: string;
+	context?: LogContext;
+	stack?: string;
+};
+
+function logClock({ source, duration, context, stack }: ClockLogContext) {
+	console.log(`${process.uptime()}s: ${source} took ${duration}ms`);
+	const ctx = {
+		source,
+		duration,
+		...(context ?? {}),
+		stack
+	};
+
+	return prisma.systemLogs
+		.create({
+			data: {
+				type: 'CLOCK',
+				msg: source,
+				stack,
+				data: ctx as any
+			}
+		})
+		.catch();
+}
+
 function toError(value: unknown): Error {
 	if (value instanceof Error) {
 		return value;
@@ -108,13 +136,21 @@ function logError(args: string | Error | RichErrorLogArgs, ctx?: LogContext): vo
 
 	const type: SystemLogsType = err instanceof UserError ? 'USER_ERROR' : 'ERROR';
 	let context = richArgs?.context ?? {};
+	if (interaction) {
+		context = {
+			user_id: interaction.userId,
+			channel_id: interaction.channelId,
+			guild_id: interaction.guildId,
+			...context
+		};
+	}
 	if (ctx) context = { ...context, ...ctx };
 	const message = richArgs?.message ?? err.message;
 	const stack = richArgs?.stack ?? err.stack;
 
 	const unknownInteraction = 'code' in err && err.code === 10062;
 
-	if (err instanceof UserError && !unknownInteraction && interaction) {
+	if (!unknownInteraction && interaction) {
 		Logging.logDebug('UserError encountered, sending message to user.', {
 			error: err.message,
 			user_id: interaction.userId
@@ -171,7 +207,8 @@ function logError(args: string | Error | RichErrorLogArgs, ctx?: LogContext): vo
 const LoggingGlobal = {
 	logError,
 	logDebug,
-	logPerf
+	logPerf,
+	logClock
 };
 
 declare global {

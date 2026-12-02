@@ -242,8 +242,16 @@ export const mineCommand = defineCommand({
 			name: 'name',
 			description: 'The thing you want to mine.',
 			required: true,
-			autocomplete: async ({ value }: StringAutoComplete) => {
-				return [...Mining.Ores.map(i => i.name), Mining.MotherlodeMine.name]
+			autocomplete: async ({ value, options }: StringAutoComplete) => {
+				const ores = Mining.Ores.filter(
+					ore =>
+						options.powermine !== 'true' ||
+						(!(ore.fixedRatePerHour && ore.outputMultiplier && ore.outputId) &&
+							(ore.bankingTime !== 0 || ore.name === 'Daeyalt essence rock'))
+				);
+				const names = ores.map(ore => ore.name);
+				if (options.powermine !== 'true') names.push(Mining.MotherlodeMine.name);
+				return names
 					.filter(name => (!value ? true : name.toLowerCase().includes(value.toLowerCase())))
 					.map(i => ({
 						name: i,

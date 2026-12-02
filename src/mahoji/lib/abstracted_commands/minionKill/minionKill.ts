@@ -40,7 +40,9 @@ export async function minionKillCommand(
 	wilderness: boolean | undefined,
 	_solo: boolean | undefined
 ): CommandResponse {
-	if (inputQuantity !== undefined && inputQuantity < 1) return 'Quantity must be greater than 0.';
+	if (inputQuantity !== undefined && (!Number.isSafeInteger(inputQuantity) || inputQuantity < 1)) {
+		return 'Quantity must be a positive whole number.';
+	}
 	if (await user.minionIsBusy()) {
 		return 'Your minion is busy.';
 	}
@@ -52,6 +54,7 @@ export async function minionKillCommand(
 		name = 'Ogress Warrior';
 	}
 	if (stringMatches(name, 'colosseum')) return colosseumCommand(interaction, inputQuantity);
+	if (stringMatches(name, 'doom')) return 'Use `/delves doom` to fight the Doom of Mokhaiotl.';
 	if (stringMatches(name, 'zalcano')) return zalcanoCommand(rng, user, channelId, inputQuantity);
 	if (stringMatches(name, 'tempoross')) return temporossCommand(user, channelId, inputQuantity);
 	if (name.toLowerCase().includes('nightmare')) return nightmareCommand(user, channelId, name, inputQuantity);
@@ -76,8 +79,8 @@ export async function minionKillCommand(
 
 	let monster = findMonster(name);
 
-	const matchedRevenantMonster = revenantMonsters.find(monster =>
-		monster.aliases.some(alias => stringMatches(alias, name))
+	const matchedRevenantMonster = revenantMonsters.find(revenantMonster =>
+		revenantMonster.aliases.some(alias => stringMatches(alias, name))
 	);
 	if (matchedRevenantMonster) {
 		monster = matchedRevenantMonster;
@@ -120,6 +123,7 @@ export async function minionKillCommand(
 		favoriteFood: user.user.favorite_food,
 		bitfield: user.bitfield,
 		disabledInventions: user.user.disabled_inventions,
+		hasWildyEliteDiary: user.hasDiary('wilderness.elite'),
 		currentPeak: generateDailyPeakIntervals().currentPeak,
 		islandUpgrades: (user.user.island_upgrades as IslandUpgradeTiers) ?? defaultIslandUpgrades,
 		rng

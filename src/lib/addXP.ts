@@ -17,7 +17,9 @@ import { bold } from '@oldschoolgg/discord';
 import { Events, formatOrdinal, increaseNumByPercent, notEmpty, Time, toTitleCase } from '@oldschoolgg/toolkit';
 import { convertLVLtoXP, convertXPtoLVL, type Item, Items, resolveItems, toKMB } from 'oldschooljs';
 
-import { type User, UserEventType } from '@/prisma/main.js';
+import { UserEventType } from '@/prisma/main/enums.js';
+import type { User } from '@/prisma/main.js';
+import { invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import { BitField, globalConfig, MAX_LEVEL, MAX_LEVEL_XP, MAX_TOTAL_LEVEL, MAX_XP } from '@/lib/constants.js';
 import { skillEmoji } from '@/lib/data/emojis.js';
 import { getSimilarItems } from '@/lib/data/similarItems.js';
@@ -452,6 +454,9 @@ export async function addXP(user: MUser, params: AddXpParams): Promise<string> {
 	await prisma.$queryRawUnsafe(
 		`UPDATE users SET "skills.${params.skillName}" = ${Math.floor(newXP)} WHERE id = '${user.id}';`
 	);
+	if (newLevel !== currentLevel && ['construction', 'farming', 'thieving'].includes(params.skillName)) {
+		invalidateAutocompleteCache(user.id);
+	}
 	(user.user as User)[`skills_${params.skillName}`] = BigInt(Math.floor(newXP));
 	user.updateProperties();
 

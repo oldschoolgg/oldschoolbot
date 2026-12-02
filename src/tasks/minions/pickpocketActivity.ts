@@ -70,7 +70,7 @@ export const pickpocketTask: MinionTask = {
 		let rogueOutfitBoostActivated = false;
 
 		const updateBank = new UpdateBank();
-		const { petDropRate } = skillingPetDropRate(user, 'thieving', obj.petChance);
+		const { petDropRate } = skillingPetDropRate(user, 'thieving', obj.petChance ?? 0);
 
 		const userTertChanges = user.buildTertiaryItemChanges();
 		const roguesChance = Thieving.rogueOutfitPercentBonus(user);

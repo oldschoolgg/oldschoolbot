@@ -99,9 +99,9 @@ export async function mageTrainingArenaBuyCommand(user: MUser, input = '') {
 }
 
 export async function mageTrainingArenaPointsCommand(user: MUser) {
-	const parsedUser = await user.fetchMinigames();
+	const minigame = await user.fetchMinigames();
 
-	return `You have **${parsedUser.pizazz_points.toLocaleString()}** Pizazz points.
+	return `You have **${minigame.pizazz_points.toLocaleString()}** Pizazz points.
 **Pizazz Points Per Hour:** ${pizazzPointsPerHour}
 ${mageTrainingArenaBuyables
 	.map(i => `${i.item.name} - ${i.cost} pts - ${formatDuration((i.cost / pizazzPointsPerHour) * (Time.Minute * 60))}`)
@@ -138,5 +138,5 @@ export async function mageTrainingArenaStartCommand(user: MUser, channelId: stri
 
 	return `${
 		user.minionName
-	} is now doing ${quantity} Magic Training Arena rooms. The trip will return in about around ${formatTripDuration(user, duration)}. Removed ${cost} from your bank.`;
+	} is now doing ${quantity} Magic Training Arena rooms. The trip will return ${formatTripDuration(user, duration)}. Removed ${cost} from your bank.`;
 }

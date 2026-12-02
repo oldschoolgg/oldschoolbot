@@ -34,7 +34,7 @@ import { Planks } from '@/lib/minions/data/planks.js';
 import { quests } from '@/lib/minions/data/quests.js';
 import Agility from '@/lib/skilling/skills/agility.js';
 import Constructables from '@/lib/skilling/skills/construction/constructables.js';
-import Cooking from '@/lib/skilling/skills/cooking/cooking.js';
+import Cooking, { CookingMethodEnum } from '@/lib/skilling/skills/cooking/cooking.js';
 import ForestryRations from '@/lib/skilling/skills/cooking/forestersRations.js';
 import { LeapingFish } from '@/lib/skilling/skills/cooking/leapingFish.js';
 import Crafting from '@/lib/skilling/skills/crafting/index.js';
@@ -73,6 +73,7 @@ import type {
 	CutLeapingFishActivityTaskOptions,
 	DarkAltarOptions,
 	DiscoBloodbathActivityTaskOptions,
+	DoomTaskOptions,
 	EnchantingActivityTaskOptions,
 	FarmingActivityTaskOptions,
 	FightCavesActivityTaskOptions,
@@ -109,6 +110,7 @@ import type {
 	TOAOptions,
 	ValeTotemsActivityTaskOptions,
 	WoodcuttingActivityTaskOptions,
+	YamaActivityTaskOptions,
 	ZalcanoActivityTaskOptions
 } from '@/lib/types/minions.js';
 import { formatTripDuration } from '@/lib/util/minionUtils.js';
@@ -123,8 +125,7 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 	}
 
 	const durationRemaining = currentTask.finishDate - Date.now();
-	const loneFormattedDuration = `${formatTripDuration(user, durationRemaining)}`;
-	const formattedDuration = `${loneFormattedDuration} remaining.`;
+	const formattedDuration = `Expected to finish ${formatTripDuration(user, durationRemaining)}.`;
 
 	switch (currentTask.type) {
 		case 'MonsterKilling': {
@@ -141,6 +142,11 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 			return `${name} is currently killing ${data.q}x ${monster?.name} with a party of ${
 				data.users.length
 			}. ${formattedDuration}`;
+		}
+
+		case 'Yama': {
+			const data = currentTask as YamaActivityTaskOptions;
+			return `${name} is currently ${data.solo ? 'soloing' : 'duoing'} ${data.quantity}x Yama. ${formattedDuration}`;
 		}
 
 		case 'ClueCompletion': {
@@ -173,7 +179,13 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 		case 'Cooking': {
 			const data = currentTask as CookingActivityTaskOptions;
 
-			const cookable = Cooking.Cookables.find(cookable => cookable.id === data.cookableID);
+			if (data.method === CookingMethodEnum.KarambwanShop) {
+				return `${name} is currently buying, cooking and dropping ${data.quantity}x karambwans. ${formattedDuration} Your ${
+					Emoji.Cooking
+				} Cooking level is ${user.skillsAsLevels.cooking}`;
+			}
+
+			const cookable = Cooking.Cookables.find(item => item.id === data.cookableID);
 
 			return `${name} is currently cooking ${data.quantity}x ${cookable?.name}. ${formattedDuration} Your ${
 				Emoji.Cooking
@@ -198,13 +210,13 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 			return `${name} is currently mining ${ore?.name}. ${
 				data.fakeDurationMax === data.fakeDurationMin
 					? formattedDuration
-					: `approximately ${formatTripDuration(
+					: `Expected to finish between ${formatTripDuration(
 							user,
 							rng.randomVariation(reduceNumByPercent(durationRemaining, 25), 20)
-						)} **to** ${formatTripDuration(
+						)} and ${formatTripDuration(
 							user,
 							rng.randomVariation(increaseNumByPercent(durationRemaining, 25), 20)
-						)} remaining.`
+						)}.`
 			} Your ${Emoji.Mining} Mining level is ${user.skillsAsLevels.mining}`;
 		}
 
@@ -214,13 +226,13 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 			return `${name} is currently mining at the Motherlode Mine. ${
 				data.fakeDurationMax === data.fakeDurationMin
 					? formattedDuration
-					: `approximately ${formatTripDuration(
+					: `Expected to finish between ${formatTripDuration(
 							user,
 							rng.randomVariation(reduceNumByPercent(durationRemaining, 25), 20)
-						)} **to** ${formatTripDuration(
+						)} and ${formatTripDuration(
 							user,
 							rng.randomVariation(increaseNumByPercent(durationRemaining, 25), 20)
-						)} remaining.`
+						)}.`
 			} Your ${Emoji.Mining} Mining level is ${user.skillsAsLevels.mining}`;
 		}
 
@@ -296,13 +308,13 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 			return `${name} is currently chopping ${log?.name}. ${
 				data.fakeDurationMax === data.fakeDurationMin
 					? formattedDuration
-					: `approximately ${formatTripDuration(
+					: `Expected to finish between ${formatTripDuration(
 							user,
 							rng.randomVariation(reduceNumByPercent(durationRemaining, 25), 20)
-						)} **to** ${formatTripDuration(
+						)} and ${formatTripDuration(
 							user,
 							rng.randomVariation(increaseNumByPercent(durationRemaining, 25), 20)
-						)} remaining.`
+						)}.`
 			} Your ${Emoji.Woodcutting} Woodcutting level is ${user.skillsAsLevels.woodcutting}`;
 		}
 		case 'Runecraft': {
@@ -329,7 +341,7 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 			const durationRemaining = data.finishDate - data.duration + data.fakeDuration - Date.now();
 			return `${name} is currently attempting the ${Emoji.AnimatedFireCape} **Fight caves** ${
 				Emoji.TzRekJad
-			}. If they're successful and don't die, the trip should take ${formatTripDuration(user, durationRemaining)}.`;
+			}. If they're successful and don't die, they should finish ${formatTripDuration(user, durationRemaining)}.`;
 		}
 		case 'TitheFarm': {
 			return `${name} is currently farming at the **Tithe Farm**. ${formattedDuration}`;
@@ -352,7 +364,7 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 		}
 		case 'CutLeapingFish': {
 			const data = currentTask as CutLeapingFishActivityTaskOptions;
-			const barbarianFish = LeapingFish.find(item => item.item.id === data.id);
+			const barbarianFish = LeapingFish.find(item => item.item.id === data.fishID);
 
 			return `${name} is currently cutting ${data.quantity}x ${
 				barbarianFish?.item.name
@@ -369,6 +381,12 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 		case 'Wintertodt': {
 			const data = currentTask as ActivityTaskOptionsWithQuantity;
 			return `${name} is currently fighting Wintertodt ${data.quantity}x times. ${formattedDuration}`;
+		}
+		case 'MasteringMixologyContract': {
+			return `${name} is currently completing ${currentTask.quantity}x Mastering Mixology contracts. ${formattedDuration}`;
+		}
+		case 'MixologyPasteCreation': {
+			return `${name} is currently making paste from ${currentTask.quantity}x ${currentTask.herbName}. ${formattedDuration}`;
 		}
 		case 'Tempoross': {
 			return `${name} is currently fighting Tempoross. ${formattedDuration}`;
@@ -615,7 +633,6 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 				data.corrupted ? 'Corrupted' : 'Normal'
 			} Gauntlet. ${formattedDuration}`;
 		}
-
 		case 'CastleWars': {
 			const data = currentTask as MinigameActivityTaskOptionsWithNoChanges;
 			return `${name} is currently doing ${data.quantity}x Castle Wars games. ${formattedDuration}`;
@@ -685,38 +702,24 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 		case 'Inferno': {
 			const data = currentTask as InfernoOptions;
 			const durationRemaining = data.finishDate - data.duration + data.fakeDuration - Date.now();
-			return `${name} is currently attempting the Inferno, if they're successful and don't die, the trip should take ${formatTripDuration(
-				user,
-				durationRemaining
-			)}.`;
+			return `${name} is currently attempting the Inferno, if they're successful and don't die, they should finish ${formatTripDuration(user, durationRemaining)}.`;
 		}
 		case 'TheatreOfBlood': {
 			const data = currentTask as TheatreOfBloodTaskOptions;
 			const durationRemaining = data.finishDate - data.duration + data.fakeDuration - Date.now();
 
-			return `${name} is currently attempting the Theatre of Blood, if your team is successful and doesn't die, the trip should take ${formatTripDuration(
-				user,
-				durationRemaining
-			)}.`;
+			return `${name} is currently attempting the Theatre of Blood, if your team is successful and doesn't die, they should finish ${formatTripDuration(user, durationRemaining)}.`;
 		}
 		case 'LastManStanding': {
 			const data = currentTask as MinigameActivityTaskOptionsWithNoChanges;
 
-			return `${name} is currently doing ${
-				data.quantity
-			} Last Man Standing matches, the trip should take ${formatTripDuration(user, durationRemaining)}.`;
+			return `${name} is currently doing ${data.quantity} Last Man Standing matches. ${formattedDuration}`;
 		}
 		case 'BirthdayEvent': {
-			return `${name} is currently doing the Birthday Event! The trip should take ${formatTripDuration(
-				user,
-				durationRemaining
-			)}.`;
+			return `${name} is currently doing the Birthday Event! ${formattedDuration}`;
 		}
 		case 'TokkulShop': {
-			return `${name} is currently shopping at Tzhaar stores. The trip should take ${formatTripDuration(
-				user,
-				durationRemaining
-			)}.`;
+			return `${name} is currently shopping at Tzhaar stores. ${formattedDuration}`;
 		}
 		case 'Buy': {
 			const data = currentTask as BuyActivityTaskOptions;
@@ -726,19 +729,14 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 				tripBuyable?.quantity && tripBuyable.quantity > 0
 					? data.quantity / tripBuyable.quantity
 					: data.quantity;
-			return `${name} is currently buying ${quantity}x ${itemName}. The trip should take ${formatTripDuration(user, durationRemaining)}.`;
+			return `${name} is currently buying ${quantity}x ${itemName}. ${formattedDuration}`;
 		}
 		case 'TroubleBrewing': {
 			const data = currentTask as MinigameActivityTaskOptionsWithNoChanges;
-			return `${name} is currently doing ${
-				data.quantity
-			}x games of Trouble Brewing. The trip should take ${formatTripDuration(user, durationRemaining)}.`;
+			return `${name} is currently doing ${data.quantity}x games of Trouble Brewing. ${formattedDuration}`;
 		}
 		case 'PuroPuro': {
-			return `${name} is currently hunting in Puro-Puro. The trip should take ${formatTripDuration(
-				user,
-				durationRemaining
-			)}.`;
+			return `${name} is currently hunting in Puro-Puro. ${formattedDuration}`;
 		}
 		case 'Nex': {
 			const data = currentTask as BossActivityTaskOptions;
@@ -748,6 +746,10 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 			const data = currentTask as NewBossOptions;
 			return `${name} is currently killing ${data.quantity} King Goldemar, with a party of ${data.users.length}. ${formattedDuration}`;
 		}
+		case 'ArchonEvent':
+			return `${name} is currently fighting the Archon. ${formattedDuration}`;
+		case 'BurningDominion':
+			return `${'name'} is currently doing Burning Dominion. ${'formattedDuration'}`;
 		case 'KalphiteKing': {
 			return `${name} is currently killing the Kalphite King. ${formattedDuration}`;
 		}
@@ -822,24 +824,15 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 			)}.`;
 		}
 		case 'ShootingStars': {
-			return `${name} is currently mining a Crashed Star. The trip should take ${formatTripDuration(
-				user,
-				durationRemaining
-			)}.`;
+			return `${name} is currently mining a Crashed Star. ${formattedDuration}`;
 		}
 		case 'GiantsFoundry': {
 			return `${name} is currently creating ${
 				currentTask.quantity
-			}x giant weapons for Kovac in the Giants' Foundry minigame. The trip should take ${formatTripDuration(
-				user,
-				durationRemaining
-			)}.`;
+			}x giant weapons for Kovac in the Giants' Foundry minigame. ${formattedDuration}`;
 		}
 		case 'GuardiansOfTheRift': {
-			return `${name} is currently helping the Great Guardian to close the rift. The trip should take ${formatTripDuration(
-				user,
-				durationRemaining
-			)}.`;
+			return `${name} is currently helping the Great Guardian to close the rift. ${formattedDuration}`;
 		}
 		case 'FistOfGuthix': {
 			const data = currentTask as MinigameActivityTaskOptionsWithNoChanges;
@@ -860,54 +853,42 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 			} materials in the Tinkering Workshop. The trip should take ${formatDuration(durationRemaining)}.`;
 		}
 		case 'NightmareZone': {
-			return `${name} is currently killing Monsters in the Nightmare Zone. The trip should take ${formatTripDuration(
-				user,
-				durationRemaining
-			)}.`;
+			return `${name} is currently killing Monsters in the Nightmare Zone. ${formattedDuration}`;
 		}
 		case 'ShadesOfMorton': {
 			const data = currentTask as ShadesOfMortonOptions;
-			const log = shadesLogs.find(i => i.normalLog.id === data.logID)!;
+			const log = shadesLogs.find(i => i.oiledLog.id === data.logID)!;
 			const shade = shades.find(i => i.shadeName === data.shadeID)!;
 			return `${name} is currently doing ${data.quantity} trips of Shades of Mort'ton, cremating ${
 				shade.shadeName
-			} remains with ${log.oiledLog.name}! The trip should take ${formatTripDuration(user, durationRemaining)}.`;
+			} remains with ${log.oiledLog.name}! ${formattedDuration}`;
 		}
 		case 'ShadesOfMortonSacredOil': {
 			const data = currentTask as ShadesOfMortonSacredOilOptions;
-			return `${name} is currently sanctifying ${data.quantity} vials of Sacred oil. The trip should take ${formatTripDuration(user, durationRemaining)}.`;
+			return `${name} is currently sanctifying ${data.quantity} vials of Sacred oil. ${formattedDuration}`;
 		}
 		case 'ShadesOfMortonPyreLogs': {
 			const data = currentTask as ShadesOfMortonPyreLogsOptions;
 			const log = shadesLogs.find(i => i.normalLog.id === data.logID)!;
-			return `${name} is currently creating ${data.quantity} ${log.oiledLog.name}${data.quantity > 1 ? 's' : ''} The trip should take ${formatTripDuration(user, durationRemaining)}.`;
+			return `${name} is currently creating ${data.quantity}x ${log.oiledLog.name}. ${formattedDuration}`;
 		}
 		case 'ValeTotems': {
 			const data = currentTask as ValeTotemsActivityTaskOptions;
 			const logs = ValeTotemsDecorations.find(i => i.log.id === data.logId)!;
 			const item = ValeTotemsDecorations.find(i => i.item.id === data.itemId)!;
-			return `${name} is currently building ${logs.log.name} totems, carving them, and decorating them with ${item.item.name} around the valley for ${data.quantity} laps. The trip should take ${formatTripDuration(
-				user,
-				durationRemaining
-			)}.`;
+			return `${name} is currently building ${logs.log.name} totems, carving them, and decorating them with ${item.item.name} around the valley for ${data.quantity} laps. ${formattedDuration}`;
 		}
 		case 'TombsOfAmascut': {
 			const data = currentTask as TOAOptions;
 			const durationRemaining = data.finishDate - data.duration + data.fakeDuration - Date.now();
 
-			return `${name} is currently attempting the Tombs of Amascut, if your team is successful and doesn't die, the trip should take ${formatTripDuration(
-				user,
-				durationRemaining
-			)}.`;
+			return `${name} is currently attempting the Tombs of Amascut, if your team is successful and doesn't die, they should finish ${formatTripDuration(user, durationRemaining)}.`;
 		}
 		case 'UnderwaterAgilityThieving': {
 			return `${name} is currently doing Underwater Agility and Thieving. ${formattedDuration}`;
 		}
 		case 'StrongholdOfSecurity': {
-			return `${name} is currently doing the Stronghold of Security! The trip should take ${formatTripDuration(
-				user,
-				durationRemaining
-			)}.`;
+			return `${name} is currently doing the Stronghold of Security! ${formattedDuration}`;
 		}
 		case 'BalthazarsBigBonanza': {
 			return `${name} is currently performing at Balthazars Big Bonanza, the trip should take ${formatDuration(
@@ -926,20 +907,30 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 			return `${name} is currently collecting ingredients, the trip should take ${formatDuration(durationRemaining)}.`;
 		}
 		case 'CombatRing': {
-			return `${name} is currently fighting in the Combat Ring! Only another ${loneFormattedDuration}!`;
+			return `${name} is currently fighting in the Combat Ring! ${formattedDuration}`;
 		}
 		case 'SpecificQuest': {
 			const data = currentTask as SpecificQuestOptions;
 			return `${name} is currently doing the ${
 				quests.find(i => i.id === data.questID)?.name
-			}! The trip should be done in about ${loneFormattedDuration}.`;
+			}! ${formattedDuration}`;
 		}
 		case 'Mortimer':
 			return `${name} is currently fighting Maledict Mortimer! The trip should take ${formatDuration(
 				durationRemaining
 			)}.`;
 		case 'Colosseum': {
-			return `${name} is currently attempting the Colosseum, if they are successful, the trip should have about ${formattedDuration}.`;
+			return `${name} is currently attempting the Colosseum, if they are successful. ${formattedDuration}`;
+		}
+		case 'DoomOfMokhaiotl': {
+			const data = currentTask as DoomTaskOptions;
+			const durationRemaining = data.finishDate - data.duration + data.fakeDuration - Date.now();
+			if (durationRemaining < 0) {
+				return `${name} is finishing up their last Delve attempt at the Doom of Mokhaiotl, and will be back shortly...`;
+			}
+			return `${name} is currently attempting the Doom of Mokhaiotl (targeting delve **${
+				data.targetDelve
+			}**). Expected to finish around ${formatTripDuration(user, durationRemaining)}.`;
 		}
 		case 'HalloweenEvent':
 			return `${name} is doing the Halloween event! The trip should take ${formatDuration(durationRemaining)}.`;
@@ -978,6 +969,10 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 		case 'TrickOrTreat':
 		case 'Revenants': {
 			throw new Error(`Removed`);
+		}
+		default: {
+			const unhandled: never = currentTask;
+			throw new Error(`Unhandled activity: ${JSON.stringify(unhandled)}`);
 		}
 	}
 }

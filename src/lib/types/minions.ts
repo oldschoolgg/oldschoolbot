@@ -8,6 +8,7 @@ import type { SlayerActivityConstants } from '@/lib/minions/data/combatConstants
 import type { AttackStyles } from '@/lib/minions/functions/index.js';
 import type { MinigameName } from '@/lib/settings/minigames.js';
 import type { UnderwaterAgilityThievingTrainingSkill } from '@/lib/skilling/skills/agility.js';
+import type { CookingMethodEnum } from '@/lib/skilling/skills/cooking/cooking.js';
 import type { IPatchData } from '@/lib/skilling/skills/farming/utils/types.js';
 import type { SharkLureQuantity } from '@/lib/skilling/skills/fishing/fishingUtil.js';
 import type { TwitcherGloves } from '@/lib/skilling/skills/woodcutting/woodcutting.js';
@@ -46,7 +47,6 @@ export interface ActivityTaskOptionsWithNoChanges extends ActivityTaskOptions {
 		| 'AerialFishing'
 		| 'SoulWars'
 		| 'RoguesDenMaze'
-		| 'CastleWars'
 		| 'MageArena'
 		| 'MageTrainingArena'
 		| 'BlastFurnace'
@@ -157,6 +157,7 @@ export interface CookingActivityTaskOptions extends ActivityTaskOptions {
 	type: 'Cooking';
 	cookableID: number;
 	quantity: number;
+	method?: CookingMethodEnum;
 }
 
 export interface ConstructionActivityTaskOptions extends ActivityTaskOptions {
@@ -219,6 +220,7 @@ export interface MiningActivityTaskOptions extends ActivityTaskOptions {
 	fakeDurationMin: number;
 	oreID: number;
 	quantity: number;
+	minedQuantity?: number;
 	powermine: boolean;
 	iQty?: number;
 }
@@ -494,6 +496,17 @@ export interface MahoganyHomesActivityTaskOptions extends MinigameActivityTaskOp
 	tier: number;
 }
 
+export interface MasteringMixologyContractActivityTaskOptions extends MinigameActivityTaskOptions {
+	type: 'MasteringMixologyContract';
+	quantity: number;
+	contractIDs?: number[];
+}
+
+export interface MasteringMixologyContractCreatingTaskOptions extends MinigameActivityTaskOptions {
+	type: 'MixologyPasteCreation';
+	herbName: string;
+}
+
 export interface BossActivityTaskOptions extends ActivityTaskOptions {
 	type: 'Nex' | 'KalphiteKing';
 	users: string[];
@@ -591,6 +604,25 @@ export interface GroupMonsterActivityTaskOptions extends Omit<MonsterActivityTas
 	users: string[];
 }
 
+export interface YamaActivityTaskOptions extends ActivityTaskOptions {
+	type: 'Yama';
+	quantity: number;
+	iQty?: number;
+	leader: string;
+	users: string[];
+	solo?: boolean;
+	perKillTime: number;
+	teamMembers: YamaTeamMember[];
+}
+
+export interface YamaTeamMember {
+	id: string;
+	contribution: number;
+	deathChance: number;
+	kc: number;
+	attackStyles: AttackStyles[];
+}
+
 export interface RaidsOptions extends ActivityTaskOptionsWithUsers {
 	type: 'Raids';
 	leader: string;
@@ -625,6 +657,28 @@ export interface ColoTaskOptions extends ActivityTaskOptions {
 	venatorBowCharges: number;
 	bloodFuryCharges: number;
 	voidStaffCharges: number;
+}
+
+// A Delve Trek is one complete Doom attempt from Delve 1 until cash-out, a unique stop, or death.
+export interface DoomActivityTrekData {
+	dur: number;
+	dead: boolean;
+	lastDelve: number;
+	loot?: ItemBank;
+	diedAt?: number;
+	ayak?: number;
+}
+
+export interface DoomTaskOptions extends ActivityTaskOptions {
+	type: 'DoomOfMokhaiotl';
+	targetDelve: number;
+	treks: DoomActivityTrekData[];
+	refund?: ItemBank;
+	refundAmmo?: ItemBank;
+	fakeDuration: number;
+	quantity?: number;
+	stopOnUnique?: boolean;
+	disableZcbBoost?: boolean;
 }
 
 type UserID = string;
@@ -754,11 +808,13 @@ export type ActivityTaskData =
 	| CollectingOptions
 	| RaidsOptions
 	| GauntletOptions
+	| YamaActivityTaskOptions
 	| CastingActivityTaskOptions
 	| EnchantingActivityTaskOptions
 	| ConstructionActivityTaskOptions
 	| HunterActivityTaskOptions
-	| ZalcanoActivityTaskOptions
+	| MasteringMixologyContractActivityTaskOptions
+	| MasteringMixologyContractCreatingTaskOptions
 	| SawmillActivityTaskOptions
 	| ButlerActivityTaskOptions
 	| FarmingActivityTaskOptions
@@ -824,5 +880,6 @@ export type ActivityTaskData =
 	| CutLeapingFishActivityTaskOptions
 	| CreateForestersRationsActivityTaskOptions
 	| ColoTaskOptions
+	| DoomTaskOptions
 	| DiscoBloodbathActivityTaskOptions
 	| BSOActivityTaskData;

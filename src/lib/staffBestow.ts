@@ -67,6 +67,7 @@ export const ZExtraSettings = z
 			.transform(value => value ?? true),
 		return_ephemeral: z.enum(['default', 'explicit']).default('default'),
 		edit_reply: z.enum(['edit', 'noedit']).default('edit'),
+		metamorph_random_default: z.boolean().default(false),
 		return_behavior: z.enum(['prefer_webhooks', 'prefer_followUps']).default('prefer_followUps')
 	})
 	.strict();

@@ -1,3 +1,6 @@
+const DOSSIER_RITE_GUARANTEE_KC = 100;
+const DOSSIER_SCROLL_NAME = 'Chasm teleport scroll';
+const DOSSIER_RITE_NAME = 'Rite of vile transference';
 import { bsoOpenables } from '@/lib/bso/openables/bsoOpenables.js';
 
 import type { IFarmingContract } from '@oldschoolgg/schemas';
@@ -6,6 +9,7 @@ import { percentChance, randInt } from 'node-rng';
 import {
 	Bank,
 	BrimstoneChest,
+	Dossier,
 	BronzeHAMChest,
 	EItem,
 	ElderHoard,
@@ -29,6 +33,7 @@ import {
 	LarransChest,
 	LootTable,
 	MasterMimicTable,
+	Monsters,
 	MoonKeyChest,
 	MuddyChest,
 	NestBoxEmpty,
@@ -100,6 +105,8 @@ export interface OpenArgs {
 	self: UnifiedOpenable;
 	totalLeaguesPoints: number;
 	rng: RNGProvider;
+	openedCountOffset?: number;
+	previousLoot?: Bank;
 }
 
 export interface UnifiedOpenable {
@@ -122,6 +129,7 @@ export interface UnifiedOpenable {
 	alwaysConfirm?: boolean;
 	extraCostPerOpen?: Bank;
 	trickableItems?: number[];
+	canOpenUntil?: (args: { user: MUser; item: Item }) => true | string;
 }
 
 const clueItemsToNotifyOf = resolveItems([
@@ -473,6 +481,51 @@ const osjsOpenables: UnifiedOpenable[] = [
 		allItems: VolcanicMineOrePack.table.allItems
 	},
 	{
+		name: 'Dossier',
+		id: EItem.DOSSIER,
+		openedItem: Items.getOrThrow(EItem.DOSSIER),
+		aliases: ['dossier'],
+		canOpenUntil: ({ user, item }) => {
+			if (item.name !== DOSSIER_RITE_NAME || !hasDossierRiteAvailable(user)) {
+				return true;
+			}
+
+			return `You can't open until ${DOSSIER_RITE_NAME}, because you already have one in your bank.`;
+		},
+		output: async ({ quantity, user, rng, openedCountOffset = 0, previousLoot }) => {
+			const loot = new Bank();
+			if (quantity <= 0) {
+				return { bank: loot };
+			}
+
+			const yamaKC = openedCountOffset === 0 ? await user.getKC(Monsters.Yama.id) : 0;
+
+			const hasRiteAvailable = hasDossierRiteAvailable(user, previousLoot);
+			const shouldGuaranteeRite =
+				yamaKC >= DOSSIER_RITE_GUARANTEE_KC && !hasRiteAvailable && openedCountOffset === 0;
+
+			let rollsFromTable = quantity;
+			if (shouldGuaranteeRite) {
+				rollsFromTable--;
+				loot.add(DOSSIER_RITE_NAME, 1);
+			}
+
+			if (rollsFromTable > 0) {
+				loot.add(Dossier.table.roll(rollsFromTable));
+			}
+
+			const ritesRolled = loot.amount(DOSSIER_RITE_NAME);
+			if (ritesRolled > 0) {
+				const maxRitesAllowed = hasRiteAvailable ? 0 : 1;
+				const ritesToReplace = Math.max(0, ritesRolled - maxRitesAllowed);
+				replaceDossierRiteWithScrolls({ loot, rng, ritesToReplace });
+			}
+
+			return { bank: loot };
+		},
+		allItems: Dossier.table.allItems
+	},
+	{
 		name: 'Intricate pouch',
 		id: 26_908,
 		openedItem: Items.getOrThrow(26_908),
@@ -669,15 +722,42 @@ export function getOpenableLoot({
 	quantity,
 	user,
 	totalLeaguesPoints,
-	rng
+	rng,
+	openedCountOffset,
+	previousLoot
 }: {
 	openable: UnifiedOpenable;
 	quantity: number;
 	user: MUser;
 	totalLeaguesPoints: number;
 	rng: RNGProvider;
+	openedCountOffset?: number;
+	previousLoot?: Bank;
 }) {
 	return openable.output instanceof LootTable
 		? { bank: openable.output.roll(quantity), message: null }
-		: openable.output({ user, self: openable, quantity, totalLeaguesPoints, rng });
+		: openable.output({ user, self: openable, quantity, totalLeaguesPoints, rng, openedCountOffset, previousLoot });
+}
+
+function hasDossierRiteAvailable(user: MUser, previousLoot?: Bank): boolean {
+	return user.owns(DOSSIER_RITE_NAME) || Boolean(previousLoot?.has(DOSSIER_RITE_NAME));
+}
+
+function replaceDossierRiteWithScrolls({
+	loot,
+	rng,
+	ritesToReplace
+}: {
+	loot: Bank;
+	rng: RNGProvider;
+	ritesToReplace: number;
+}) {
+	if (ritesToReplace <= 0) {
+		return;
+	}
+
+	loot.remove(DOSSIER_RITE_NAME, ritesToReplace);
+	for (let i = 0; i < ritesToReplace; i++) {
+		loot.add(DOSSIER_SCROLL_NAME, rng.randInt(15, 18));
+	}
 }

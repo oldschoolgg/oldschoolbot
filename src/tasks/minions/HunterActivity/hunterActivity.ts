@@ -21,6 +21,7 @@ import type { HunterActivityTaskOptions } from '@/lib/types/minions.js';
 import { PeakTier } from '@/lib/util/peaks.js';
 import { skillingPetDropRate } from '@/lib/util.js';
 
+
 const riskDeathNumbers = [
 	{
 		peakTier: PeakTier.High,

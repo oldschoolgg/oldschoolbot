@@ -1,6 +1,7 @@
 import { cryptoRng } from 'node-rng/crypto';
 
 import type { Activity, activity_type_enum } from '@/prisma/main.js';
+import { invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import { globalConfig } from '@/lib/constants.js';
 import { onMinionActivityFinish } from '@/lib/events.js';
 import type { OSInteraction } from '@/lib/structures/OSInteraction.js';
@@ -43,6 +44,7 @@ class SActivityManager {
 
 	async cancelActivity(userID: string): Promise<void> {
 		await prisma.activity.deleteMany({ where: { user_id: BigInt(userID), completed: false } });
+		invalidateAutocompleteCache(userID, 'trips');
 	}
 
 	async startTrip<T extends ActivityTaskData>(tripData: Omit<T, 'finishDate' | 'id'>) {

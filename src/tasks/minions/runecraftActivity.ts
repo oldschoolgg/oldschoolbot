@@ -6,6 +6,7 @@ import { increaseNumByPercent, Time } from '@oldschoolgg/toolkit';
 import { roll } from 'node-rng';
 import { Bank, EItem } from 'oldschooljs';
 
+import { getRiftGuardianUnlockQueries } from '@/lib/minions/functions/petMetamorphUnlocks.js';
 import { bloodEssence, raimentBonus } from '@/lib/skilling/functions/calcsRunecrafting.js';
 import Runecraft from '@/lib/skilling/skills/runecraft.js';
 import type { RunecraftActivityTaskOptions } from '@/lib/types/minions.js';
@@ -121,7 +122,8 @@ export const runecraftTask: MinionTask = {
 
 		await user.transactItems({
 			collectionLog: true,
-			itemsToAdd: loot
+			itemsToAdd: loot,
+			otherQueries: await getRiftGuardianUnlockQueries(user, rune.riftGuardian)
 		});
 
 		handleTripFinish({ user, channelId, message: str, data, loot });

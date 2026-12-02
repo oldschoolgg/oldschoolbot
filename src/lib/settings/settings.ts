@@ -1,6 +1,15 @@
 import { cryptoRng } from 'node-rng/crypto';
 
+import type { Minigame } from '@/prisma/main.js';
 import { rawCommandHandlerInner } from '@/discord/commandHandler.js';
+
+export async function getMinigame(id: string): Promise<Minigame> {
+	return prisma.minigame.upsert({
+		where: { user_id: id },
+		update: {},
+		create: { user_id: id }
+	});
+}
 
 export interface RunCommandArgs {
 	commandName: string;

@@ -30,6 +30,7 @@ import type { calculateSimpleMonsterDeathChance } from '@/lib/util/smallUtils.js
 
 export type KillableMonsterEffect = (opts: {
 	gearBank: GearBank;
+	metamorphUnlocks?: Bank;
 	quantity: number;
 	monster: KillableMonster;
 	loot: Bank;
@@ -103,7 +104,15 @@ export interface KillableMonster {
 	canBarrage?: boolean;
 	canCannon?: boolean;
 	cannonMulti?: boolean;
-	specialLoot?: (data: { loot: Bank; ownedItems: Bank; quantity: number; cl: Bank; user?: MUser }) => void;
+	specialLoot?: (data: {
+		loot: Bank;
+		ownedItems: Bank;
+		metamorphUnlocks?: Bank;
+		quantity: number;
+		cl: Bank;
+		bitfield?: readonly BitField[];
+		user?: MUser;
+	}) => void;
 	effect?: KillableMonsterEffect;
 	degradeableItemUsage?: {
 		required: boolean;
@@ -140,6 +149,7 @@ export interface Consumable {
 	itemCost: Bank;
 	qtyPerMinute?: number;
 	qtyPerKill?: number;
+	qtyPerKillRange?: [number, number];
 	// For staff of the dead / kodai
 	isRuneCost?: boolean;
 	alternativeConsumables?: Consumable[];

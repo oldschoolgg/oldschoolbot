@@ -21,7 +21,8 @@ import { cryptoRng } from 'node-rng/crypto';
 import { Bank, EItem, itemID, toKMB } from 'oldschooljs';
 
 import { activity_type_enum } from '@/prisma/main.js';
-import type { MessageBuilderClass } from '@/discord/MessageBuilder.js';
+import { MessageBuilder } from '@/discord/MessageBuilder.js';
+import { resolveSendable } from '@/discord/utils.js';
 import { ClueTiers } from '@/lib/clues/clueTiers.js';
 import { buildClueButtons } from '@/lib/clues/clueUtils.js';
 import { combatAchievementTripEffect } from '@/lib/combat_achievements/combatAchievements.js';
@@ -55,6 +56,7 @@ import { handleTriggerShootingStar } from '@/mahoji/lib/abstracted_commands/shoo
 
 const activitiesToTrackAsPVMGPSource: activity_type_enum[] = [
 	'GroupMonsterKilling',
+	'Yama',
 	'MonsterKilling',
 	'Raids',
 	'ClueCompletion'
@@ -739,7 +741,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 	}
 ];
 
-type OSBSendableMessage = string | MessageBuilderClass | BaseSendableMessage;
+type OSBSendableMessage = string | MessageBuilder | BaseSendableMessage;
 
 export async function handleTripFinish(
 	user: MUser,
@@ -867,5 +869,12 @@ export async function handleTripFinish(
 		message.addAllowedUserMentions(data.users);
 	}
 
-	await globalClient.sendMessageOrWebhook(channelId, message);
+	try {
+		await globalClient.sendMessageOrWebhook(channelId, message);
+	} catch (_err: unknown) {
+		const err = _err as Error;
+		const context = { channelId, username: user.logName, userId: user.id, activity: data.type };
+		const msg = await resolveSendable(message);
+		Logging.logError(err, { context, msg });
+	}
 }

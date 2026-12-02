@@ -38,7 +38,9 @@ export const SkillsArray = [
 export type SkillNameType = (typeof SkillsArray)[number];
 
 export interface Ore {
+	moonKeyHalfCatchRate?: MoonKeyHalfCatchRate;
 	level: number;
+	prayerLevel?: number;
 	xp: number;
 	id: number;
 	name: string;
@@ -51,9 +53,13 @@ export interface Ore {
 	clueScrollChance?: number;
 	requiredPickaxes?: number[];
 	aliases?: string[];
+	outputId?: number;
+	outputMultiplier?: number;
+	fixedRatePerHour?: [number, number];
 }
 
 export interface Log {
+	moonKeyHalfCatchRate?: MoonKeyHalfCatchRate;
 	level: number;
 	xp: number;
 	id: number;
@@ -185,6 +191,7 @@ export interface SmithedItem {
 	qpRequired?: number;
 	requiresBlacksmith?: boolean;
 	cantBeDoubled?: boolean;
+	addToCl?: boolean;
 }
 
 export interface Craftable {

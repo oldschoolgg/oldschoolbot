@@ -1057,6 +1057,7 @@ export async function executeFarmingStep({
 		);
 	}
 
+
 	loot = await applySpecialFarmingLoot({
 		user,
 		channelID,

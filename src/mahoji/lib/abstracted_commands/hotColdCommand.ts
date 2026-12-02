@@ -81,6 +81,7 @@ ${explanation}`
 				decrement: amountWon
 			}
 		});
+		await settleGamble(gamble.id, { won: true, profitLoss: amountWon, payoutAmount: amountWon });
 		embed
 			.setDescription(
 				`You rolled a special flower, and received 5x of your bet! You received ${toKMB(amountWon)}`
@@ -116,6 +117,7 @@ ${explanation}`
 				increment: amount
 			}
 		});
+		await settleGamble(gamble.id, { won: true, profitLoss: amount, payoutAmount: amountWon });
 		embed.setDescription(`You **won** ${toKMB(amountWon)}!`).setColor(6_875_960);
 		return response;
 	}

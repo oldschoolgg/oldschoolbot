@@ -36,6 +36,7 @@ import { SlayerActivityConstants } from '@/lib/minions/data/combatConstants.js';
 import { autocompleteMonsters } from '@/lib/minions/data/killableMonsters/index.js';
 import { runCommand } from '@/lib/settings/settings.js';
 import { courses } from '@/lib/skilling/skills/agility.js';
+import { CookingMethodEnum } from '@/lib/skilling/skills/cooking/cooking.js';
 import {
 	ensureValidStoredFishingTripIdentifier,
 	FISHING_REWORK_MESSAGE,
@@ -65,6 +66,7 @@ import type {
 	CutLeapingFishActivityTaskOptions,
 	DarkAltarOptions,
 	DiscoBloodbathActivityTaskOptions,
+	DoomTaskOptions,
 	EnchantingActivityTaskOptions,
 	FarmingActivityTaskOptions,
 	FiremakingActivityTaskOptions,
@@ -78,6 +80,8 @@ import type {
 	HunterActivityTaskOptions,
 	InfernoOptions,
 	MahoganyHomesActivityTaskOptions,
+	MasteringMixologyContractActivityTaskOptions,
+	MasteringMixologyContractCreatingTaskOptions,
 	MinigameActivityTaskOptionsWithNoChanges,
 	MiningActivityTaskOptions,
 	MonsterActivityTaskOptions,
@@ -104,6 +108,7 @@ import type {
 	UnderwaterAgilityThievingTaskOptions,
 	ValeTotemsActivityTaskOptions,
 	WoodcuttingActivityTaskOptions,
+	YamaActivityTaskOptions,
 	ZalcanoActivityTaskOptions
 } from '@/lib/types/minions.js';
 import { giantsFoundryAlloys } from '@/mahoji/lib/abstracted_commands/giantsFoundryCommand.js';
@@ -164,7 +169,7 @@ type MockedCommandOptions = {
 
 const tripHandlers: {
 	[K in keyof ActivityMap]: {
-		commandName: string;
+		commandName: string | ((data: ActivityMap[K]) => string);
 		args: (data: ActivityMap[K]) => MockedCommandOptions;
 	};
 } = {
@@ -382,7 +387,9 @@ const tripHandlers: {
 	},
 	[activity_type_enum.CastleWars]: {
 		commandName: 'minigames',
-		args: () => ({ castle_wars: { start: {} } })
+		args: (data: MinigameActivityTaskOptionsWithNoChanges) => ({
+			castle_wars: { start: { quantity: data.quantity } }
+		})
 	},
 	[activity_type_enum.ChampionsChallenge]: {
 		commandName: 'activities',
@@ -413,7 +420,10 @@ const tripHandlers: {
 	[activity_type_enum.Cooking]: {
 		commandName: 'cook',
 		args: (data: CookingActivityTaskOptions) => ({
-			name: Items.itemNameFromId(data.cookableID),
+			name:
+				data.method === CookingMethodEnum.KarambwanShop
+					? 'Karambwan Shop Cook + Drop'
+					: Items.itemNameFromId(data.cookableID),
 			quantity: data.quantity
 		})
 	},
@@ -535,6 +545,14 @@ const tripHandlers: {
 			monster: autocompleteMonsters.find(i => i.id === data.mi)?.name ?? data.mi.toString()
 		})
 	},
+	[activity_type_enum.Yama]: {
+		commandName: 'k',
+		args: (data: YamaActivityTaskOptions) => ({
+			name: 'Yama',
+			quantity: data.iQty,
+			solo: data.solo
+		})
+	},
 	[activity_type_enum.Herblore]: {
 		commandName: 'mix',
 		args: (data: HerbloreActivityTaskOptions) => ({
@@ -575,12 +593,12 @@ const tripHandlers: {
 		args: () => ({ lms: { start: {} } })
 	},
 	[activity_type_enum.MageArena]: {
-		commandName: 'minigames',
-		args: () => ({ mage_arena: { start: {} } })
+		commandName: 'activities',
+		args: () => ({ other: { activity: activity_type_enum.MageArena } })
 	},
 	[activity_type_enum.MageArena2]: {
-		commandName: 'minigames',
-		args: () => ({ mage_arena_2: { start: {} } })
+		commandName: 'activities',
+		args: () => ({ other: { activity: activity_type_enum.MageArena2 } })
 	},
 	[activity_type_enum.MageTrainingArena]: {
 		commandName: 'minigames',
@@ -589,6 +607,27 @@ const tripHandlers: {
 	[activity_type_enum.MahoganyHomes]: {
 		commandName: 'minigames',
 		args: (data: MahoganyHomesActivityTaskOptions) => ({ mahogany_homes: { start: { tier: data.tier } } })
+	},
+	[activity_type_enum.MixologyPasteCreation]: {
+		commandName: 'minigames',
+		args: (data: MasteringMixologyContractCreatingTaskOptions) => ({
+			mastering_mixology: {
+				create: {
+					herb: data.herbName,
+					quantity: data.quantity
+				}
+			}
+		})
+	},
+	[activity_type_enum.MasteringMixologyContract]: {
+		commandName: 'minigames',
+		args: (data: MasteringMixologyContractActivityTaskOptions) => ({
+			mastering_mixology: {
+				start: {
+					contracts: data.quantity
+				}
+			}
+		})
 	},
 	[activity_type_enum.Mining]: {
 		commandName: 'mine',
@@ -1073,6 +1112,17 @@ const tripHandlers: {
 			name: 'colosseum',
 			quantity: data.quantity
 		})
+	},
+	[activity_type_enum.DoomOfMokhaiotl]: {
+		commandName: 'delves',
+		args: (data: DoomTaskOptions) => ({
+			doom: {
+				target_delve: data.targetDelve,
+				quantity: data.quantity,
+				stop_on_unique: data.stopOnUnique,
+				disable_zcb_boost: data.disableZcbBoost === true ? true : undefined
+			}
+		})
 	}
 } as const;
 
@@ -1208,7 +1258,12 @@ async function handleSlayerTaskFinishedPrompt(
 	const actionInteraction = toOSInteraction(selectedInteraction, interaction, user);
 
 	if (selectedInteraction.customId === SlayerTaskFinishedPromptID.NewTask) {
-		const response = await slayerNewTaskCommand({ user, interaction: actionInteraction, showButtons: true });
+		const response = await slayerNewTaskCommand({
+			user,
+			interaction: actionInteraction,
+			showButtons: true,
+			ephemeralButtonResponse: false
+		});
 		await replyToCollectedButton(actionInteraction, response);
 		return SpecialResponse.RespondedManually;
 	}
@@ -1267,10 +1322,11 @@ export async function repeatTrip(
 		}
 		throw err;
 	}
+	const commandName =
+		typeof handler.commandName === 'function' ? handler.commandName(args as any) : handler.commandName;
 	const continueDeltaMillis = interaction.createdTimestamp - idToUnixTs(interaction.messageId);
-
 	return runCommand({
-		commandName: handler.commandName,
+		commandName,
 		isContinue: true,
 		args: commandArgs,
 		interaction,

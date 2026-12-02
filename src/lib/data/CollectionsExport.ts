@@ -16,6 +16,7 @@ import {
 	gracefulTops
 } from '@/lib/data/gracefulVariants.js';
 import { growablePets } from '@/lib/growablePets.js';
+import { petIdsFromVariations } from '@/lib/petVariations.js';
 import type { MinigameScore } from '@/lib/settings/minigames.js';
 import type { MUserStats } from '@/lib/structures/MUserStats.js';
 
@@ -30,6 +31,7 @@ export interface IToReturnCollection {
 	leftList?: ILeftListStatus;
 	userItems: Bank;
 	counts: boolean;
+	fmtProgResult?: string | string[];
 }
 
 export type CollectionStatus = 'not_started' | 'started' | 'completed';
@@ -353,6 +355,19 @@ export const wintertodtCL = resolveItems([
 	'Bruma torch',
 	'Dragon axe'
 ]);
+export const yamaCL = resolveItems([
+	'Yami',
+	'Chasm teleport scroll',
+	'Oathplate shards',
+	'Oathplate helm',
+	'Oathplate chest',
+	'Oathplate legs',
+	'Soulflame horn',
+	'Rite of vile transference',
+	'Forgotten lockbox',
+	'Dossier',
+	'Barrel of demonic tallow (full)'
+]);
 export const zalcanoCL = resolveItems(['Smolcano', 'Crystal tool seed', 'Zalcano shard', 'Uncut onyx']);
 export const zulrahCL = resolveItems([
 	'Pet snakeling',
@@ -376,7 +391,6 @@ export const chambersOfXericMetamorphPets = resolveItems([
 	'Vespina'
 ]);
 export const tobMetamorphPets = resolveItems(["Lil' Maiden", "Lil' Bloat", "Lil' Nylo", "Lil' Sot", "Lil' Xarp"]);
-const toaMetamorphPets = resolveItems(['Zebo', "Tumeken's guardian", 'Kephriti', 'Babi', 'Akkhito']);
 export const chambersOfXericNormalCL = resolveItems([
 	'Olmlet',
 	'Twisted bow',
@@ -630,11 +644,11 @@ export const cluesMediumCL = resolveItems([
 	"Green d'hide chaps (g)",
 	"Green d'hide chaps (t)",
 	'Saradomin mitre',
-	'Saradomin cloak',
+	EItem.SARADOMIN_CLOAK_CASKET,
 	'Guthix mitre',
 	'Guthix cloak',
 	'Zamorak mitre',
-	'Zamorak cloak',
+	EItem.ZAMORAK_CLOAK_CASKET,
 	'Ancient mitre',
 	'Ancient cloak',
 	'Ancient stole',
@@ -1393,7 +1407,7 @@ export const magicTrainingArenaCL = resolveItems([
 	'Infinity boots',
 	'Infinity gloves',
 	"Mage's book"
-	// We cant unlock this spell
+	// We can't unlock this spell
 	// 'Bones to peaches'
 ]);
 export const mahoganyHomesCL = resolveItems([
@@ -1405,6 +1419,15 @@ export const mahoganyHomesCL = resolveItems([
 	"Amy's saw",
 	'Plank sack',
 	'Hosidius blueprints'
+]);
+export const masteringMixologyCL = resolveItems([
+	'Prescription goggles',
+	'Alchemist labcoat',
+	'Alchemist pants',
+	'Alchemist gloves',
+	"Alchemist's amulet",
+	'Reagent pouch',
+	'Chugging barrel (disassembled)'
 ]);
 export const pestControlCL = resolveItems([
 	'Void knight mace',
@@ -1512,6 +1535,7 @@ export const aerialFishingCL = resolveItems([
 export const distilleryCL = resolveItems(['Diluted brimstone', 'Sedryn']);
 export const concontractsCL = resolveItems(['Bamyr']);
 export const allPetsCL = resolveItems([
+	'Beef',
 	'Abyssal orphan',
 	'Ikkle hydra',
 	'Callisto cub',
@@ -1573,9 +1597,9 @@ export const allPetsCL = resolveItems([
 	'Nid',
 	'Huberte',
 	'Moxi',
-	'Bran'
-	// 'Yami', // Currently unobtainable.
-	// 'Dom' // Currently unobtainable.
+	'Bran',
+	'Yami',
+	'Dom'
 ]);
 export const camdozaalCL = resolveItems([
 	'Barronite mace',
@@ -2172,6 +2196,8 @@ export const capesCL = resolveItems([
 	'Team cape zero',
 	'Team cape i',
 	'Team cape x',
+	EItem.SARADOMIN_CLOAK_CW,
+	EItem.ZAMORAK_CLOAK_CW,
 	'Graceful cape',
 	'Arceuus graceful cape',
 	'Piscarilius graceful cape',
@@ -2186,9 +2212,9 @@ export const capesCL = resolveItems([
 	'Ancient cloak',
 	'Armadyl cloak',
 	'Bandos cloak',
-	'Saradomin cloak',
+	EItem.SARADOMIN_CLOAK_CASKET,
+	EItem.ZAMORAK_CLOAK_CASKET,
 	'Guthix cloak',
-	'Zamorak cloak',
 	'Spotted cape',
 	'Spottier cape',
 	"Xeric's guard",
@@ -2278,7 +2304,7 @@ export const allPetIDs = [
 	...growablePets.flatMap(petSeries => petSeries.stages),
 	...resolveItems(['Little parasite', 'Dark squirrel', 'Abyssal protector']),
 	...metamorphPets,
-	...toaMetamorphPets,
+	...petIdsFromVariations,
 	...allDOAPets,
 	...mumpkinMetamorphPets
 ];
@@ -2499,6 +2525,17 @@ export const vardorvisCL = resolveItems([
 ]);
 
 export const amoxliatlCL = resolveItems(['Moxi', 'Glacial temotli', 'Pendant of ates (inert)', 'Frozen tear']);
+
+export const brutusCL = resolveItems(['Mooleta', 'Bottomless milk bucket (empty)', 'Cow slippers', 'Beef']);
+
+export const doomOfMokhaiotlCL = resolveItems([
+	'Dom',
+	'Avernic treads',
+	'Eye of ayak (uncharged)',
+	'Mokhaiotl cloth',
+	'Mokhaiotl waystone',
+	'Demon tear'
+]);
 
 export const chompyHats = [
 	[Items.getOrThrow('Chompy bird hat (ogre bowman)'), 30],

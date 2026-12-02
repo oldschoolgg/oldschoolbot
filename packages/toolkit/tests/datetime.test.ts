@@ -1,10 +1,27 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { formatDurationWithTimestamp, parseDuration, Time } from '../src/util/datetime.js';
+import {
+	discordTimestampRemaining,
+	formatDurationModern,
+	formatDurationWithTimestamp,
+	parseDuration,
+	Time
+} from '../src/util/datetime.js';
 import { PerkTier } from '../src/util/misc.js';
 
 afterEach(() => {
 	vi.useRealTimers();
+});
+
+test('formatDurationModern formats future and past durations', () => {
+	expect(formatDurationModern(30_000)).toBe('in 30 seconds');
+	expect(formatDurationModern(-Time.Day)).toBe('1 day ago');
+});
+
+test('discordTimestampRemaining includes relative and time timestamps', () => {
+	vi.useFakeTimers();
+	vi.setSystemTime(new Date('2025-01-01T00:00:00.000Z'));
+	expect(discordTimestampRemaining(90_000)).toBe('<t:1735689690:R> (<t:1735689690:t>)');
 });
 
 test('formatDurationWithTimestamp returns plain duration when timestamp setting is disabled', () => {

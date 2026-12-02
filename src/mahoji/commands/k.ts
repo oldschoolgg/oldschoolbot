@@ -1,6 +1,11 @@
+import { formatDuration, reduceNumByPercent, Time } from '@oldschoolgg/toolkit';
+import { Eatables } from '@/lib/data/eatables.js';
+import calculateMonsterFood from '@/lib/minions/functions/calculateMonsterFood.js';
+import reducedTimeFromKC from '@/lib/minions/functions/reducedTimeFromKC.js';
+import findMonster from '@/lib/util/findMonster.js';
 import { choicesOf } from '@/discord/index.js';
 import { PVM_METHODS } from '@/lib/constants.js';
-import { autocompleteMonsters } from '@/lib/minions/data/killableMonsters/index.js';
+import { autocompleteMonsters, wikiMonsters } from '@/lib/minions/data/killableMonsters/index.js';
 import { minionKillCommand } from '@/mahoji/lib/abstracted_commands/minionKill/minionKill.js';
 
 async function fetchUsersRecentlyKilledMonsters(userId: string): Promise<number[]> {
@@ -15,6 +20,8 @@ async function fetchUsersRecentlyKilledMonsters(userId: string): Promise<number[
 	if (!res) return [];
 	return res.recently_killed_monsters;
 }
+
+const wikiPrefix = 'https://wiki.oldschool.gg/bso';
 
 export const minionKCommand = defineCommand({
 	name: 'k',
@@ -58,15 +65,16 @@ export const minionKCommand = defineCommand({
 			name: 'quantity',
 			description: 'The amount you want to kill.',
 			required: false,
-			min_value: 0
+			min_value: 1
 		},
 		{
 			type: 'String',
 			name: 'method',
-			description: 'If you want to cannon/barrage/burst.',
+			description: 'Choose a combat method: barrage, cannon, burst, chinning, or none.',
 			required: false,
 			choices: choicesOf(PVM_METHODS)
 		},
+		{ type: 'Boolean', name: 'show_info', description: 'Show information on this monster.', required: false },
 		{
 			type: 'Boolean',
 			name: 'wilderness',
@@ -81,6 +89,9 @@ export const minionKCommand = defineCommand({
 		}
 	],
 	run: async ({ options, user, channelId, interaction, rng }) => {
+		if (options.show_info) {
+			return await monsterInfo(user, options.name);
+		}
 		return minionKillCommand(
 			user,
 			interaction,
@@ -94,3 +105,108 @@ export const minionKCommand = defineCommand({
 		);
 	}
 });
+
+async function monsterInfo(user: MUser, name: string): Promise<string> {
+	const otherMon = autocompleteMonsters.find(m => m.name === name || m.aliases.includes(name));
+	if (otherMon && 'link' in otherMon) {
+		return `View information, item costs, boosts and requirements for ${otherMon.name} on the [wiki](<${wikiPrefix}${otherMon.link}>).\n`;
+	}
+
+	const monster = findMonster(name);
+	if (!monster) {
+		return "That's not a valid monster";
+	}
+
+	const str = [`**${monster.name}**\n`];
+
+	if (wikiMonsters.includes(monster)) {
+		str.push(
+			`View information, item costs, boosts and requirements for ${monster.name} on the [wiki](<${wikiPrefix}/monsters/#${monster.name.toLowerCase().replace(/\s/g, '-')}>).\n`
+		);
+	}
+
+	if (monster.name.includes('Revenant')) {
+		str.push(
+			`View information, item costs, boosts and requirements for ${monster.name} on the [wiki](<${wikiPrefix}/bosses/wildy/#revenants>).\n`
+		);
+	}
+
+	const userKc = await user.getKC(monster.id);
+	let [timeToFinish, percentReduced] = reducedTimeFromKC(monster, userKc);
+
+	let hpString = '';
+	// Find best eatable boost and add 1% extra
+	const noFoodBoost = Math.floor(Math.max(...Eatables.map(eatable => eatable.pvmBoost ?? 0)) + 1);
+	if (monster.healAmountNeeded) {
+		const [hpNeededPerKill] = calculateMonsterFood(monster, user);
+		if (hpNeededPerKill === 0) {
+			timeToFinish = reduceNumByPercent(timeToFinish, noFoodBoost);
+			hpString = `${noFoodBoost}% boost for no food`;
+		}
+	}
+	const maxCanKillSlay = Math.floor(
+		(await user.calcMaxTripLength('MonsterKilling')) / reduceNumByPercent(timeToFinish, 15)
+	);
+	const maxCanKill = Math.floor((await user.calcMaxTripLength('MonsterKilling')) / timeToFinish);
+
+	const { QP } = user;
+
+	str.push(`**Barrage/Burst**: ${monster.canBarrage ? 'Yes' : 'No'}`);
+	str.push(
+		`**Cannon**: ${monster.canCannon ? `Yes, ${monster.cannonMulti ? 'multi' : 'single'} combat area` : 'No'}\n`
+	);
+
+	if (monster.qpRequired) {
+		str.push(`${monster.name} requires **${monster.qpRequired}qp** to kill, and you have ${QP}qp.\n`);
+	}
+
+	if (monster.healAmountNeeded) {
+		const itemRequirements = [];
+		const [hpNeededPerKill, gearStats] = calculateMonsterFood(monster, user);
+		const gearReductions = gearStats.replace(/: Reduced from (?:[0-9]+?), /, '\n').replace('), ', ')\n');
+		if (hpNeededPerKill > 0) {
+			itemRequirements.push(
+				`**Healing Required:** ${gearReductions}\nYou require ${
+					hpNeededPerKill * maxCanKill
+				} hp for a full trip.\n`
+			);
+		} else {
+			itemRequirements.push(`**Healing Required:** ${gearReductions}\n**Food boost**: ${hpString}.\n`);
+		}
+		str.push(`${itemRequirements.join('')}`);
+	}
+
+	str.push('**Trip info**');
+
+	str.push(
+		`Maximum trip length: ${formatDuration(
+			await user.calcMaxTripLength('MonsterKilling')
+		)}.\nNormal kill time: ${formatDuration(
+			monster.timeToFinish
+		)}. You can kill up to ${maxCanKill} per trip (${formatDuration(timeToFinish)} per kill).`
+	);
+
+	str.push(
+		`If you were on a slayer task: ${maxCanKillSlay} per trip (${formatDuration(
+			reduceNumByPercent(timeToFinish, 15)
+		)} per kill).`
+	);
+
+	const kcForOnePercent = Math.ceil((Time.Hour * 5) / monster.timeToFinish);
+
+	str.push(
+		`Every ${kcForOnePercent}kc you will gain a 1% (upto 10%).\nYou currently recieve a ${percentReduced}% boost with your ${userKc}kc.\n`
+	);
+
+	const min = timeToFinish * maxCanKill * 1.01;
+	const max = timeToFinish * maxCanKill * 1.2;
+	str.push(
+		`Due to the random variation of an added 1-20% duration, ${maxCanKill}x kills can take between (${formatDuration(
+			min
+		)}) and (${formatDuration(max)})\nIf the Weekend boost is active, it takes: (${formatDuration(
+			min * 0.9
+		)}) to (${formatDuration(max * 0.9)}) to finish.\n`
+	);
+
+	return str.join('\n');
+}

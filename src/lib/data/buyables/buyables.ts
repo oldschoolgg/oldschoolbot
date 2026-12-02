@@ -1111,11 +1111,11 @@ const Buyables: Buyable[] = [
 	},
 	{
 		name: 'Olive oil(4)',
-		gpCost: 220
+		gpCost: 270
 	},
 	{
 		name: 'Olive oil pack',
-		gpCost: 2670
+		gpCost: 27_000
 	},
 	{
 		name: 'Keris partisan',
@@ -1132,6 +1132,11 @@ const Buyables: Buyable[] = [
 			const toaKCs = stats.getToaKCs();
 			return toaKCs.expertKC >= 25 ? [true] : [false, 'You need a 25 Expert KC in Tombs of Amascut to buy this.'];
 		}
+	},
+	{
+		name: 'Rock',
+		gpCost: 500_000,
+		ironmanPrice: 100_000
 	},
 	{
 		name: 'Lockpick',

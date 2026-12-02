@@ -1,6 +1,6 @@
-import type { Prisma } from '@/prisma/main.js';
+import type { Minigame } from '@/prisma/main.js';
 
-export type MinigameName = Exclude<keyof Prisma.MinigameGetPayload<{}>, 'id' | 'user_id'>;
+export type MinigameName = keyof Omit<Minigame, 'id' | 'user_id' | 'pizazz_points'>;
 
 interface BotMinigame {
 	name: string;
@@ -274,6 +274,11 @@ export const Minigames: readonly BotMinigame[] = [
 		name: 'Construction Contracts',
 		aliases: ['construction contracts', 'cc'],
 		column: 'construction_contracts'
+	},
+	{
+		name: 'Mastering Mixology',
+		aliases: ['mixology', 'herbtodt'],
+		column: 'mastering_mixology'
 	}
 ];
 

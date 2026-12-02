@@ -31,7 +31,7 @@ export const tickers: {
 	interval: number;
 	timer: NodeJS.Timeout | null;
 	productionOnly?: true;
-	cb: () => Promise<unknown>;
+	cb: () => Promise<number | void>;
 }[] = [
 	{
 		name: 'giveaways',
@@ -453,6 +453,7 @@ LIMIT 10;`;
 ];
 
 async function runTicker(ticker: (typeof tickers)[number]): Promise<void> {
+	let nextInterval = ticker.interval;
 	try {
 		if (globalClient.isShuttingDown) return;
 
@@ -460,12 +461,12 @@ async function runTicker(ticker: (typeof tickers)[number]): Promise<void> {
 			Logging.logDebug(`Running ${ticker.name} ticker`);
 		}
 
-		await ticker.cb();
+		nextInterval = (await ticker.cb()) ?? ticker.interval;
 	} catch (err) {
 		Logging.logError(err as Error);
 	} finally {
 		if (ticker.timer) TimerManager.clearTimeout(ticker.timer);
-		ticker.timer = TimerManager.setTimeout(runTicker, ticker.interval, ticker);
+		ticker.timer = TimerManager.setTimeout(runTicker, nextInterval, ticker);
 	}
 }
 

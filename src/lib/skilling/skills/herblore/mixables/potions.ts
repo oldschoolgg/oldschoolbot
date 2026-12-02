@@ -4,6 +4,16 @@ import type { Mixable } from '@/lib/skilling/types.js';
 
 const Potions: Mixable[] = [
 	{
+		item: Items.getOrThrow('Coconut milk'),
+		aliases: ['coconut milk'],
+		level: 1,
+		xp: 0,
+		inputItems: new Bank({ 'Half coconut': 1, Vial: 1 }),
+		tickRate: 1,
+		bankTimePerPotion: 0,
+		zahur: true
+	},
+	{
 		item: Items.getOrThrow('Attack potion (3)'),
 		aliases: ['attack potion', 'attack', 'attack potion (3)'],
 		level: 3,
@@ -198,7 +208,7 @@ const Potions: Mixable[] = [
 	},
 	{
 		item: Items.getOrThrow('Weapon poison'),
-		aliases: ['weapon poison(+)'],
+		aliases: ['weapon poison'],
 		level: 60,
 		xp: 137.5,
 		inputItems: new Bank({ 'Kwuarm potion (unf)': 1, 'Dragon scale dust': 1 }),
@@ -354,6 +364,15 @@ const Potions: Mixable[] = [
 			'Toadflax potion (unf)': 1,
 			'Crushed nest': 1
 		}),
+		tickRate: 2,
+		bankTimePerPotion: 0.3
+	},
+	{
+		item: Items.getOrThrow('Surge potion(3)'),
+		aliases: ['surge potion (3)', 'surge potion', 'surge'],
+		level: 81,
+		xp: 185,
+		inputItems: new Bank({ 'Torstol potion (unf)': 1, 'Demonic tallow': 1 }),
 		tickRate: 2,
 		bankTimePerPotion: 0.3
 	},
