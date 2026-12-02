@@ -1,5 +1,5 @@
 import { sumArr } from '@oldschoolgg/util';
-import { percentChance, roll } from 'node-rng';
+import { MathRNG, type RNGProvider } from 'node-rng';
 
 import { Bank, type LootBank } from '@/structures/Bank.js';
 import LootTable from '@/structures/LootTable.js';
@@ -23,6 +23,10 @@ export interface TheatreOfBloodOptions {
 	 * The members of the raid team, 1-5 people.
 	 */
 	team: TeamMember[];
+	/**
+	 * The RNG Provider
+	 */
+	rng?: RNGProvider;
 }
 
 interface ParsedMember extends TeamMember {
@@ -124,13 +128,13 @@ const HardModeExtraTable: LootTable = new LootTable()
 	.tertiary(100, 'Holy ornament kit');
 
 export class TheatreOfBloodClass {
-	nonUniqueLoot(member: ParsedMember, isHardMode: boolean, deaths: number[]): Bank {
+	nonUniqueLoot(member: ParsedMember, isHardMode: boolean, deaths: number[], rng: RNGProvider = MathRNG): Bank {
 		if (deaths.length === TOBRooms.length) {
 			return new Bank().add('Cabbage');
 		}
 		const loot = new Bank();
 		for (let i = 0; i < 3; i++) {
-			loot.add(NonUniqueTable.roll());
+			loot.add(NonUniqueTable.roll(1, { rng }));
 		}
 
 		if (isHardMode) {
@@ -139,26 +143,26 @@ export class TheatreOfBloodClass {
 				loot.set(item.id, Math.ceil(loot.amount(item.id) * 1.15));
 			}
 			// Add HM Tertiary drops: dust / kits
-			loot.add(HardModeExtraTable.roll());
+			loot.add(HardModeExtraTable.roll(1, { rng }));
 		}
 		let petChance = isHardMode ? 500 : 650;
 		if (member.numDeaths > 0) {
 			petChance *= member.numDeaths;
 		}
-		if (roll(petChance)) {
+		if (rng.roll(petChance)) {
 			loot.add("Lil' zik");
 		}
 
 		return loot;
 	}
 
-	public uniqueDecide(team: ParsedMember[]): ParsedMember {
+	public uniqueDecide(team: ParsedMember[], rng: RNGProvider = MathRNG): ParsedMember {
 		const table = new SimpleTable<ParsedMember>();
 		for (const member of team) {
 			table.add(member, member.points);
 		}
 
-		return table.rollOrThrow();
+		return table.rollOrThrow(rng);
 	}
 
 	public complete(_options: TheatreOfBloodOptions): {
@@ -167,7 +171,8 @@ export class TheatreOfBloodClass {
 		totalDeaths: number;
 		teamPoints: number;
 	} {
-		const options = JSONClone(_options);
+		const { rng = MathRNG, ...raidOptions } = _options;
+		const options = JSONClone(raidOptions);
 		if (options.team.length < 2 || options.team.length > 4) {
 			throw new Error('Only team sizes of 2-4 are supported in ToB');
 		}
@@ -189,18 +194,18 @@ export class TheatreOfBloodClass {
 
 		const percentBaseChanceOfUnique = (options.hardMode ? 13 : 11) * (teamPoints / maxPointsTeamCanGet);
 
-		const purpleReceived = percentChance(percentBaseChanceOfUnique);
-		const purpleRecipient = purpleReceived ? this.uniqueDecide(parsedTeam) : null;
+		const purpleReceived = rng.percentChance(percentBaseChanceOfUnique);
+		const purpleRecipient = purpleReceived ? this.uniqueDecide(parsedTeam, rng) : null;
 
 		const lootResult: LootBank = {};
 
 		for (const member of parsedTeam) {
 			if (member === purpleRecipient) {
 				lootResult[member.id] = new Bank().add(
-					options.hardMode ? HardModeUniqueTable.roll() : ToBUniqueTable.roll()
+					options.hardMode ? HardModeUniqueTable.roll(1, { rng }) : ToBUniqueTable.roll(1, { rng })
 				);
 			} else {
-				lootResult[member.id] = this.nonUniqueLoot(member, options.hardMode, member.deaths);
+				lootResult[member.id] = this.nonUniqueLoot(member, options.hardMode, member.deaths, rng);
 			}
 		}
 

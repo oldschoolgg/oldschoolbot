@@ -22,7 +22,7 @@ const globalConfigSchema = z.object({
 	supportServerID: z.string().min(10),
 	magnaPatreonWebhookSecret: z.string().min(10),
 	cyrPatreonWebhookSecret: z.string().min(10).optional(),
-	cyrPaymentWebhookSecret: z.string().min(32),
+	cyrPaymentWebhookSecret: z.string().min(32).optional(),
 	cyrPatreonTier0ID: z.string().min(1).optional(),
 	cyrPatreonTier1ID: z.string().min(1).optional(),
 	cyrPatreonTier2ID: z.string().min(1).optional(),
