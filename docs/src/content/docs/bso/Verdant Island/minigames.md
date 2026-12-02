@@ -31,6 +31,8 @@ Each distillation action rolls a quality score (0–100):
 
 ### Distillation Recipes
 
+Super Restore, Saradomin Brew, and Super Combat Potion use matching unfinished potions from your bank first, then use clean herbs for the rest. Each unfinished potion supplies its own vial of water.
+
 | Recipe | Level | Key Ingredients |
 | :--- | :--- | :--- |
 | **Super Restore** | 110 | Snapdragon, Red spiders' eggs, Coal, Vials |
