@@ -1,9 +1,10 @@
+import { Time } from '@oldschoolgg/toolkit';
 import { EMonster, ItemGroups, Monsters, resolveItems } from 'oldschooljs';
 
 import { isCertainMonsterTrip } from '@/lib/combat_achievements/caUtils.js';
 import type { CombatAchievement } from '@/lib/combat_achievements/combatAchievements.js';
 import { Requirements } from '@/lib/structures/Requirements.js';
-import type { TOAOptions } from '@/lib/types/minions.js';
+import type { MonsterActivityTaskOptions, TOAOptions } from '@/lib/types/minions.js';
 
 export const hardCombatAchievements: CombatAchievement[] = [
 	{
@@ -895,6 +896,97 @@ export const hardCombatAchievements: CombatAchievement[] = [
 		rng: {
 			chancePerKill: 25,
 			hasChance: isCertainMonsterTrip(Monsters.Brutus.id)
+		}
+	},
+	{
+		id: 276,
+		name: 'The Clone Zone',
+		type: 'mechanical',
+		monster: 'Moons of Peril',
+		desc: 'Defeat the Eclipse moon by only attacking its clones.',
+		rng: {
+			chancePerKill: 10,
+			hasChance: isCertainMonsterTrip(Monsters.MoonsofPeril.id)
+		}
+	},
+	{
+		id: 277,
+		name: 'Betrayal',
+		type: 'restriction',
+		monster: 'Moons of Peril',
+		desc: 'Defeat a Moon using its associated weapon drop.',
+		rng: {
+			chancePerKill: 1,
+			hasChance: (data, user) => {
+				const moonsWeapons = resolveItems(['Eclipse atlatl', 'Dual macuahuitl', 'Blue moon spear']);
+				return (
+					isCertainMonsterTrip(Monsters.MoonsofPeril.id)(data) &&
+					moonsWeapons.some(
+						weapon => user.gear.melee.hasEquipped(weapon) || user.gear.range.hasEquipped(weapon)
+					)
+				);
+			}
+		}
+	},
+	{
+		id: 278,
+		name: 'Fortified',
+		type: 'restriction',
+		monster: 'Moons of Peril',
+		desc: 'Defeat a Moon without consuming any supplies.',
+		rng: {
+			chancePerKill: 10,
+			hasChance: isCertainMonsterTrip(Monsters.MoonsofPeril.id)
+		}
+	},
+	{
+		id: 279,
+		name: 'Perilous Dancer',
+		type: 'perfection',
+		monster: 'Moons of Peril',
+		desc: 'Defeat all the Moons in one run while only taking damage from regular attacks.',
+		rng: {
+			chancePerKill: 20,
+			hasChance: isCertainMonsterTrip(Monsters.MoonsofPeril.id)
+		}
+	},
+	{
+		id: 280,
+		name: 'Perilous Champion',
+		type: 'kill_count',
+		monster: 'Moons of Peril',
+		desc: 'Open the Reward Chest 25 times.',
+		requirements: new Requirements().add({
+			kcRequirement: {
+				[Monsters.MoonsofPeril.id]: 25
+			}
+		})
+	},
+	{
+		id: 281,
+		name: 'Moons of Peril Speed-Chaser',
+		type: 'speed',
+		monster: 'Moons of Peril',
+		desc: 'Defeat all three Moons in one run in under 6 minutes.',
+		rng: {
+			chancePerKill: 1,
+			hasChance: data => {
+				const qty = (data as MonsterActivityTaskOptions).q;
+				const timePerKill = data.duration / Time.Minute / qty;
+				return isCertainMonsterTrip(Monsters.MoonsofPeril.id)(data) && timePerKill < 6;
+			}
+		}
+	},
+	{
+		id: 282,
+		name: 'Fat of the Land',
+		type: 'stamina',
+		monster: 'Moons of Peril',
+		desc: 'Defeat 30 Moons of Peril bosses without leaving the dungeon.',
+		rng: {
+			chancePerKill: 1,
+			hasChance: data =>
+				isCertainMonsterTrip(Monsters.MoonsofPeril.id)(data) && (data as MonsterActivityTaskOptions).q >= 10
 		}
 	}
 ];
