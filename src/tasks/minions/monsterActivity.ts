@@ -383,7 +383,7 @@ export function doMonsterTrip(data: newOptions) {
 		? new Bank()
 		: monster.table.kill(
 				oriEffect({ gearBank, quantity: finalQuantity, duration, messages, monster: monster.name }),
-				killOptions
+				monster.id === Monsters.MoonsofPeril.id ? { ...killOptions, cl: data.cl, rng } : killOptions
 			);
 	if (isDoubleLootActive(duration)) {
 		loot.multiply(2);
