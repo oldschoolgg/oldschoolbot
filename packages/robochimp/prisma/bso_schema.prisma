@@ -375,6 +375,9 @@ model User {
   minion_birdhouseTraps           Json?     @map("minion.birdhouseTraps") @db.Json
   finished_quest_ids              Int[]     @default([])
 
+  // Maps guild hunters to blocked creature IDs. Missing hunters are unblocked.
+  rumour_blocked_ids Json @default("{}") @db.Json
+
   // Relations
   farmedCrops         FarmedCrop[]
   botItemSell         BotItemSell[]
@@ -987,6 +990,9 @@ model StashUnit {
 }
 
 model UserStats {
+  // Completed rumour counts keyed by tier.
+  rumours Json @default("{}") @db.Json
+
   thanksgiving_2026      Json   @default("{}") @db.JsonB
   user_id                BigInt @id
   metamorph_unlocks      Json   @default("{}") @db.JsonB
@@ -1260,6 +1266,7 @@ model HistoricalData {
 }
 
 enum activity_type_enum {
+  Rumour
   Agility
   Cooking
   MonsterKilling
@@ -1666,6 +1673,7 @@ model UserCounter {
 }
 
 enum command_name_enum {
+  rumours
   thanksgiving
   cache_refresh
   buried_treasure
