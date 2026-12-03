@@ -1,3 +1,5 @@
+import { PerkTier } from './misc.js';
+
 export enum Time {
 	Millisecond = 1,
 	Second = 1000,
@@ -137,4 +139,13 @@ export function formatDuration(ms: number, short = false, precise = false): stri
 export function discordTimestampRemaining(durationMs: number): string {
 	const finishDate = new Date(Date.now() + durationMs);
 	return `${relativeTimestamp(finishDate)} (${timeOnly(finishDate)})`;
+}
+
+export function formatDurationWithTimestamp(
+	durationMs: number,
+	perkTier: number,
+	disableShowTimestamp: boolean
+): string {
+	if (perkTier >= PerkTier.Two && !disableShowTimestamp) return discordTimestampRemaining(durationMs);
+	return formatDuration(durationMs);
 }

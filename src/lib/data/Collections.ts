@@ -1,3 +1,4 @@
+import { CollectionLog } from '@oldschoolgg/collectionlog';
 import { calcWhatPercent, notEmpty, stringMatches, sumArr, uniqueArr } from '@oldschoolgg/toolkit';
 import {
 	Bank,
@@ -463,6 +464,12 @@ export const allCollectionLogs: ICollection = {
 				allItems: Monsters.KrilTsutsaroth.allItems,
 				items: krilTsutsarothCL,
 				fmtProg: kcProg(Monsters.KrilTsutsaroth)
+			},
+			'Moons of Peril': {
+				alias: Monsters.MoonsofPeril.aliases,
+				allItems: Monsters.MoonsofPeril.allItems,
+				items: CollectionLog.MoonsofPeril.items,
+				fmtProg: kcProg(Monsters.MoonsofPeril)
 			},
 			Nex: {
 				alias: ['nex'],

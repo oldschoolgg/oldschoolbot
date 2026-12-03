@@ -1881,5 +1881,16 @@ export const eliteCombatAchievements: CombatAchievement[] = [
 			chancePerKill: 100,
 			hasChance: isCertainMonsterTrip(Monsters.Brutus.id)
 		}
+	},
+	{
+		id: 1162,
+		name: 'High Hitter',
+		type: 'mechanical',
+		monster: 'Moons of Peril',
+		desc: 'Defeat a Moon before they start their second special attack.',
+		rng: {
+			chancePerKill: 50,
+			hasChance: isCertainMonsterTrip(Monsters.MoonsofPeril.id)
+		}
 	}
 ];
