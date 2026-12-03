@@ -2063,6 +2063,16 @@ const Createables: Createable[] = [
 		}
 	},
 	{
+		name: 'Silklined herb sack',
+		inputItems: new Bank({
+			'Herb sack': 1,
+			'Pristine spider silk': 1
+		}),
+		outputItems: {
+			[itemID('Silklined herb sack')]: 1
+		}
+	},
+	{
 		name: 'Fish sack barrel',
 		inputItems: new Bank({
 			'Fish sack': 1,
