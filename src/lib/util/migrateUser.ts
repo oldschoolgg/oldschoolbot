@@ -116,15 +116,6 @@ export async function migrateUser(_source: string | MUser, _dest: string | MUser
 		WHERE ${sourceUser.id} = ANY(organizers)
 	`);
 
-	transactions.push(prisma.$executeRaw`
-		UPDATE bingo
-		SET organizers = ARRAY(
-			SELECT DISTINCT CASE WHEN organizer_id = ${sourceUser.id} THEN ${destUser.id} ELSE organizer_id END
-			FROM UNNEST(organizers) AS organizer(organizer_id)
-		)
-		WHERE ${sourceUser.id} = ANY(organizers)
-	`);
-
 	transactions.push(
 		prisma.gearPreset.updateMany({ where: { user_id: sourceUser.id }, data: { user_id: destUser.id } })
 	);

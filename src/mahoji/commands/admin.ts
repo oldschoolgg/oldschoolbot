@@ -1613,37 +1613,6 @@ export const adminCommand = defineCommand({
 			};
 		}
 
-		if (options.test_big_message) {
-			if (!isAdmin) return 'Only admins can use this command.';
-			const test = options.test_big_message;
-			if (test.confirm) await interaction.confirmation('Confirm the long message delivery test.');
-			if (test.reply || test.reply_ephemeral) await interaction.reply('Initial test reply.');
-			let content = 'Rune dragon cabbage goblin adventurer. '.repeat(140).slice(0, 5000);
-			for (const [offset, marker] of [
-				[0, '11111111111'],
-				[2200, '2222222222'],
-				[4300, '33333333']
-			] as const) {
-				content = content.slice(0, offset) + marker + content.slice(offset + marker.length);
-			}
-			return {
-				content,
-				ephemeral: test.ephemeral === true,
-				files: [{ name: 'test.txt', buffer: Buffer.from('Test attachment.') }],
-				embeds: [new EmbedBuilder().setDescription('Test embed.')],
-				components: [
-					new ButtonBuilder()
-						.setCustomId('TEST_BIG_MESSAGE_ONE')
-						.setLabel('One')
-						.setStyle(ButtonStyle.Primary),
-					new ButtonBuilder()
-						.setCustomId('TEST_BIG_MESSAGE_TWO')
-						.setLabel('Two')
-						.setStyle(ButtonStyle.Secondary)
-				]
-			};
-		}
-
 		/**
 		 *
 		 * Mod Only Commands

@@ -1,6 +1,7 @@
 import { itemID } from 'oldschooljs';
 
 import { type BingoChallenge, bingoBoardSchema } from '@/lib/bingo/bingoTypes.js';
+import { nexUniqueDrops } from '@/lib/bso/collection-log/main.js';
 
 function drop(id: string, name: string, items: string[], quantity?: number): BingoChallenge {
 	const base = { id, name, description: `Earn ${name} during the season.`, iconItemID: itemID(items[0]) };
@@ -24,10 +25,21 @@ function set(id: string, name: string, sets: string[][]): BingoChallenge {
 
 // Imported into the normal bingo_tiles field; later template edits do not change existing events.
 export function defaultBingoChallenges(): BingoChallenge[] {
+	const nexTriples = nexUniqueDrops.flatMap((first, i) =>
+		nexUniqueDrops.slice(i + 1).flatMap((second, j) =>
+			nexUniqueDrops.slice(i + j + 2).map(third => [[first], [second], [third]])
+		)
+	);
 	return bingoBoardSchema.parse([
-		set('torva', 'Full Torva drops', [
-			['Torva full helm (damaged)', 'Torva platebody (damaged)', 'Torva platelegs (damaged)']
-		]),
+		{
+			id: 'nex',
+			name: 'Any 3 Nex drops',
+			description: 'Earn 3 different Nex unique drops during the season.',
+			iconItemID: nexUniqueDrops[0],
+			type: 'custom',
+			evaluator: 'item_sets',
+			itemSets: nexTriples
+		},
 		drop('pet', 'Any skilling pet', [
 			'Beaver',
 			'Heron',
