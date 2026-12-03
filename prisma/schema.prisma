@@ -987,7 +987,7 @@ model StashUnit {
 }
 
 model UserStats {
-  thanksgiving_2026      Json   @default("{}") @db.JsonB
+  christmas_2026         Json   @default("{}") @db.JsonB
   user_id                BigInt @id
   metamorph_unlocks      Json   @default("{}") @db.JsonB
   metamorph_tracking     Json   @default("{}") @db.JsonB
