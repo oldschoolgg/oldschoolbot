@@ -106,6 +106,14 @@ export class TestClient extends AsyncEventEmitter<any> implements AsyncDisposabl
 		return mockRandomMember({ guildId, userId, rng: this.rng });
 	}
 
+	async giveRole(guildId: string, userId: string, roleId: string): Promise<void> {
+		TestLogs.Debug(`Client ${this.data.id} giving role ${roleId} to user ${userId} in guild ${guildId}`);
+	}
+
+	async takeRole(guildId: string, userId: string, roleId: string): Promise<void> {
+		TestLogs.Debug(`Client ${this.data.id} taking role ${roleId} from user ${userId} in guild ${guildId}`);
+	}
+
 	async memberHasPermissions() {
 		return this.rng.pick([true, false]);
 	}
