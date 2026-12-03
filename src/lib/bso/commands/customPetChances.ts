@@ -190,7 +190,8 @@ export async function customPetChancesResponse(
 	user: MUser,
 	fancy: boolean,
 	includeStandard = fancy,
-	ephemeral = false
+	ephemeral = false,
+	forceTextFile = false
 ) {
 	const { adjustedPets, standardPets } = getCustomPetChances(
 		user.cl,
@@ -205,5 +206,10 @@ export async function customPetChancesResponse(
 	if (includeStandard) {
 		lines.push('', `**${STANDARD_PET_CHANCES_TITLE}**`, ...standardPets.map(formatPetChance));
 	}
-	return { ...safeMessage(lines.join('\n'), 'custom-pet-chances.txt'), ephemeral };
+	const content = lines.join('\n');
+	const filename = 'custom-pet-chances.txt';
+	if (forceTextFile) {
+		return { files: [{ name: filename, buffer: Buffer.from(content) }], ephemeral };
+	}
+	return { ...safeMessage(content, filename), ephemeral };
 }
