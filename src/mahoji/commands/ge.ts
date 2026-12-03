@@ -81,7 +81,6 @@ export const geCommand = defineCommand({
 			name: 'sell',
 			description: 'Sell something on the grand exchange.',
 			options: [
-				quantityOption,
 				{
 					name: 'item',
 					type: 'String',
@@ -104,6 +103,7 @@ export const geCommand = defineCommand({
 						}
 					})
 				},
+				quantityOption,
 				priceOption
 			]
 		},
