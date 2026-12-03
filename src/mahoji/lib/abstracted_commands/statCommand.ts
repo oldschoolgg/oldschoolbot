@@ -37,12 +37,7 @@ import { collectables } from '@/mahoji/lib/collectables.js';
 interface DataPiece {
 	name: string;
 	perkTierNeeded: PerkTier | null;
-	run: (
-		user: MUser,
-		stats: UserStats,
-		perkTier: PerkTier,
-		text?: boolean
-	) => SendableMessage | Promise<SendableMessage>;
+	run: (user: MUser, stats: UserStats, text?: boolean) => SendableMessage | Promise<SendableMessage>;
 }
 
 function wrap(str: string) {
@@ -376,7 +371,7 @@ ${actualClues.actualCluesBank
 	{
 		name: 'Bars from Infernal adze',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(
 				text,
 				new Bank(stats.bars_from_adze_bank as ItemBank),
@@ -387,14 +382,14 @@ ${actualClues.actualCluesBank
 	{
 		name: 'Bars from Klik',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(text, new Bank(stats.bars_from_klik_bank as ItemBank), 'Your Bars from Klik');
 		}
 	},
 	{
 		name: 'Ores from Mining spirits',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(
 				text,
 				new Bank(stats.ores_from_spirits_bank as ItemBank),
@@ -405,7 +400,7 @@ ${actualClues.actualCluesBank
 	{
 		name: 'Leather from Portable tanner',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(
 				text,
 				new Bank(stats.portable_tanner_bank as ItemBank),
@@ -416,7 +411,7 @@ ${actualClues.actualCluesBank
 	{
 		name: 'Clues from Clue upgrader',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(
 				text,
 				new Bank(stats.clue_upgrader_bank as ItemBank),
@@ -455,63 +450,63 @@ ${entries.map(i => `**${toTitleCase(i[0])}**: ${toKMB(i[1])}`).join('\n')}`;
 	{
 		name: 'Loot from Smokey',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(text, new Bank(stats.smokey_loot_bank as ItemBank), 'Loot From Smokey');
 		}
 	},
 	{
 		name: 'Loot from Zippy',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(text, new Bank(stats.loot_from_zippy_bank as ItemBank), 'Loot From Zippy');
 		}
 	},
 	{
 		name: 'Loot from Peky',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(text, new Bank(stats.peky_loot_bank as ItemBank), 'Loot From Peky');
 		}
 	},
 	{
 		name: 'Loot from Obis',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(text, new Bank(stats.obis_loot_bank as ItemBank), 'Loot From Obis');
 		}
 	},
 	{
 		name: 'Loot from Brock',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(text, new Bank(stats.brock_loot_bank as ItemBank), 'Loot From Brock');
 		}
 	},
 	{
 		name: 'Loot from Wilvus',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(text, new Bank(stats.wilvus_loot_bank as ItemBank), 'Loot From Wilvus');
 		}
 	},
 	{
 		name: 'Loot from Doug',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(text, new Bank(stats.doug_loot_bank as ItemBank), 'Loot From Doug');
 		}
 	},
 	{
 		name: 'Loot from Harry',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(text, new Bank(stats.harry_loot_bank as ItemBank), 'Loot From Harry');
 		}
 	},
 	{
 		name: 'Loot from Double Loot Trips',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(
 				text,
 				new Bank(stats.doubled_loot_bank as ItemBank),
@@ -522,7 +517,7 @@ ${entries.map(i => `**${toTitleCase(i[0])}**: ${toKMB(i[1])}`).join('\n')}`;
 	{
 		name: 'Loot Destroyed by Chincannon',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(
 				text,
 				new Bank(stats.chincannon_destroyed_loot_bank as ItemBank),
@@ -536,13 +531,16 @@ export const dataPoints: readonly DataPiece[] = [
 	{
 		name: CUSTOM_PET_CHANCES_NAME,
 		perkTierNeeded: PerkTier.Two,
-		run: (user, _stats, perkTier) => customPetChancesResponse(user, perkTier >= PerkTier.Four)
+		run: (user, _stats, text = false) => {
+			const showStandard = user.perkTier >= PerkTier.Four;
+			return customPetChancesResponse(user, showStandard && !text, showStandard, false, text);
+		}
 	},
 	...bsoOnlyDatapoints,
 	{
 		name: 'Personal Activity Types',
 		perkTierNeeded: PerkTier.Four,
-		run: async (user: MUser, _stats, _perkTier, text = false) => {
+		run: async (user: MUser, _stats, text = false) => {
 			const result: { type: activity_type_enum; qty: number }[] =
 				await prisma.$queryRawUnsafe(`SELECT type, count(type)::int AS qty
 FROM activity
@@ -562,7 +560,7 @@ GROUP BY type;`);
 	{
 		name: 'Personal Activity Durations (Hours)',
 		perkTierNeeded: PerkTier.Four,
-		run: async (user: MUser, _stats, _perkTier, text = false) => {
+		run: async (user: MUser, _stats, text = false) => {
 			const result: { type: activity_type_enum; hours: number }[] =
 				await prisma.$queryRawUnsafe(`SELECT type, sum(duration::bigint)::bigint / ${Time.Hour} AS hours
 FROM activity
@@ -585,7 +583,7 @@ GROUP BY type;`);
 	{
 		name: 'Personal Monster KC',
 		perkTierNeeded: PerkTier.Four,
-		run: async (user: MUser, _stats, _perkTier, text = false) => {
+		run: async (user: MUser, _stats, text = false) => {
 			const monsterScores = (await user.fetchMStats()).monsterScores;
 			const dataPoints: [string, number][] = Object.entries(monsterScores)
 				.sort((a, b) => b[1] - a[1])
@@ -602,7 +600,7 @@ GROUP BY type;`);
 	{
 		name: 'Personal Top Bank Value Items',
 		perkTierNeeded: PerkTier.Four,
-		run: async (user: MUser, _stats, _perkTier, text = false) => {
+		run: async (user: MUser, _stats, text = false) => {
 			const items = user.bank.items().sort(sorts.value);
 			const dataPoints: [string, number][] = items
 				.filter(i => i[1] >= 1)
@@ -623,7 +621,7 @@ GROUP BY type;`);
 	{
 		name: 'Personal Collection Log Progress',
 		perkTierNeeded: PerkTier.Four,
-		run: async (user: MUser, _stats, _perkTier, text = false) => {
+		run: async (user: MUser, _stats, text = false) => {
 			const { percent } = calcCLDetails(user);
 			return makeResponseForChart(text, {
 				title: 'Your Personal Collection Log Progress',
@@ -639,7 +637,7 @@ GROUP BY type;`);
 	{
 		name: 'Global Inferno Death Times',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_user, _stats, _perkTier, text = false) => {
+		run: async (_user, _stats, text = false) => {
 			const result: { mins: number; count: number }[] =
 				await prisma.$queryRaw`SELECT mins, COUNT(mins)::int FROM (SELECT ((data->>'deathTime')::int / 1000 / 60) as mins
 FROM activity
@@ -660,7 +658,7 @@ GROUP BY mins;`;
 	{
 		name: 'Personal Inferno Death Times',
 		perkTierNeeded: PerkTier.Four,
-		run: async (user: MUser, _stats, _perkTier, text = false) => {
+		run: async (user: MUser, _stats, text = false) => {
 			const result: { mins: number; count: number }[] =
 				await prisma.$queryRawUnsafe(`SELECT mins, COUNT(mins)::int FROM (SELECT ((data->>'deathTime')::int / 1000 / 60) as mins
 FROM activity
@@ -682,7 +680,7 @@ GROUP BY mins;`);
 	{
 		name: 'Personal Inferno',
 		perkTierNeeded: PerkTier.Four,
-		run: async (user: MUser, _stats, _perkTier, text = false) => {
+		run: async (user: MUser, _stats, text = false) => {
 			const activities = await prisma.activity.findMany({
 				where: {
 					user_id: BigInt(user.id),
@@ -718,7 +716,7 @@ GROUP BY mins;`);
 	{
 		name: 'Global 200ms',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_user, _stats, _perkTier, text = false) => {
+		run: async (_user, _stats, text = false) => {
 			const result = (
 				await Promise.all(
 					SkillsArray.map(
@@ -743,7 +741,7 @@ WHERE "skills.${skillName}" = 200000000::int;`) as Promise<{ qty: number; skill_
 	{
 		name: 'Personal Farmed Crops',
 		perkTierNeeded: PerkTier.Four,
-		run: async (user: MUser, _stats, _perkTier, text = false) => {
+		run: async (user: MUser, _stats, text = false) => {
 			const result: { plant: string; qty: number }[] =
 				await prisma.$queryRawUnsafe(`SELECT data->>'plantsName' as plant, COUNT(data->>'plantsName')::int AS qty
 FROM activity
@@ -764,7 +762,7 @@ GROUP BY data->>'plantsName'`);
 	{
 		name: 'Global Farmed Crops',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_user, _stats, _perkTier, text = false) => {
+		run: async (_user, _stats, text = false) => {
 			const result: { plant: string; qty: number }[] =
 				await prisma.$queryRaw`SELECT data->>'plantsName' as plant, COUNT(data->>'plantsName')::int AS qty
 FROM activity
@@ -784,14 +782,14 @@ GROUP BY data->>'plantsName'`;
 	{
 		name: 'Personal TOB Cost',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(text, new Bank(stats.tob_cost as ItemBank), 'Your TOB Cost');
 		}
 	},
 	{
 		name: 'Personal TOB Loot',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(text, new Bank(stats.tob_loot as ItemBank), 'Your TOB Loot');
 		}
 	},
@@ -1086,7 +1084,7 @@ GROUP BY "bankBackground";`);
 	{
 		name: 'Personal Open Stats',
 		perkTierNeeded: null,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(text, new Bank(stats.openable_scores as ItemBank), "You've opened...");
 		}
 	},
@@ -1111,7 +1109,7 @@ GROUP BY "bankBackground";`);
 	{
 		name: 'Total Items Sold',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(text, new Bank(stats.items_sold_bank as ItemBank), "You've sold...");
 		}
 	},
@@ -1125,7 +1123,7 @@ GROUP BY "bankBackground";`);
 	{
 		name: 'Total Loot From Item Contracts',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(text, new Bank(stats.ic_loot_bank as ItemBank), 'Item Contract Loot');
 		}
 	},
@@ -1191,7 +1189,7 @@ GROUP BY "bankBackground";`);
 	{
 		name: 'Ashes Scattered',
 		perkTierNeeded: null,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(text, new Bank(stats.scattered_ashes_bank as ItemBank), "You've scattered...");
 		}
 	},
@@ -1207,7 +1205,7 @@ GROUP BY "bankBackground";`);
 	{
 		name: 'Total Giveaway Cost',
 		perkTierNeeded: PerkTier.Four,
-		run: async (u, _stats, _perkTier, text = false) => {
+		run: async (u, _stats, text = false) => {
 			const giveaways = await prisma.economyTransaction.findMany({
 				where: {
 					sender: BigInt(u.id),
@@ -1228,7 +1226,7 @@ GROUP BY "bankBackground";`);
 	{
 		name: 'Total Giveaway Winnings/Loot',
 		perkTierNeeded: PerkTier.Four,
-		run: async (u, _stats, _perkTier, text = false) => {
+		run: async (u, _stats, text = false) => {
 			const giveaways = await prisma.economyTransaction.findMany({
 				where: {
 					recipient: BigInt(u.id),
@@ -1249,7 +1247,7 @@ GROUP BY "bankBackground";`);
 	{
 		name: 'Item Contract Donations Given',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(
 				text,
 				new Bank(stats.ic_donations_given_bank as ItemBank),
@@ -1260,7 +1258,7 @@ GROUP BY "bankBackground";`);
 	{
 		name: 'Item Contract Donations Received',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(
 				text,
 				new Bank(stats.ic_donations_received_bank as ItemBank),
@@ -1334,14 +1332,14 @@ ${bank
 	{
 		name: 'Tombs of Amascut (TOA) cost',
 		perkTierNeeded: PerkTier.Four,
-		run: (_, userStats, _perkTier, text = false) => {
+		run: (_, userStats, text = false) => {
 			return makeResponseForBank(text, new Bank(userStats.toa_cost as ItemBank), 'Your TOA Cost');
 		}
 	},
 	{
 		name: 'Tombs of Amascut (TOA) loot',
 		perkTierNeeded: PerkTier.Four,
-		run: (_, userStats, _perkTier, text = false) => {
+		run: (_, userStats, text = false) => {
 			return makeResponseForBank(text, new Bank(userStats.toa_loot as ItemBank), 'Your TOA Loot');
 		}
 	},
@@ -1443,7 +1441,7 @@ ${(
 	{
 		name: 'Items In Bank Not Sacrificed',
 		perkTierNeeded: null,
-		run: (user, userStats, _perkTier, text = false) => {
+		run: (user, userStats, text = false) => {
 			const sacrificedItems = new Bank(userStats.sacrificed_bank as ItemBank).items().map(i => i[0].id);
 			const itemsNotSac = user.bank.items().map(i => i[0].id);
 			const itemsNotSacFiltered = itemsNotSac.filter(i => !sacrificedItems.includes(i));
@@ -1455,14 +1453,14 @@ ${(
 	{
 		name: 'Items Fletched',
 		perkTierNeeded: null,
-		run: async (user, _stats, _perkTier, text = false) => {
+		run: async (user, _stats, text = false) => {
 			return makeResponseForBank(text, await calculateAllFletchedItems(user), 'Fletched Items');
 		}
 	},
 	{
 		name: 'Darts Fletched from Scratch',
 		perkTierNeeded: null,
-		run: async (user, _stats, _perkTier, text = false) => {
+		run: async (user, _stats, text = false) => {
 			return makeResponseForBank(
 				text,
 				await calculateDartsFletchedFromScratch({
@@ -1476,14 +1474,14 @@ ${(
 	{
 		name: 'Tiaras Made/Runecrafted',
 		perkTierNeeded: null,
-		run: async (user, _stats, _perkTier, text = false) => {
+		run: async (user, _stats, text = false) => {
 			return makeResponseForBank(text, await calculateTiarasMade(user), 'Tiaras Made');
 		}
 	},
 	{
 		name: 'Charged Items',
 		perkTierNeeded: null,
-		run: async (user, _stats, _perkTier, text = false) => {
+		run: async (user, _stats, text = false) => {
 			return makeResponseForBank(text, (await calculateChargedItems(user)).bankOfChargedItems, 'Charged Items');
 		}
 	},
@@ -1504,7 +1502,7 @@ ${Object.entries(result)
 	{
 		name: 'Stealing/Thieving Cost',
 		perkTierNeeded: null,
-		run: async (_, userStats, _perkTier, text = false) => {
+		run: async (_, userStats, text = false) => {
 			return makeResponseForBank(
 				text,
 				new Bank(userStats.steal_cost_bank as ItemBank),
@@ -1515,7 +1513,7 @@ ${Object.entries(result)
 	{
 		name: 'Stealing/Thieving Loot',
 		perkTierNeeded: null,
-		run: async (_, userStats, _perkTier, text = false) => {
+		run: async (_, userStats, text = false) => {
 			return makeResponseForBank(
 				text,
 				new Bank(userStats.steal_loot_bank as ItemBank),
@@ -1526,7 +1524,7 @@ ${Object.entries(result)
 	{
 		name: 'Herbs cleaned while farming',
 		perkTierNeeded: PerkTier.Four,
-		run: (_, userStats, _perkTier, text = false) => {
+		run: (_, userStats, text = false) => {
 			return makeResponseForBank(
 				text,
 				new Bank().add(userStats.herbs_cleaned_while_farming_bank as ItemBank),
@@ -1537,7 +1535,7 @@ ${Object.entries(result)
 	{
 		name: 'Implings Obtained Passively',
 		perkTierNeeded: null,
-		run: (_, userStats, _perkTier, text = false) => {
+		run: (_, userStats, text = false) => {
 			return makeResponseForBank(
 				text,
 				new Bank().add(userStats.passive_implings_bank as ItemBank),
@@ -1548,7 +1546,7 @@ ${Object.entries(result)
 	{
 		name: 'Weekly XP Gains',
 		perkTierNeeded: PerkTier.Four,
-		run: async (user, _stats, _perkTier, text = false) => {
+		run: async (user, _stats, text = false) => {
 			const result = await fetchHistoricalDataDifferences(user);
 			const dataPoints: [string, number][] = result.map(i => [i.week_start, i.diff_total_xp]);
 			return makeResponseForChart(text, {
@@ -1562,7 +1560,7 @@ ${Object.entries(result)
 	{
 		name: 'Weekly CL slot gains',
 		perkTierNeeded: PerkTier.Four,
-		run: async (user, _stats, _perkTier, text = false) => {
+		run: async (user, _stats, text = false) => {
 			const result = await fetchHistoricalDataDifferences(user);
 			const dataPoints: [string, number][] = result.map(i => [i.week_start, i.diff_cl_completion_count]);
 			return makeResponseForChart(text, {
@@ -1576,7 +1574,7 @@ ${Object.entries(result)
 	{
 		name: 'Weekly CL leaderboard rank gains',
 		perkTierNeeded: PerkTier.Four,
-		run: async (user, _stats, _perkTier, text = false) => {
+		run: async (user, _stats, text = false) => {
 			const result = await fetchHistoricalDataDifferences(user);
 			const dataPoints: [string, number][] = result.map(i => [i.week_start, i.diff_cl_global_rank]);
 			return makeResponseForChart(text, {
@@ -1590,7 +1588,7 @@ ${Object.entries(result)
 	{
 		name: 'Weekly GP gains',
 		perkTierNeeded: PerkTier.Four,
-		run: async (user, _stats, _perkTier, text = false) => {
+		run: async (user, _stats, text = false) => {
 			const result = await fetchHistoricalDataDifferences(user);
 			const dataPoints: [string, number][] = result.map(i => [i.week_start, i.diff_GP]);
 			return makeResponseForChart(text, {
@@ -1604,7 +1602,7 @@ ${Object.entries(result)
 	{
 		name: 'Loot from Octo',
 		perkTierNeeded: PerkTier.Four,
-		run: async (_, stats, _perkTier, text = false) => {
+		run: async (_, stats, text = false) => {
 			return makeResponseForBank(text, new Bank(stats.octo_loot_bank as ItemBank), 'Loot From Octo');
 		}
 	}
@@ -1618,10 +1616,10 @@ export async function statsCommand(user: MUser, type: string, text = false): Pro
 	const dataPoint = dataPoints.find(dp => stringMatches(dp.name, type));
 	if (!dataPoint) return 'Invalid stat name.';
 	const { perkTierNeeded } = dataPoint;
-	const perkTier = perkTierNeeded === null ? PerkTier.Zero : await user.fetchPerkTier();
-	if (perkTierNeeded !== null && perkTier < perkTierNeeded) {
+	if (perkTierNeeded !== null && !user.perkTierIsCached) await user.fetchPerkTier();
+	if (perkTierNeeded !== null && user.perkTier < perkTierNeeded) {
 		return `Sorry, you need to be a Tier ${perkTierNeeded - 1} Patron to see this stat.`;
 	}
 	const userStats = await fetchUserStats(user.id);
-	return dataPoint.run(user, userStats, perkTier, text);
+	return dataPoint.run(user, userStats, text);
 }
