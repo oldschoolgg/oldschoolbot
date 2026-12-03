@@ -86,7 +86,7 @@ import { smeltingCommand } from '@/mahoji/commands/smelt.js';
 import { smithCommand } from '@/mahoji/commands/smith.js';
 import { stealCommand } from '@/mahoji/commands/steal.js';
 import { testPotatoCommand } from '@/mahoji/commands/testpotato.js';
-import { thanksgivingCommand } from '@/mahoji/commands/thanksgiving.js';
+import { christmasCommand } from '@/mahoji/commands/christmas.js';
 import { tksCommand } from '@/mahoji/commands/tokkulshop.js';
 import { toolsCommand } from '@/mahoji/commands/tools.js';
 import { tradeCommand } from '@/mahoji/commands/trade.js';
@@ -154,7 +154,7 @@ export const allCommandsDONTIMPORT: AnyCommand[] = [
 	stealCommand,
 	tradeCommand,
 	triviaCommand,
-	thanksgivingCommand,
+	christmasCommand,
 	toolsCommand,
 	tksCommand,
 	mahojiUseCommand,
