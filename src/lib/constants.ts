@@ -174,6 +174,7 @@ export enum BitField {
 	DisableRiteOfVileTransference = 60,
 	CompostWarning = 61,
 	// 62 was used for Beaver pet recolors.
+	SkillMilestoneDMs = 63,
 
 	OriginalCyrSupporter = 199,
 	BannedFromGambling = 237
@@ -255,6 +256,11 @@ export const BitFieldData: Record<BitField, IBitFieldData> = {
 	},
 	[BitField.DisableGrandExchangeDMs]: {
 		name: 'Disable Grand Exchange DMs',
+		protected: false,
+		userConfigurable: true
+	},
+	[BitField.SkillMilestoneDMs]: {
+		name: 'Skill Milestone DMs',
 		protected: false,
 		userConfigurable: true
 	},
