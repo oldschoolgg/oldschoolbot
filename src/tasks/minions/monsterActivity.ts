@@ -329,7 +329,12 @@ export function doMonsterTrip(data: newOptions) {
 	// Loot
 	const finalQuantity = quantity - newSuperiorCount;
 
-	const loot = wiped ? new Bank() : monster.table.kill(finalQuantity, killOptions);
+	const loot = wiped
+		? new Bank()
+		: monster.table.kill(
+				finalQuantity,
+				monster.id === Monsters.MoonsofPeril.id ? { ...killOptions, cl: data.cl, rng } : killOptions
+			);
 	if (!wiped) {
 		if (monster.specialLoot) {
 			monster.specialLoot({
