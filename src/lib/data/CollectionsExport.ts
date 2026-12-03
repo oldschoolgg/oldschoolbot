@@ -202,7 +202,7 @@ export const theGauntletCL = resolveItems([
 	'Enhanced crystal weapon seed',
 	'Gauntlet cape'
 ]);
-export const giantMoleCL = resolveItems(['Baby mole', 'Mole skin', 'Mole claw']);
+export const giantMoleCL = resolveItems(['Baby mole', 'Mole skin', 'Mole claw', 'Immaculate mole skin']);
 export const godWarsDungeonCL = resolveItems([
 	'Pet zilyana',
 	'Armadyl crossbow',
@@ -1365,13 +1365,7 @@ export const troubleBrewingCL = resolveItems([
 	'Red rum (trouble brewing)',
 	'Blue rum (trouble brewing)'
 ]);
-export const valeTotemsCL = resolveItems([
-	'Bow string spool',
-	'Ent branch',
-	'Fletching knife',
-	'Greenman mask',
-	'Vale offerings'
-]);
+export const valeTotemsCL = resolveItems(['Bow string spool', 'Ent branch', 'Fletching knife', 'Greenman mask']);
 export const volcanicMineCL = resolveItems([
 	'Ash covered tome',
 	'Large water container',

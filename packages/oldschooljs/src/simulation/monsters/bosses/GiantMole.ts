@@ -6,6 +6,7 @@ const GiantMoleTable: LootTable = new LootTable()
 	.every('Big bones')
 	.every('Mole claw', 1)
 	.every('Mole skin', [1, 3])
+	.tertiary(50, 'Immaculate mole skin')
 	.tertiary(400, 'Long bone')
 	.tertiary(500, 'Clue scroll (elite)')
 	.tertiary(3000, 'Baby mole')
@@ -23,7 +24,7 @@ const GiantMoleTable: LootTable = new LootTable()
 	.add('Air rune', 105, 20)
 	.add('Blood rune', 15, 19)
 	.add('Fire rune', 105, 11)
-	.add('Death rune', 7, 3)
+	.add('Death rune', 50, 3)
 	.add('Law rune', 15, 5)
 	.add('Iron arrow', 690, 10)
 
@@ -31,12 +32,13 @@ const GiantMoleTable: LootTable = new LootTable()
 	.add('Yew logs', 100, 10)
 	.add('Shark', 4, 4)
 	.add('Mithril bar', 1, 3)
+	.add('Ranarr seed', 1, 3)
 	.add('Iron ore', 100, 2)
 	.add('Oyster pearls')
 
 	/* Subtables */
 	.add(RareDropTable, 1, 4)
-	.add(GemTable, 1, 5);
+	.add(GemTable, 1, 6);
 
 export const GiantMole: SimpleMonster = new SimpleMonster({
 	id: 5779,
