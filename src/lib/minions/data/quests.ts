@@ -37,7 +37,8 @@ export enum QuestID {
 	ShadowsOfCustodia = 17,
 	TutorialIsland = 18,
 	AKingdomDivided = 19,
-	TheIdesOfMilk = 20
+	TheIdesOfMilk = 20,
+	Pandemonium = 21
 }
 
 export const quests: Quest[] = [
@@ -480,6 +481,21 @@ export const quests: Quest[] = [
 			.add(995, 25),
 		calcTime: () => {
 			return Time.Minute * 7;
+		}
+	},
+	{
+		id: QuestID.Pandemonium,
+		qp: 1,
+		name: 'Pandemonium',
+		skillsRewards: {
+			sailing: 400
+		},
+		rewards: new Bank()
+			.add(32083, 25) // Sawmill coupon (wood plank)
+			.add('Repair kit', 2)
+			.add('Spyglass'),
+		calcTime: () => {
+			return Time.Minute * 5;
 		}
 	},
 	{
