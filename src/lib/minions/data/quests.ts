@@ -38,7 +38,7 @@ export enum QuestID {
 	TutorialIsland = 18,
 	AKingdomDivided = 19,
 	TheIdesOfMilk = 20,
-  Pandemonium = 21
+	Pandemonium = 21
 }
 
 export const quests: Quest[] = [
