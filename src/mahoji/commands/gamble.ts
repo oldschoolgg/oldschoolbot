@@ -12,7 +12,7 @@ import { slotsCommand } from '@/mahoji/lib/abstracted_commands/slotsCommand.js';
 
 export const gambleCommand = defineCommand({
 	name: 'gamble',
-	flags: ['REQUIRES_LOCK'],
+	flags: ['REQUIRES_LOCK', 'GAMBLING_BANNED'],
 	description: 'Partake in various gambling activities.',
 	options: [
 		/**
@@ -151,7 +151,7 @@ export const gambleCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'give_random_item',
-			description: 'Give a random item from your bank to someone.',
+			description: 'Give someone a random stack of tradeable, unfavorited items from your bank.',
 			options: [
 				{
 					type: 'User',

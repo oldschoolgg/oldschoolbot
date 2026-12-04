@@ -1,6 +1,7 @@
 import { Events, formatDuration, formatOrdinal, stringMatches, Time } from '@oldschoolgg/toolkit';
 import { Bank, ItemGroups, Items, resolveItems } from 'oldschooljs';
 
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { Offerables } from '@/lib/data/offerData.js';
 import { birdsNestID, treeSeedsNest } from '@/lib/simulation/birdsNest.js';
 import Prayer from '@/lib/skilling/skills/prayer.js';
@@ -55,16 +56,20 @@ export const offerCommand = defineCommand({
 			name: 'name',
 			description: 'The thing you want to offer.',
 			required: true,
-			autocomplete: async ({ value, user }: StringAutoComplete) => {
-				return user.bank
-					.items()
-					.filter(i => offerables.has(i[0].id))
-					.filter(i => {
-						if (!value) return true;
-						return i[0].name.toLowerCase().includes(value.toLowerCase());
-					})
-					.map(i => ({ name: `${i[0].name} (${i[1]}x Owned)`, value: i[0].name.toLowerCase() }));
-			}
+			autocomplete: cachedAutocomplete({
+				async load({ getUser }) {
+					const user = await getUser();
+					return user.bank.items().filter(([item]) => offerables.has(item.id));
+				},
+				match(candidates, { value }) {
+					return candidates
+						.filter(([item]) => !value || item.name.toLowerCase().includes(value.toLowerCase()))
+						.map(([item, quantity]) => ({
+							name: `${item.name} (${quantity}x Owned)`,
+							value: item.name.toLowerCase()
+						}));
+				}
+			})
 		},
 		{
 			type: 'Integer',
@@ -262,6 +267,6 @@ export const offerCommand = defineCommand({
 		});
 		return `${user.minionName} is now offering ${quantity}x ${
 			bone.name
-		} at the Chaos altar, it'll take around ${formatTripDuration(user, duration)} to finish.`;
+		} at the Chaos altar, they are expected to finish ${formatTripDuration(user, duration)}.`;
 	}
 });

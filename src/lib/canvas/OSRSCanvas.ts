@@ -72,7 +72,7 @@ export class OSRSCanvas {
 		sprite,
 		iconPackId
 	}: { width: number; height: number; sprite?: IBgSprite | undefined | null; iconPackId?: IconPackID | null }) {
-		this.canvas = new SkiaCanvas(width, height);
+		this.canvas = new SkiaCanvas(width, height, { textContrast: 1, textGamma: 1 });
 		this.canvas.gpu = false;
 		this.ctx = this.canvas.getContext('2d');
 		this.ctx.imageSmoothingEnabled = false;
@@ -348,6 +348,8 @@ export class OSRSCanvas {
 		itemID: number;
 		iconPackId?: IconPackID;
 	}): Promise<Canvas | CanvasImage> {
+		await CanvasModule.ensureInit();
+
 		// Custom item icon pack icons
 		if (iconPackId && ItemIconPacks[iconPackId].icons.has(itemID)) {
 			return ItemIconPacks[iconPackId].icons.get(itemID) as Image;
@@ -367,7 +369,10 @@ export class OSRSCanvas {
 	private static async loadLocalIcon(itemID: number): Promise<Image> {
 		const cached = OSRSCanvas.LOCAL_ICON_CACHE.get(itemID);
 		if (cached) return cached;
-		const onDisk = await readFile(path.join(OSRSCanvas.ITEM_ICON_CACHE_DIR, `${itemID}.png`)).catch(() => null);
+		const filename = `${itemID}.png`;
+		const onDisk = await readFile(path.join('./src/lib/resources/images/osb_icons', filename)).catch(() =>
+			readFile(path.join(OSRSCanvas.ITEM_ICON_CACHE_DIR, filename)).catch(() => null)
+		);
 		if (onDisk) {
 			const image = await loadImage(onDisk);
 			OSRSCanvas.LOCAL_ICON_CACHE.set(itemID, image);

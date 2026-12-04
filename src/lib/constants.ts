@@ -166,8 +166,17 @@ export enum BitField {
 	ServerSupport = 52,
 	DisabledPassiveImplings = 53,
 	DisableAutoFarmButton = 54,
+	DisableBankWeights = 55,
+	DisableBankFavorites = 56,
+	UnlimitedOpenUntil = 57,
+	Boring = 58,
+	HasRiteOfVileTransference = 59,
+	DisableRiteOfVileTransference = 60,
+	CompostWarning = 61,
+	// 62 was used for Beaver pet recolors.
 
-	OriginalCyrSupporter = 199
+	OriginalCyrSupporter = 199,
+	BannedFromGambling = 237
 }
 
 export interface IBitFieldData {
@@ -182,7 +191,7 @@ export interface IBitFieldData {
 export const BitFieldData: Record<BitField, IBitFieldData> = {
 	[BitField.Moderator]: { name: 'Moderator', protected: true, userConfigurable: false },
 	[BitField.Contributor]: { name: 'Contributor', protected: true, userConfigurable: false },
-	[BitField.HasPermanentTierOne]: { name: 'Permanent Tier 1', protected: false, userConfigurable: false },
+	[BitField.HasPermanentTierOne]: { name: 'Permanent Tier 1', protected: true, userConfigurable: false },
 	[BitField.PatronTier1]: { name: 'Tier 1 Patron', protected: false, userConfigurable: false },
 	[BitField.PatronTier2]: { name: 'Tier 2 Patron', protected: false, userConfigurable: false },
 	[BitField.PatronTier3]: { name: 'Tier 3 Patron', protected: false, userConfigurable: false },
@@ -204,19 +213,31 @@ export const BitFieldData: Record<BitField, IBitFieldData> = {
 	[BitField.UsedSirenicTablet]: { name: 'Used Sirenic Tablet', protected: false, userConfigurable: false },
 	[BitField.UsedStrangledTablet]: { name: 'Used Strangled Tablet', protected: false, userConfigurable: false },
 	[BitField.SelfGamblingLocked]: { name: 'Self Gambling Lock', protected: false, userConfigurable: true },
-	[BitField.OriginalCyrSupporter]: { name: "One of Cyr's first Patrons", protected: false, userConfigurable: false },
+	[BitField.BannedFromGambling]: { name: 'Banned from Gambling', protected: false, userConfigurable: false },
+	[BitField.OriginalCyrSupporter]: { name: "One of Cyr's first Patrons", protected: true, userConfigurable: false },
 
 	[BitField.BypassAgeRestriction]: { name: 'Bypassed Age Restriction', protected: false, userConfigurable: false },
 	[BitField.HasPermanentEventBackgrounds]: {
 		name: 'Permanent Event Backgrounds',
-		protected: false,
+		protected: true,
 		userConfigurable: false
 	},
 	[BitField.PermanentIronman]: { name: 'Permanent Ironman', protected: false, userConfigurable: false },
 	[BitField.BothBotsMaxedFreeTierOnePerks]: {
 		name: 'Free T1 Perks for Maxed in OSB/BSO',
-		protected: false,
+		protected: true,
 		userConfigurable: false
+	},
+	[BitField.DisableBankWeights]: { name: 'Disable Bank Weight Sorting', protected: false, userConfigurable: true },
+	[BitField.DisableBankFavorites]: {
+		name: 'Disable Bank Favorite Sort Priority',
+		protected: false,
+		userConfigurable: true
+	},
+	[BitField.UnlimitedOpenUntil]: {
+		name: 'OpenUntil unlimited by default (P)',
+		protected: false,
+		userConfigurable: true
 	},
 
 	[BitField.AlwaysSmallBank]: { name: 'Always Use Small Banks', protected: false, userConfigurable: true },
@@ -259,6 +280,11 @@ export const BitFieldData: Record<BitField, IBitFieldData> = {
 	},
 	[BitField.DisableAutoFarmButton]: {
 		name: 'Disable Auto Farm Button',
+		protected: false,
+		userConfigurable: true
+	},
+	[BitField.CompostWarning]: {
+		name: 'Compost Warning',
 		protected: false,
 		userConfigurable: true
 	},
@@ -305,10 +331,21 @@ export const BitFieldData: Record<BitField, IBitFieldData> = {
 
 	[BitField.HasDeadeyeScroll]: { name: 'Deadeye Scroll Used', protected: false, userConfigurable: false },
 	[BitField.HasMysticVigourScroll]: { name: 'Mystic Vigour Scroll Used', protected: false, userConfigurable: false },
+	[BitField.HasRiteOfVileTransference]: {
+		name: 'Rite of vile transference Used',
+		protected: false,
+		userConfigurable: false
+	},
+	[BitField.DisableRiteOfVileTransference]: {
+		name: 'Disable Rite of vile transference boost',
+		protected: false,
+		userConfigurable: true
+	},
 	[BitField.ToggleAutoRummage]: { name: 'Auto Rummage Vale Offerings', protected: false, userConfigurable: true },
-	[BitField.WikiContributor]: { name: 'Wiki Contributor', protected: false, userConfigurable: false },
+	[BitField.WikiContributor]: { name: 'Wiki Contributor', protected: true, userConfigurable: false },
 	[BitField.UnlimitedGiveaways]: { name: 'Unlimited Giveaways', protected: false, userConfigurable: false },
-	[BitField.ServerSupport]: { name: 'Server Support', protected: true, userConfigurable: false }
+	[BitField.ServerSupport]: { name: 'Server Support', protected: true, userConfigurable: false },
+	[BitField.Boring]: { name: 'Boring', protected: true, userConfigurable: false }
 } as const;
 
 export const BadgesEnum = {

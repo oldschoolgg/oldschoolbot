@@ -1,6 +1,6 @@
 {
-	"hash": "117af84ead8737c866ad5ecb2234ce21",
-	"date": "2026-05-09T10:48:36.665Z",
+	"hash": "e3ba2c18e6c3b43abba1ed240537b7da",
+	"date": "2026-11-27T11:20:18.354Z",
 	"data": [
 		{
 			"id": 2,
@@ -397,6 +397,7 @@
 					"Barrows gloves": 2
 				},
 				{
+					"Eye of ayak": 15,
 					"Harmonised nightmare staff": 7,
 					"Iban's staff": 5,
 					"Tumeken's shadow": 10,
@@ -785,6 +786,27 @@
 			"cannon_multi": false
 		},
 		{
+			"id": 15627,
+			"name": "Brutus",
+			"base_kill_time_ms": 25000,
+			"respawn_time_ms": 21600,
+			"is_wildy": false,
+			"is_slayer_only": false,
+			"can_be_pked": false,
+			"is_wildy_multi": false,
+			"items_required": [],
+			"qp_required": 0,
+			"item_in_bank_boosts": [
+				{
+					"Cowbell amulet": 15
+				}
+			],
+			"can_barrage": false,
+			"can_chin": false,
+			"can_cannon": false,
+			"cannon_multi": false
+		},
+		{
 			"id": 8195,
 			"name": "Bryophyta",
 			"base_kill_time_ms": 75000,
@@ -1156,6 +1178,11 @@
 			"qp_required": 1,
 			"item_in_bank_boosts": [
 				{
+					"Avernic treads": 5,
+					"Avernic treads (max)": 7,
+					"Avernic treads (pe)": 7,
+					"Avernic treads (pe)(et)": 7,
+					"Avernic treads (pr)(pe)": 7,
 					"Pegasian boots": 5,
 					"Ranger boots": 3
 				},
@@ -1525,6 +1552,22 @@
 			"cannon_multi": false
 		},
 		{
+			"id": 512,
+			"name": "Dark wizard",
+			"base_kill_time_ms": 15000,
+			"is_wildy": false,
+			"is_slayer_only": false,
+			"can_be_pked": false,
+			"is_wildy_multi": false,
+			"items_required": [],
+			"qp_required": 0,
+			"item_in_bank_boosts": [],
+			"can_barrage": false,
+			"can_chin": false,
+			"can_cannon": false,
+			"cannon_multi": false
+		},
+		{
 			"id": 3021,
 			"name": "Deadly red spider",
 			"base_kill_time_ms": 24000,
@@ -1550,6 +1593,23 @@
 			"is_wildy_multi": false,
 			"items_required": [],
 			"qp_required": 111,
+			"item_in_bank_boosts": [],
+			"can_barrage": false,
+			"can_chin": false,
+			"can_cannon": false,
+			"cannon_multi": false
+		},
+		{
+			"id": 15628,
+			"name": "Demonic Brutus",
+			"base_kill_time_ms": 573000,
+			"respawn_time_ms": 21600,
+			"is_wildy": false,
+			"is_slayer_only": false,
+			"can_be_pked": false,
+			"is_wildy_multi": false,
+			"items_required": [],
+			"qp_required": 0,
 			"item_in_bank_boosts": [],
 			"can_barrage": false,
 			"can_chin": false,
@@ -3084,6 +3144,7 @@
 			"qp_required": 0,
 			"item_in_bank_boosts": [
 				{
+					"Eye of ayak": 25,
 					"Harmonised nightmare staff": 15,
 					"Sanguinesti staff": 12,
 					"Trident of the seas": 5,
@@ -6115,6 +6176,22 @@
 			"cannon_multi": false
 		},
 		{
+			"id": 330,
+			"name": "Wizard",
+			"base_kill_time_ms": 15000,
+			"is_wildy": false,
+			"is_slayer_only": false,
+			"can_be_pked": false,
+			"is_wildy_multi": false,
+			"items_required": [],
+			"qp_required": 0,
+			"item_in_bank_boosts": [],
+			"can_barrage": false,
+			"can_chin": false,
+			"can_cannon": false,
+			"cannon_multi": false
+		},
+		{
 			"id": 106,
 			"name": "Wolf",
 			"base_kill_time_ms": 14000,
@@ -6157,6 +6234,36 @@
 			"items_required": ["Boots of stone"],
 			"qp_required": 0,
 			"item_in_bank_boosts": [],
+			"can_barrage": false,
+			"can_chin": false,
+			"can_cannon": false,
+			"cannon_multi": false
+		},
+		{
+			"id": 14176,
+			"name": "Yama",
+			"base_kill_time_ms": 337800,
+			"respawn_time_ms": 5000,
+			"is_wildy": false,
+			"is_slayer_only": false,
+			"can_be_pked": false,
+			"is_wildy_multi": false,
+			"items_required": ["Purging staff", "Emberlight"],
+			"qp_required": 115,
+			"item_in_bank_boosts": [
+				{
+					"Burning claws": 3
+				},
+				{
+					"Lightbearer": 2
+				},
+				{
+					"Saradomin godsword": 5
+				},
+				{
+					"Elder maul": 5
+				}
+			],
 			"can_barrage": false,
 			"can_chin": false,
 			"can_cannon": false,
@@ -6240,10 +6347,16 @@
 			"qp_required": 75,
 			"item_in_bank_boosts": [
 				{
+					"Avernic treads": 4,
+					"Avernic treads (max)": 6,
+					"Avernic treads (pe)": 6,
+					"Avernic treads (pe)(et)": 6,
+					"Avernic treads (pr)(pe)": 6,
 					"Pegasian boots": 4,
 					"Ranger boots": 2
 				},
 				{
+					"Eye of ayak": 10,
 					"Harmonised nightmare staff": 5,
 					"Sanguinesti staff": 4,
 					"Trident of the seas": 2,

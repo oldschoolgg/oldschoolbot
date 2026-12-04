@@ -18,26 +18,29 @@ export async function resolveBotSendableMessage(rawMessage: SendableMessage): Pr
 	return rawMessage;
 }
 
-export function mentionCommand(name: string, subCommand?: string, subSubCommand?: string) {
+export function mentionCommand(
+	commandRef: string | { name: string; id?: string },
+	...subcommands: (string | undefined)[]
+) {
 	if (process.env.TEST) return '';
+	const name = typeof commandRef === 'string' ? commandRef : commandRef.name;
 	const command = globalClient.allCommands.find(i => i.name === name);
 	if (!command) {
 		throw new Error(`Command ${name} not found`);
 	}
+	const [subCommand] = subcommands;
 	if (subCommand && !command.options.some(i => i.name === subCommand)) {
 		throw new Error(`Command ${name} does not have subcommand ${subCommand}`);
 	}
 
-	const apiCommand = globalClient.applicationCommands!.find(i => i.name === name);
-	if (!apiCommand) {
-		throw new Error(`API Command ${name} not found`);
-	}
+	const commandPath = subCommand ? [name, ...subcommands.filter(Boolean)].join(' ') : name;
+	const id =
+		(typeof commandRef === 'string' ? undefined : commandRef.id) ??
+		globalClient.applicationCommands?.find(i => i.name === name)?.id;
+	if (id) return `</${commandPath}:${id}>`;
 
-	if (subCommand) {
-		return `</${name} ${subCommand}${subSubCommand ? ` ${subSubCommand}` : ''}:${apiCommand.id}>`;
-	}
-
-	return `</${name}:${apiCommand.id}>`;
+	if (typeof commandRef === 'string') throw new Error(`API Command ${name} not found`);
+	return `\`/${commandPath}\``;
 }
 
 export async function resolveSendable(sendable: SendableMessage) {

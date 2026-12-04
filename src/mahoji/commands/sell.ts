@@ -84,7 +84,7 @@ export function sellStorePriceOfItem(item: Item, qty: number): { price: number; 
 
 export const sellCommand = defineCommand({
 	name: 'sell',
-	description: 'Sell items from your bank to the bot for GP.',
+	description: 'Sell items from your bank for GP or exchange eligible items for rewards.',
 	attributes: {
 		categoryFlags: ['minion'],
 		examples: ['/sell items:10k trout, 5 coal']
@@ -325,10 +325,8 @@ export const sellCommand = defineCommand({
 			prisma.botItemSell.createMany({ data: botItemSellData })
 		]);
 
-		return interaction.returnStringOrFile(
-			`Sold ${bankToSell} for **${totalPrice.toLocaleString()}gp (${toKMB(totalPrice)})**${
-				user.isIronman ? ' (General store price)' : ` (${taxRatePercent}% below market price)`
-			}.`
-		);
+		return `Sold ${bankToSell} for **${totalPrice.toLocaleString()}gp (${toKMB(totalPrice)})**${
+			user.isIronman ? ' (General store price)' : ` (${taxRatePercent}% below market price)`
+		}.`;
 	}
 });

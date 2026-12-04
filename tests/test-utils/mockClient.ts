@@ -8,6 +8,7 @@ import { globalConfig } from '@/lib/constants.js';
 import type { MakePartyOptions } from '@/lib/types/index.js';
 import { allCommandsDONTIMPORT } from '@/mahoji/commands/allCommands.js';
 import { mockMessage, mockUser } from '../integration/util.js';
+import { mockAPIUser } from './fakeUsernames.js';
 import { TestLogs } from './logs.js';
 import { mockedId, mockSnowflake } from './misc.js';
 import { mockChannel } from './mockChannel.js';
@@ -56,6 +57,14 @@ export class TestClient extends AsyncEventEmitter<any> implements AsyncDisposabl
 		return mockChannel(this.rng);
 	}
 
+	async fetchUser(userId: string) {
+		return mockAPIUser(userId, this.rng);
+	}
+
+	async fetchUserUsername(userId: string) {
+		return (await this.fetchUser(userId)).username;
+	}
+
 	async editMessage() {
 		return Promise.resolve();
 	}
@@ -95,6 +104,14 @@ export class TestClient extends AsyncEventEmitter<any> implements AsyncDisposabl
 
 	async fetchMember({ guildId, userId }: { guildId: string; userId: string }): Promise<IMember> {
 		return mockRandomMember({ guildId, userId, rng: this.rng });
+	}
+
+	async giveRole(guildId: string, userId: string, roleId: string): Promise<void> {
+		TestLogs.Debug(`Client ${this.data.id} giving role ${roleId} to user ${userId} in guild ${guildId}`);
+	}
+
+	async takeRole(guildId: string, userId: string, roleId: string): Promise<void> {
+		TestLogs.Debug(`Client ${this.data.id} taking role ${roleId} from user ${userId} in guild ${guildId}`);
 	}
 
 	async memberHasPermissions() {

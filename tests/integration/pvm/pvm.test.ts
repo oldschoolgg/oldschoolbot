@@ -2,16 +2,227 @@ import { calcPerHour } from '@oldschoolgg/toolkit';
 import { Bank, convertLVLtoXP, EItem, EMonster, itemID, Monsters, resolveItems } from 'oldschooljs';
 import { describe, expect, it, test } from 'vitest';
 
+import { BitField } from '@/lib/constants.js';
 import { CombatCannonItemBank } from '@/lib/minions/data/combatConstants.js';
 import { QuestID } from '@/lib/minions/data/quests.js';
 import { getPOHObject } from '@/lib/poh/index.js';
 import { Gear } from '@/lib/structures/Gear.js';
 import { minionKCommand } from '@/mahoji/commands/k.js';
+import { delvesCommand } from '@/mahoji/lib/abstracted_commands/delveCommand.js';
 import { createTestUser, mockClient, mockUser } from '../util.js';
 
 describe('PVM', async () => {
 	const client = await mockClient();
 	expect(Monsters.Man.id).toBe(EMonster.MAN);
+
+	it('Should reject Doom through the kill command', async () => {
+		const user = await createTestUser();
+		const result = await user.runCommand(minionKCommand, { name: 'doom' });
+		expect(result).toEqual('Use `/delves doom` to fight the Doom of Mokhaiotl.');
+	});
+
+	it('requires Dexterous prayer scroll to fight Doom', async () => {
+		const user = await client.mockUser({ maxed: true });
+		await user.update({ finished_quest_ids: [QuestID.TheFinalDawn] });
+
+		const result = await user.runCommand(delvesCommand, { doom: { target_delve: 1 } });
+		expect(result).toEqual(
+			'You need to use a Dexterous prayer scroll to unlock Rigour before you can fight the Doom of Mokhaiotl.'
+		);
+	});
+
+	it('does not count bolts as Doom arrows in the range setup check', async () => {
+		const user = await client.mockUser({
+			maxed: true,
+			rangeGear: resolveItems([
+				'Masori mask (f)',
+				'Necklace of anguish',
+				'Masori body (f)',
+				"Ava's assembler",
+				'Zaryte vambraces',
+				'Masori chaps (f)',
+				'Avernic treads',
+				'Twisted bow',
+				'Dragon bolts'
+			])
+		});
+		await user.update({
+			bitfield: {
+				push: BitField.HasDexScroll
+			},
+			finished_quest_ids: [QuestID.TheFinalDawn]
+		});
+
+		const result = await user.runCommand(delvesCommand, { doom: { target_delve: 1, check: true } });
+		expect(typeof result).toBe('string');
+		if (typeof result !== 'string') throw new Error('Expected Doom check result to be a string.');
+		const arrowLine = result.split('\n').find(line => line.includes('Arrows equipped in your range setup.'));
+
+		expect(arrowLine?.startsWith(String.fromCodePoint(0x274c))).toBe(true);
+	});
+
+	it('uses Doom arrows from the range setup without requiring a duplicate bank stack', async () => {
+		const user = await client.mockUser({
+			maxed: true,
+			rangeGear: resolveItems([
+				'Masori mask (f)',
+				'Necklace of anguish',
+				'Masori body (f)',
+				"Ava's assembler",
+				'Zaryte vambraces',
+				'Masori chaps (f)',
+				'Avernic treads',
+				'Twisted bow',
+				'Dragon arrow'
+			]),
+			bank: new Bank()
+				.add('Anti-venom+(4)', 100)
+				.add('Emberlight')
+				.add('Eye of ayak')
+				.add('Noxious halberd')
+				.add('Ranging potion(4)', 100)
+				.add('Saradomin brew(4)', 100)
+				.add('Super restore(4)', 100)
+		});
+		await user.update({
+			ayak_charges: 100,
+			bitfield: {
+				push: BitField.HasDexScroll
+			},
+			finished_quest_ids: [QuestID.TheFinalDawn]
+		});
+		user.gear.range.equip('Dragon arrow', 5000);
+		await user.update({ gear_range: user.gear.range.raw() } as Parameters<typeof user.update>[0]);
+
+		const result = await user.runCommand(delvesCommand, { doom: { target_delve: 1, quantity: 1 } });
+
+		expect(result).toContain('is now fighting the **Doom of Mokhaiotl**');
+		await user.bankAmountMatch('Dragon arrow', 0);
+		expect(user.gear.range.get('ammo')?.item).toBe(itemID('Dragon arrow'));
+	});
+
+	it('lists charged Eye of ayak on Doom trips', async () => {
+		const user = await client.mockUser({
+			maxed: true,
+			rangeGear: resolveItems([
+				'Masori mask (f)',
+				'Necklace of anguish',
+				'Masori body (f)',
+				"Ava's assembler",
+				'Zaryte vambraces',
+				'Masori chaps (f)',
+				'Avernic treads',
+				'Twisted bow',
+				'Dragon arrow'
+			]),
+			bank: new Bank()
+				.add('Anti-venom+(4)', 100)
+				.add('Dragon arrow', 1000)
+				.add('Emberlight')
+				.add('Eye of ayak')
+				.add('Noxious halberd')
+				.add('Ranging potion(4)', 100)
+				.add('Saradomin brew(4)', 100)
+				.add('Super restore(4)', 100)
+		});
+		await user.update({
+			ayak_charges: 100,
+			bitfield: {
+				push: BitField.HasDexScroll
+			},
+			finished_quest_ids: [QuestID.TheFinalDawn]
+		});
+		user.gear.range.equip('Dragon arrow', 1000);
+		await user.update({ gear_range: user.gear.range.raw() } as Parameters<typeof user.update>[0]);
+
+		const result = await user.runCommand(delvesCommand, { doom: { target_delve: 1 } });
+		expect(result).toContain('Eye of ayak replacing mage grub rune costs');
+	});
+
+	it('uses Mokhaiotl waystones as a small Doom speed boost', async () => {
+		const user = await client.mockUser({
+			maxed: true,
+			rangeGear: resolveItems([
+				'Masori mask (f)',
+				'Necklace of anguish',
+				'Masori body (f)',
+				"Ava's assembler",
+				'Zaryte vambraces',
+				'Masori chaps (f)',
+				'Avernic treads',
+				'Twisted bow',
+				'Dragon arrow'
+			]),
+			bank: new Bank()
+				.add('Anti-venom+(4)', 100)
+				.add('Dragon arrow', 1000)
+				.add('Emberlight')
+				.add('Eye of ayak')
+				.add('Mokhaiotl waystone')
+				.add('Noxious halberd')
+				.add('Ranging potion(4)', 100)
+				.add('Saradomin brew(4)', 100)
+				.add('Super restore(4)', 100)
+		});
+		await user.update({
+			ayak_charges: 100,
+			bitfield: {
+				push: BitField.HasDexScroll
+			},
+			finished_quest_ids: [QuestID.TheFinalDawn]
+		});
+		user.gear.range.equip('Dragon arrow', 1000);
+		await user.update({ gear_range: user.gear.range.raw() } as Parameters<typeof user.update>[0]);
+
+		const result = await user.runCommand(delvesCommand, { doom: { target_delve: 1 } });
+		expect(result).toContain('2% for Mokhaiotl waystone');
+		await user.bankAmountMatch('Mokhaiotl waystone', 0);
+	});
+
+	it('allows Doom without the ZCB boost when missing ruby bolts', async () => {
+		const user = await client.mockUser({
+			maxed: true,
+			rangeGear: resolveItems([
+				'Masori mask (f)',
+				'Necklace of anguish',
+				'Masori body (f)',
+				"Ava's assembler",
+				'Zaryte vambraces',
+				'Masori chaps (f)',
+				'Avernic treads',
+				'Twisted bow',
+				'Dragon arrow'
+			]),
+			bank: new Bank()
+				.add('Anti-venom+(4)', 100)
+				.add('Dragon arrow', 1000)
+				.add('Emberlight')
+				.add('Eye of ayak')
+				.add('Noxious halberd')
+				.add('Ranging potion(4)', 100)
+				.add('Saradomin brew(4)', 100)
+				.add('Super restore(4)', 100)
+				.add('Zaryte crossbow')
+		});
+		await user.update({
+			ayak_charges: 100,
+			bitfield: {
+				push: BitField.HasDexScroll
+			},
+			finished_quest_ids: [QuestID.TheFinalDawn]
+		});
+		user.gear.range.equip('Dragon arrow', 1000);
+		await user.update({ gear_range: user.gear.range.raw() } as Parameters<typeof user.update>[0]);
+
+		const result = await user.runCommand(delvesCommand, { doom: { target_delve: 1 } });
+		expect(result).toContain('is now fighting the **Doom of Mokhaiotl**');
+		expect(result).toContain('Zaryte crossbow boost skipped (missing Ruby bolts (e)/Ruby dragon bolts (e))');
+		expect(result).not.toContain('10% for Zaryte crossbow');
+
+		const activity = await ActivityManager.getActivityOfUser(user.id);
+		expect(activity?.type).toEqual('DoomOfMokhaiotl');
+		expect(activity && 'disableZcbBoost' in activity ? activity.disableZcbBoost : false).toBe(true);
+	});
 
 	it('Should remove food', async () => {
 		const user = await createTestUser(new Bank().add('Shark', 1000), {
@@ -438,6 +649,70 @@ describe('PVM', async () => {
 		expect(user.bank.amount('Cannonball')).toBeGreaterThan(100_000 - 500);
 	});
 
+	async function makeGreenDragonUser(hasWildyEliteDiary = false) {
+		const meleeGear = resolveItems([
+			'Dragon hunter lance',
+			'Anti-dragon shield',
+			'Torva full helm',
+			'Torva platebody',
+			'Torva platelegs',
+			'Infernal cape',
+			'Amulet of torture',
+			'Ferocious gloves',
+			'Primordial boots',
+			'Berserker ring (i)'
+		]);
+		const user = await client.mockUser({
+			maxed: true,
+			meleeGear,
+			wildyGear: meleeGear,
+			bank: new Bank()
+				.add('Saradomin brew(4)', 100)
+				.add('Blighted super restore(4)', 100)
+				.add('Cooked karambwan', 120)
+				.add('Blighted karambwan', 120)
+		});
+		await user.setAttackStyle(['attack', 'strength', 'defence']);
+		await user.statsUpdate({
+			monster_scores: {
+				[Monsters.GreenDragon.id]: 1_000_000
+			}
+		});
+		if (hasWildyEliteDiary) {
+			await user.update({
+				completed_achievement_diaries: ['wilderness.elite']
+			});
+		}
+		return user;
+	}
+
+	test('Wilderness elite diary buffs only wildy green dragons', async () => {
+		const nonWildyBase = await makeGreenDragonUser();
+		const nonWildyElite = await makeGreenDragonUser(true);
+		const wildyBase = await makeGreenDragonUser();
+		const wildyElite = await makeGreenDragonUser(true);
+
+		const nonWildyBaseResult = await nonWildyBase.kill(EMonster.GREEN_DRAGON, { quantity: 10 });
+		const nonWildyEliteResult = await nonWildyElite.kill(EMonster.GREEN_DRAGON, { quantity: 10 });
+		const wildyBaseResult = await wildyBase.kill(EMonster.GREEN_DRAGON, { quantity: 10, wilderness: true });
+		const wildyEliteResult = await wildyElite.kill(EMonster.GREEN_DRAGON, { quantity: 10, wilderness: true });
+
+		for (const result of [nonWildyBaseResult, nonWildyEliteResult, wildyBaseResult, wildyEliteResult]) {
+			expect(result.commandResult).toContain('is now killing');
+			expect(result.activityResult).toMatchObject({ q: 10 });
+		}
+
+		expect(nonWildyEliteResult.commandResult).not.toContain('Wilderness Elite Diary');
+		expect(nonWildyEliteResult.activityResult!.duration).toEqual(nonWildyBaseResult.activityResult!.duration);
+		expect(wildyBaseResult.commandResult).not.toContain('Wilderness Elite Diary');
+		expect(wildyEliteResult.commandResult).toContain('30% for Wilderness Elite Diary');
+		// Allow for duration rounding while still checking the 30% reduction.
+		expect(wildyEliteResult.activityResult!.duration / wildyBaseResult.activityResult!.duration).toBeCloseTo(
+			0.7,
+			2
+		);
+	});
+
 	it('should give a scythe boost and deduct charges', async () => {
 		const user = await makeAraxxorUser();
 		await user.equip('melee', [
@@ -481,5 +756,53 @@ describe('PVM', async () => {
 
 		expect(perHourWithScythe).toBeGreaterThan(perHourWithoutScythe);
 		expect(user.user.scythe_of_vitur_charges).toBeLessThan(100_000);
+	});
+
+	it('can kill Yama with a degradable melee weapon equipped', async () => {
+		const user = await client.mockUser({
+			maxed: true,
+			QP: 300,
+			finishedQuestIds: [QuestID.AKingdomDivided],
+			meleeGear: resolveItems(['Scythe of vitur']),
+			bank: new Bank()
+				.add('Anglerfish', 100)
+				.add('Shark', 1000)
+				.add('Saradomin brew(4)', 100)
+				.add('Super restore(4)', 100)
+				.add('Super combat potion(4)', 100)
+				.add('Cosmic rune', 1000)
+				.add('Soul rune', 1000)
+				.add('Fire rune', 10_000)
+				.add('Emberlight')
+				.add('Purging staff')
+				.add('Emberlight')
+		});
+		await user.update({
+			scythe_of_vitur_charges: 100_000
+		});
+
+		const res = await user.kill(EMonster.YAMA, { quantity: 1 });
+		expect(res.commandResult).toContain('is now killing 1x Yama');
+		expect(res.commandResult).toContain('5% for Scythe of vitur');
+		expect(user.user.scythe_of_vitur_charges).toBeLessThan(100_000);
+	});
+
+	it('requires a Purging staff to kill Yama', async () => {
+		const user = await client.mockUser({
+			maxed: true,
+			QP: 300,
+			finishedQuestIds: [QuestID.AKingdomDivided],
+			bank: new Bank()
+				.add('Anglerfish', 100)
+				.add('Saradomin brew(4)', 100)
+				.add('Super restore(4)', 100)
+				.add('Super combat potion(4)', 100)
+				.add('Cosmic rune', 1000)
+				.add('Soul rune', 1000)
+				.add('Fire rune', 10_000)
+		});
+
+		const res = await user.kill(EMonster.YAMA, { quantity: 1, shouldFail: true });
+		expect(res.commandResult).toContain("You're missing Purging staff");
 	});
 });

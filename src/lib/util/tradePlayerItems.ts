@@ -1,5 +1,6 @@
 import { Bank } from 'oldschooljs';
 
+import { invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import { userQueueFn } from '@/lib/util/userQueues.js';
 
 type TradePlayerResult =
@@ -80,6 +81,8 @@ export async function tradePlayerItems(
 				});
 				// Run both in a single transaction, so it all succeeds or all fails:
 				await prisma.$transaction([updateSender, updateRecipient]);
+				invalidateAutocompleteCache(sender.id);
+				invalidateAutocompleteCache(recipient.id);
 				await Promise.all([sender.sync(), recipient.sync()]);
 				return { success: true, message: null };
 			} catch (e) {

@@ -1,5 +1,5 @@
 import { calcWhatPercent, formatDuration, stringMatches, toTitleCase } from '@oldschoolgg/toolkit';
-import { convertXPtoLVL } from 'oldschooljs';
+import { convertXPtoLVL, Items } from 'oldschooljs';
 
 import { defineOption } from '@/discord/index.js';
 import { ClueTiers } from '@/lib/clues/clueTiers.js';
@@ -8,13 +8,43 @@ import { allClNames, getCollectionItems } from '@/lib/data/Collections.js';
 import { doMenuWrapper } from '@/lib/menuWrapper.js';
 import { effectiveMonsters } from '@/lib/minions/data/killableMonsters/index.js';
 import { allOpenables } from '@/lib/openables.js';
+import { allPetVariations } from '@/lib/petVariations.js';
 import { Minigames } from '@/lib/settings/minigames.js';
 import Agility from '@/lib/skilling/skills/agility.js';
 import Hunter from '@/lib/skilling/skills/hunter/hunter.js';
 import { Skills } from '@/lib/skilling/skills/index.js';
 import { type SkillNameType, SkillsArray } from '@/lib/skilling/types.js';
 import { fetchCLLeaderboard } from '@/lib/util/clLeaderboard.js';
+import { LEADERBOARD_OVERFETCH } from '@/lib/util/leaderboardEligibility.js';
 import { userEventsToMap } from '@/lib/util/userEvents.js';
+
+const rareMetamorphChoices = allPetVariations
+	.flatMap(variation => variation.metamorphs)
+	.filter(form => (form.chance ?? 1) > 1)
+	.map(form => ({ name: Items.getOrThrow(form.pet).name, value: String(form.pet) }));
+
+async function metamorphsLb(interaction: MInteraction, petId: string) {
+	const metamorph = rareMetamorphChoices.find(choice => choice.value === petId);
+	if (!metamorph) return "That's not a valid rare metamorph.";
+	const limit = 50;
+	const users = await prisma.$queryRaw<{ id: string; score: number }[]>`
+		SELECT users.id, (metamorph_tracking->>${petId}::text)::int AS score
+		FROM user_stats
+		INNER JOIN users ON users.id = user_stats.user_id::text
+		WHERE (metamorph_tracking->>${petId}::text)::int > 0
+			AND (users."collectionLogBank"->>${petId}::text)::int > 0
+		ORDER BY score DESC, user_stats.user_id
+		LIMIT ${limit * LEADERBOARD_OVERFETCH}
+	`;
+	return doMenuWrapper({
+		limit,
+		interaction,
+		ironmanOnly: false,
+		users,
+		title: `${metamorph.name} Metamorph Leaderboard`,
+		formatter: score => `${score.toLocaleString()} rolls`
+	});
+}
 
 async function kcLb(interaction: MInteraction, name: string, ironmanOnly: boolean) {
 	const monster = effectiveMonsters.find(mon => [mon.name, ...mon.aliases].some(alias => stringMatches(alias, name)));
@@ -26,13 +56,58 @@ async function kcLb(interaction: MInteraction, name: string, ironmanOnly: boolea
 		 WHERE CAST("monster_scores"->>'${monster.id}' AS INTEGER) > 5
 		 ${ironmanOnly ? ' AND "users"."minion.ironman" = true ' : ''}
 		 ORDER BY score DESC
-		 LIMIT 2000;`
+		 LIMIT ${2000 * LEADERBOARD_OVERFETCH};`
 	);
 	return doMenuWrapper({
+		limit: 2000,
 		ironmanOnly,
 		interaction,
 		users: list,
 		title: `KC Leaderboard for ${monster.name}`
+	});
+}
+
+const delveActivities = {
+	doom_of_mokhaiotl: {
+		name: 'Doom of Mokhaiotl',
+		metrics: {
+			deepest: { name: 'Deepest Delve' },
+			deep: { name: 'Deep Delves' },
+			total: { name: 'Total Delves' }
+		}
+	}
+} as const;
+
+async function delvesLb(interaction: MInteraction, activity: string, metric: string, ironmanOnly: boolean) {
+	if (!(activity in delveActivities)) return "That's not a valid delve activity.";
+	const { name, metrics } = delveActivities[activity as keyof typeof delveActivities];
+	if (!(metric in metrics)) return "That's not a valid delve score.";
+	const { name: metricName } = metrics[metric as keyof typeof metrics];
+	const users = await prisma.$queryRaw<{ id: string; score: number }[]>`
+		 SELECT scores.id, scores.score
+		 FROM (
+			 SELECT user_id::text AS id, user_id,
+				 CASE ${metric}
+					 WHEN 'deepest' THEN doom_deepest_delve
+					 WHEN 'deep' THEN doom_deep_delves
+					 WHEN 'total' THEN doom_total_delves
+				 END AS score
+			 FROM user_stats
+		 ) scores
+		 WHERE scores.score > 0
+			 AND (NOT ${ironmanOnly} OR EXISTS (
+				 SELECT 1 FROM users
+				 WHERE users.id::bigint = scores.user_id AND users."minion.ironman" = true
+			 ))
+		 ORDER BY score DESC
+		 LIMIT ${2000 * LEADERBOARD_OVERFETCH};
+	`;
+	return doMenuWrapper({
+		limit: 2000,
+		ironmanOnly,
+		interaction,
+		users,
+		title: `${name} ${metricName} Leaderboard`
 	});
 }
 
@@ -43,9 +118,10 @@ async function farmingContractLb(interaction: MInteraction, ironmanOnly: boolean
 		 WHERE "minion.farmingContract" is not null and CAST ("minion.farmingContract"->>'contractsCompleted' AS INTEGER) >= 1
 		 ${ironmanOnly ? ' AND "minion.ironman" = true ' : ''}
 		 ORDER BY count DESC
-		 LIMIT 2000;`
+		 LIMIT ${2000 * LEADERBOARD_OVERFETCH};`
 	);
 	return doMenuWrapper({
+		limit: 2000,
 		ironmanOnly,
 		interaction,
 		users: list.map(u => ({ id: u.id, score: u.count })),
@@ -61,10 +137,11 @@ async function infernoLb(interaction: MInteraction) {
 		   AND data->>'deathTime' IS NULL
 		   AND completed = true
 		 ORDER BY duration ASC
-		 LIMIT 10;`
+		 LIMIT ${10 * LEADERBOARD_OVERFETCH};`
 	);
 	if (res.length === 0) return 'There are no users on this leaderboard.';
 	return doMenuWrapper({
+		limit: 10,
 		ironmanOnly: false,
 		interaction,
 		users: res.map(r => ({ id: r.user_id, score: r.duration })),
@@ -83,9 +160,10 @@ async function sacrificeLb(interaction: MInteraction, type: 'value' | 'unique', 
 			 WHERE "sacrificedValue" > 10000
 			 ${ironmanOnly ? 'AND "minion.ironman" = true' : ''}
 			 ORDER BY "sacrificedValue" DESC
-			 LIMIT 400;`
+			 LIMIT ${400 * LEADERBOARD_OVERFETCH};`
 		);
 		return doMenuWrapper({
+			limit: 400,
 			ironmanOnly,
 			interaction,
 			users: list.map(u => ({ id: u.id, score: Number(u.amount) })),
@@ -103,9 +181,10 @@ async function sacrificeLb(interaction: MInteraction, type: 'value' | 'unique', 
 		WHERE us.sacrificed_bank::text != '{}'
 		${ironmanOnly ? 'AND u."minion.ironman" = true' : ''}
 		ORDER BY sacbanklength DESC
-		LIMIT 10;`
+		LIMIT ${10 * LEADERBOARD_OVERFETCH};`
 	);
 	return doMenuWrapper({
+		limit: 10,
 		ironmanOnly,
 		interaction,
 		users: mostUniques.map(u => ({ id: u.id, score: u.sacbanklength })),
@@ -123,9 +202,10 @@ async function minigamesLb(interaction: MInteraction, name: string) {
 			 FROM user_stats
 			 WHERE "tithe_farms_completed" > 10
 			 ORDER BY "tithe_farms_completed" DESC
-			 LIMIT 10;`
+			 LIMIT ${10 * LEADERBOARD_OVERFETCH};`
 		);
 		return doMenuWrapper({
+			limit: 10,
 			ironmanOnly: false,
 			interaction,
 			users: tithe.map(t => ({ id: t.id, score: t.amount })),
@@ -135,9 +215,10 @@ async function minigamesLb(interaction: MInteraction, name: string) {
 	const res = await prisma.minigame.findMany({
 		where: { [minigame.column]: { gt: minigame.column === 'champions_challenge' ? 1 : 10 } },
 		orderBy: { [minigame.column]: 'desc' },
-		take: 10
+		take: 10 * LEADERBOARD_OVERFETCH
 	});
 	return doMenuWrapper({
+		limit: 10,
 		ironmanOnly: false,
 		interaction,
 		users: res.map(u => ({ id: u.user_id, score: u[minigame.column] })),
@@ -155,7 +236,7 @@ async function clLb(interaction: MInteraction, inputType: string, ironmenOnly: b
 		ironmanOnly: ironmenOnly,
 		interaction,
 		users: users.map(u => ({ id: u.id, score: u.qty })),
-		title: `${inputType} Collection Log Leaderboard`,
+		title: `${inputType} Collection Log L eaderboard`,
 		formatter: val => `${val.toLocaleString()} (${calcWhatPercent(val, items.size).toFixed(1)}%)`
 	});
 }
@@ -169,9 +250,10 @@ async function creaturesLb(interaction: MInteraction, creatureName: string) {
 	if (!creature) return 'Thats not a valid creature.';
 	const query = `SELECT user_id::text as id, ("creature_scores"->>'${creature.id}')::int as count
 				   FROM user_stats WHERE "creature_scores"->>'${creature.id}' IS NOT NULL
-				   ORDER BY count DESC LIMIT 50;`;
+				   ORDER BY count DESC LIMIT ${50 * LEADERBOARD_OVERFETCH};`;
 	const data: { id: string; count: number }[] = await prisma.$queryRawUnsafe(query);
 	return doMenuWrapper({
+		limit: 50,
 		ironmanOnly: false,
 		interaction,
 		users: data.map(d => ({ id: d.id, score: d.count })),
@@ -186,9 +268,10 @@ async function lapsLb(interaction: MInteraction, courseName: string) {
 		`SELECT user_id::text as id, ("laps_scores"->>'${course.id}')::int as count
 		 FROM user_stats
 		 WHERE "laps_scores"->>'${course.id}' IS NOT NULL
-		 ORDER BY count DESC LIMIT 50;`
+		 ORDER BY count DESC LIMIT ${50 * LEADERBOARD_OVERFETCH};`
 	);
 	return doMenuWrapper({
+		limit: 50,
 		ironmanOnly: false,
 		interaction,
 		users: data.map(d => ({ id: d.id, score: d.count })),
@@ -220,9 +303,10 @@ async function openLb(interaction: MInteraction, name: string, ironmanOnly: bool
 			${ironmanOnly ? 'INNER JOIN users ON users.id::bigint = user_stats.user_id' : ''}
 			WHERE ("openable_scores"->>'${entityID}')::int > 3
 			${ironmanOnly ? ' AND "minion.ironman" = true ' : ''}
-			ORDER BY qty DESC LIMIT 30;`
+			ORDER BY qty DESC LIMIT ${30 * LEADERBOARD_OVERFETCH};`
 	);
 	return doMenuWrapper({
+		limit: 30,
 		ironmanOnly,
 		interaction,
 		users: list.map(u => ({ id: u.id, score: u.qty })),
@@ -238,10 +322,11 @@ async function gpLb(interaction: MInteraction, ironmanOnly: boolean) {
 			 WHERE "GP" > 1000000
 			 ${ironmanOnly ? ' AND "minion.ironman" = true ' : ''}
 			 ORDER BY "GP" DESC
-			 LIMIT 100;`
+			 LIMIT ${100 * LEADERBOARD_OVERFETCH};`
 		)
 	).map(res => ({ id: res.id, score: Number(res.GP) }));
 	return doMenuWrapper({
+		limit: 100,
 		ironmanOnly,
 		interaction,
 		users,
@@ -267,7 +352,7 @@ async function skillsLb(interaction: MInteraction, inputSkill: string, type: 'xp
 		FROM users u
 		${ironmanOnly ? ' WHERE "minion.ironman" = true ' : ''}
 		ORDER BY totalxp DESC
-		LIMIT 2000;`;
+		LIMIT ${2000 * LEADERBOARD_OVERFETCH};`;
 		res =
 			await prisma.$queryRawUnsafe<
 				({ id: string; totalxp: bigint } & Record<`skills.${SkillNameType}`, bigint>)[]
@@ -291,13 +376,14 @@ async function skillsLb(interaction: MInteraction, inputSkill: string, type: 'xp
 				return 0;
 			});
 		}
-		const users = overallUsers.slice(0, 100).map(u => ({
+		const users = overallUsers.map(u => ({
 			id: u.id,
 			score: type === 'xp' ? u.totalXP : u.totalLevel,
 			extraLevel: u.totalLevel,
 			extraXP: u.totalXP
 		}));
 		return doMenuWrapper({
+			limit: 100,
 			ironmanOnly,
 			interaction,
 			users,
@@ -315,7 +401,7 @@ async function skillsLb(interaction: MInteraction, inputSkill: string, type: 'xp
 		FROM users u
 		${ironmanOnly ? ' WHERE "minion.ironman" = true ' : ''}
 		ORDER BY 1 DESC
-		LIMIT 2000;`;
+		LIMIT ${2000 * LEADERBOARD_OVERFETCH};`;
 	const rows = await prisma.$queryRawUnsafe<{ xp: number; id: string }[]>(query);
 
 	const events = await prisma.userEvent.findMany({
@@ -341,6 +427,7 @@ async function skillsLb(interaction: MInteraction, inputSkill: string, type: 'xp
 		return { id: r.id, score: Number(r.xp), level: lvl };
 	});
 	return doMenuWrapper({
+		limit: 2000,
 		ironmanOnly,
 		interaction,
 		users,
@@ -361,10 +448,11 @@ async function cluesLb(interaction: MInteraction, clueTierName: string, ironmanO
 			   AND ("collectionLogBank"->>'${id}')::int > 25
 			   ${ironmanOnly ? 'AND "minion.ironman" = true ' : ''}
 			 ORDER BY ("collectionLogBank"->>'${id}')::int DESC
-			 LIMIT 50;`
+			 LIMIT ${50 * LEADERBOARD_OVERFETCH};`
 		)
 	).map(res => ({ id: res.id, score: Number(res.score) }));
 	return doMenuWrapper({
+		limit: 50,
 		ironmanOnly,
 		interaction,
 		users,
@@ -392,8 +480,9 @@ async function globalLb(interaction: MInteraction, type: GlobalLbType) {
        FROM public.user
        WHERE osb_total_xp IS NOT NULL AND bso_total_xp IS NOT NULL
        ORDER BY average_percentage DESC
-       LIMIT 10;`;
+       LIMIT ${10 * LEADERBOARD_OVERFETCH};`;
 		return doMenuWrapper({
+			limit: 10,
 			ironmanOnly: false,
 			interaction,
 			users: result.map(r => ({
@@ -413,8 +502,9 @@ async function globalLb(interaction: MInteraction, type: GlobalLbType) {
 			 FROM public.user
 			 WHERE osb_mastery IS NOT NULL AND bso_mastery IS NOT NULL
 			 ORDER BY avg DESC
-			 LIMIT 10;`;
+			 LIMIT ${10 * LEADERBOARD_OVERFETCH};`;
 		return doMenuWrapper({
+			limit: 10,
 			ironmanOnly: false,
 			interaction,
 			users: result.map(r => ({ id: r.id, score: r.avg })),
@@ -428,8 +518,9 @@ async function globalLb(interaction: MInteraction, type: GlobalLbType) {
 		 FROM public.user
 		 WHERE osb_cl_percent IS NOT NULL AND bso_cl_percent IS NOT NULL
 		 ORDER BY total_cl_percent DESC
-		 LIMIT 20;`;
+		 LIMIT ${20 * LEADERBOARD_OVERFETCH};`;
 	return doMenuWrapper({
+		limit: 20,
 		ironmanOnly: false,
 		interaction,
 		users: result.map(r => ({ id: r.id, score: r.total_cl_percent })),
@@ -475,7 +566,7 @@ SELECT lc.user_id::text,
 FROM latest_count lc
 JOIN seven_days_ago_count sdac ON lc.user_id = sdac.user_id AND lc.date_row = 1 AND sdac.date_row = 1
 ORDER BY count_increase DESC
-LIMIT 10;`
+LIMIT ${10 * LEADERBOARD_OVERFETCH};`
 			: `WITH latest_count AS (
   SELECT user_id, cl_global_rank, cl_completion_percentage, cl_completion_count, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY date DESC) AS date_row
   FROM historical_data
@@ -498,9 +589,10 @@ SELECT CAST(lc.user_id AS TEXT) AS user_id,
 FROM latest_count lc
 JOIN seven_days_ago_count sdac ON lc.user_id = sdac.user_id AND lc.date_row = 1 AND sdac.date_row = 1
 ORDER BY score DESC
-LIMIT 10;`
+LIMIT ${10 * LEADERBOARD_OVERFETCH};`
 	);
 	return doMenuWrapper({
+		limit: 10,
 		ironmanOnly: false,
 		interaction,
 		users: result.map(r => ({
@@ -523,10 +615,11 @@ async function caLb(interaction: MInteraction) {
 			 FROM users
 			 WHERE CARDINALITY(completed_ca_task_ids) > 0
 			 ORDER BY CARDINALITY(completed_ca_task_ids) DESC
-			 LIMIT 50;`
+			 LIMIT ${50 * LEADERBOARD_OVERFETCH};`
 		)
 	).map(res => ({ id: res.id, score: Number(res.qty) }));
 	return doMenuWrapper({
+		limit: 50,
 		ironmanOnly: false,
 		interaction,
 		users,
@@ -540,11 +633,12 @@ async function masteryLb(interaction: MInteraction) {
 		await roboChimpClient.user.findMany({
 			where: { [masteryKey]: { not: null } },
 			orderBy: { [masteryKey]: 'desc' },
-			take: 50,
+			take: 50 * LEADERBOARD_OVERFETCH,
 			select: { id: true, osb_mastery: true, bso_mastery: true }
 		})
 	).map(u => ({ id: u.id.toString(), score: u[masteryKey] ?? 0 }));
 	return doMenuWrapper({
+		limit: 50,
 		interaction,
 		title: 'Mastery Leaderboard',
 		ironmanOnly: false,
@@ -584,9 +678,10 @@ async function giantsFoundryLb(interaction: MInteraction, ironmanOnly: boolean, 
 
 	rows.sort((a, b) => (sortByTotal ? b.total - a.total : b.uniques - a.uniques));
 
-	const top = rows.slice(0, 10);
+	const top = rows;
 
 	return doMenuWrapper({
+		limit: 10,
 		ironmanOnly,
 		interaction,
 		users: top.map(t => ({ id: t.id, score: sortByTotal ? t.total : t.uniques })),
@@ -614,8 +709,22 @@ const ironmanOnlyOption = defineOption({
 
 export const leaderboardCommand = defineCommand({
 	name: 'lb',
-	description: 'Simulate killing monsters.',
+	description: 'Leaderboards',
 	options: [
+		{
+			type: 'Subcommand',
+			name: 'metamorphs',
+			description: 'Check the rare metamorph roll leaderboard.',
+			options: [
+				{
+					type: 'String',
+					name: 'metamorph',
+					description: 'The rare metamorph to rank.',
+					required: true,
+					choices: rareMetamorphChoices
+				}
+			]
+		},
 		{
 			type: 'Subcommand',
 			name: 'kc',
@@ -631,6 +740,34 @@ export const leaderboardCommand = defineCommand({
 							.filter(m => (!value ? true : m.name.toLowerCase().includes(value.toLowerCase())))
 							.map(i => ({ name: i.name, value: i.name }));
 					}
+				},
+				ironmanOnlyOption
+			]
+		},
+		{
+			type: 'Subcommand',
+			name: 'delves',
+			description: 'Check delve leaderboards.',
+			options: [
+				{
+					type: 'String',
+					name: 'activity',
+					description: 'The delve activity to rank.',
+					required: true,
+					choices: Object.entries(delveActivities).map(([value, activity]) => ({
+						name: activity.name,
+						value
+					}))
+				},
+				{
+					type: 'String',
+					name: 'metric',
+					description: 'The delve score to rank (defaults to Deepest Delve).',
+					required: false,
+					choices: Object.entries(delveActivities.doom_of_mokhaiotl.metrics).map(([value, metric]) => ({
+						name: metric.name,
+						value
+					}))
 				},
 				ironmanOnlyOption
 			]
@@ -712,7 +849,7 @@ export const leaderboardCommand = defineCommand({
 				{
 					type: 'String',
 					name: 'course',
-					description: 'The particular creature you want to check.',
+					description: 'The Agility course to rank by laps completed.',
 					required: true,
 					autocomplete: async ({ value }: StringAutoComplete) => {
 						return Agility.Courses.filter(i =>
@@ -875,8 +1012,21 @@ export const leaderboardCommand = defineCommand({
 	run: async ({ options, interaction }) => {
 		await interaction.defer();
 
+		if (options.metamorphs) {
+			return metamorphsLb(interaction, options.metamorphs.metamorph);
+		}
+
 		if (options.kc) {
 			return kcLb(interaction, options.kc.monster, Boolean(options.kc.ironmen_only));
+		}
+
+		if (options.delves) {
+			return delvesLb(
+				interaction,
+				options.delves.activity,
+				options.delves.metric ?? 'deepest',
+				Boolean(options.delves.ironmen_only)
+			);
 		}
 
 		if (options.farming_contracts) {

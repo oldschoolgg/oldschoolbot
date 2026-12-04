@@ -2,7 +2,9 @@ import { stringMatches } from '@oldschoolgg/toolkit';
 import { Bank } from 'oldschooljs';
 
 import Createables from '@/lib/data/createables.js';
+import { recordPetMetamorphUnlock } from '@/lib/minions/functions/unlockPetMetamorph.js';
 import type { SkillNameType } from '@/lib/skilling/types.js';
+import { formatList } from '@/lib/util/smallUtils.js';
 
 export const createCommand = defineCommand({
 	name: 'create',
@@ -140,7 +142,23 @@ export const createCommand = defineCommand({
 
 		// Ensure they have the required items to create the item.
 		if (!user.owns(inItems)) {
-			return `You don't have the required items to ${action} this item. You need: ${inItems}.`;
+			const availableItems = user.bank.clone().add('Coins', Number(user.GP));
+			const missingItems = inItems.clone().remove(availableItems);
+			const createableHints =
+				action !== 'create' && action !== 'fix'
+					? []
+					: missingItems.items().flatMap(([item]) => {
+							const createable = Createables.find(candidate => {
+								if (candidate.name.startsWith('Revert')) return false;
+								const outputItems = new Bank(candidate.outputItems);
+								const inputItems = new Bank(candidate.inputItems);
+								if (candidate.GPCost) inputItems.add('Coins', candidate.GPCost);
+								return outputItems.has(item.id) && user.owns(inputItems);
+							});
+							return createable ? `${item.name} with \`/create item:${createable.name}\`` : [];
+						});
+			const hint = createableHints.length ? ` Note: You can make a ${formatList(createableHints)}.` : '';
+			return `You don't have the required items to ${action} this item. You need: ${inItems}.${hint}`;
 		}
 
 		let extraMessage = '';
@@ -160,16 +178,26 @@ export const createCommand = defineCommand({
 			addToCl = true;
 		}
 
+		const unlockItem = createableItem.metamorphUnlockItem;
+		const otherQueries = unlockItem
+			? [recordPetMetamorphUnlock(user.id, unlockItem, inItems.amount(unlockItem))]
+			: undefined;
+
 		await user.transactItems({
 			collectionLog: addToCl,
 			itemsToAdd: outItems,
-			itemsToRemove: inItems
+			itemsToRemove: inItems,
+			otherQueries
 		});
 
 		await ClientSettings.updateBankSetting('create_cost', inItems);
 		await ClientSettings.updateBankSetting('create_loot', outItems);
 		await user.statsBankUpdate('create_cost_bank', inItems);
 		await user.statsBankUpdate('create_loot_bank', outItems);
+
+		if (unlockItem !== undefined) {
+			extraMessage += `\n\nUse ${globalClient.mentionCommand('gear', 'pet', 'change')} to change your equipped pet.`;
+		}
 
 		if (action === 'revert') {
 			return `You reverted ${inItems} into ${outItems}.${extraMessage}`;

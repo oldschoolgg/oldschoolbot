@@ -1,16 +1,18 @@
-import { noOp, notEmpty, Stopwatch, uniqueArr } from '@oldschoolgg/toolkit';
-import { convertXPtoLVL, type ItemBank } from 'oldschooljs';
+import { DiscordAPIError } from '@discordjs/rest';
+import { notEmpty, Stopwatch, Time, uniqueArr } from '@oldschoolgg/toolkit';
+import { Mutex } from 'async-mutex';
+import type { ItemBank } from 'oldschooljs';
 import PQueue from 'p-queue';
 import { partition } from 'remeda';
 import * as z from 'zod';
 
-import { Prisma } from '@/prisma/main.js';
+import { Prisma, type xp_gains_skill_enum } from '@/prisma/main.js';
 import { ClueTiers } from '@/lib/clues/clueTiers.js';
-import { BadgesEnum, globalConfig, MAX_LEVEL, Roles } from '@/lib/constants.js';
+import { BadgesEnum, globalConfig, Roles } from '@/lib/constants.js';
 import { getCollectionItems } from '@/lib/data/Collections.js';
+import { getManagedRoleMembers, managedRoles } from '@/lib/managedRoles.js';
 import { Minigames } from '@/lib/settings/minigames.js';
 import { TeamLoot } from '@/lib/simulation/TeamLoot.js';
-import { type SkillNameType, SkillsArray } from '@/lib/skilling/types.js';
 import { fetchMultipleCLLeaderboards } from '@/lib/util/clLeaderboard.js';
 
 const RoleResultSchema = z.object({
@@ -44,55 +46,27 @@ for (const cl of CLS_THAT_GET_ROLE) {
 	}
 }
 
-async function topSkillers() {
-	const results: RoleResult[] = [];
+async function topSkillers(): Promise<RoleResult[]> {
+	const winners = await prisma.$queryRaw<{ id: string; skill: xp_gains_skill_enum | null }[]>`
+		WITH xp_totals AS (
+			SELECT user_id, skill, SUM(xp) AS total_xp, MAX(date) AS last_gain
+			FROM xp_gains
+			WHERE date > (NOW() AT TIME ZONE 'UTC') - INTERVAL '30 days'
+			GROUP BY GROUPING SETS ((user_id, skill), (user_id))
+			HAVING SUM(xp) > 0
+		)
+		SELECT DISTINCT ON (xp_totals.skill) users.id, xp_totals.skill
+		FROM xp_totals
+		JOIN users ON users.id = xp_totals.user_id::text
+		ORDER BY xp_totals.skill, total_xp DESC, last_gain ASC, xp_totals.user_id ASC;
+	`;
 
-	const [top200TotalXPUsers, ...top200ms] = await prisma.$transaction([
-		prisma.$queryRawUnsafe<({ id: string; totalxp: bigint } & Record<`skills.${SkillNameType}`, bigint>)[]>(
-			`SELECT id, ${SkillsArray.map(s => `"skills.${s}"`)}, ${SkillsArray.map(s => `"skills.${s}"::bigint`).join(
-				' + '
-			)} as totalxp FROM users ORDER BY totalxp DESC LIMIT 200;`
-		),
-		...SkillsArray.map(s => {
-			const query = `SELECT id, "skills.${s}" AS xp, '${s}' AS skill FROM users ORDER BY xp DESC LIMIT 1;`;
-			return prisma.$queryRawUnsafe<{
-				id: string;
-				xp: string;
-				skill: string;
-			}>(query);
-		})
-	]);
-
-	for (const { id, skill } of top200ms.flat()) {
-		results.push({
-			userID: id,
-			roleID: Roles.OSBTopSkiller,
-			reason: `Rank 1 ${skill} XP`,
-			badge: BadgesEnum.TopSkiller
-		});
-	}
-
-	const rankOneTotal = top200TotalXPUsers
-		.map(u => {
-			let totalLevel = 0;
-			for (const skill of SkillsArray) {
-				totalLevel += convertXPtoLVL(Number(u[`skills.${skill}`]), MAX_LEVEL);
-			}
-			return {
-				id: u.id,
-				totalLevel
-			};
-		})
-		.sort((a, b) => b.totalLevel - a.totalLevel)[0];
-
-	results.push({
-		userID: rankOneTotal.id,
+	return winners.map(({ id, skill }) => ({
+		userID: id,
 		roleID: Roles.OSBTopSkiller,
-		reason: 'Rank 1 Total Level',
+		reason: `Rank 1 ${skill ?? 'overall'} XP gained in the last 30 days`,
 		badge: BadgesEnum.TopSkiller
-	});
-
-	return results;
+	}));
 }
 
 async function topCollector() {
@@ -347,9 +321,38 @@ async function globalCL() {
 	return results;
 }
 
-export async function runRolesTask(dryRun: boolean): Promise<CommandResponse> {
+const roleSyncInterval = Time.Day * 14;
+const roleSyncMutex = new Mutex();
+
+export async function syncRolesIfDue(): Promise<number> {
+	return roleSyncMutex.runExclusive(async () => {
+		const lastSync = await Cache.getLastRoleSync();
+		const remaining = lastSync + roleSyncInterval - Date.now();
+		if (remaining > 0) return remaining;
+
+		const { report, success } = await syncRoles(false);
+		if (!success) throw new Error(report);
+
+		await Cache.setLastRoleSync(Date.now());
+		Logging.logDebug('[RolesTask] Finished scheduled role sync');
+		return roleSyncInterval;
+	});
+}
+
+export async function runRolesTask(dryRun: boolean): Promise<string> {
+	if (dryRun) return (await syncRoles(true)).report;
+
+	return roleSyncMutex.runExclusive(async () => {
+		const { report, success } = await syncRoles(false);
+		if (success && globalConfig.isProduction) await Cache.setLastRoleSync(Date.now());
+		return report;
+	});
+}
+
+async function syncRoles(dryRun: boolean): Promise<{ report: string; success: boolean }> {
 	const results: RoleResult[] = [];
 	const debugMessages: string[] = [];
+	let failed = false;
 
 	const promiseQueue = new PQueue({ concurrency: 2 });
 
@@ -373,10 +376,12 @@ export async function runRolesTask(dryRun: boolean): Promise<CommandResponse> {
 				const [validResults, invalidResults] = partition(res, i => RoleResultSchema.safeParse(i).success);
 				results.push(...validResults);
 				if (invalidResults.length > 0) {
+					failed = true;
 					Logging.logError(`[RolesTask] Invalid results for ${name}: ${JSON.stringify(invalidResults)}`);
 					debugMessages.push(`The ${name} roles had invalid results.`);
 				}
 			} catch (err) {
+				failed = true;
 				debugMessages.push(`The ${name} roles errored.`);
 				Logging.logError(`[RolesTask] Error in ${name}: ${err}`);
 			} finally {
@@ -389,93 +394,77 @@ export async function runRolesTask(dryRun: boolean): Promise<CommandResponse> {
 
 	debugMessages.push(`Finished role functions, ${results.length} results`);
 
-	const allBadgeIDs = uniqueArr(results.map(i => i.badge)).filter(notEmpty);
-	// const allRoleIDs = uniqueArr(results.map(i => i.roleID)).filter(notEmpty);
-
-	if (!dryRun) {
-		const roleNames = new Map<string, string>();
-		// const supportServerGuild = globalClient.guilds.cache.get(globalConfig.supportServerID)!;
-
-		// Remove all top badges from all users (and add back later)
-		const badgeIDs = `ARRAY[${allBadgeIDs.join(',')}]`;
-		await prisma.$queryRawUnsafe(`
-UPDATE users
-SET badges = badges - ${badgeIDs}
-WHERE badges && ${badgeIDs}
-`);
-
-		// Remove roles from ineligible users
-		// for (const member of supportServerGuild.members.cache.values()) {
-		// 	const rolesToRemove = member.roles.cache
-		// 		.filter(r => allRoleIDs.includes(r.id))
-		// 		.filter(roleToRemove => {
-		// 			const shouldHaveThisRole = results.some(
-		// 				r => r.userID === member.id && r.roleID === roleToRemove.id
-		// 			);
-		// 			return !shouldHaveThisRole;
-		// 		});
-		// 	if (rolesToRemove.size > 0) {
-		// 		await member.roles.remove(rolesToRemove.map(r => r.id)).catch(console.error);
-		// 		debugMessages.push(
-		// 			`Removing these roles from ${member.user.tag}: ${rolesToRemove.map(r => r.name).join(', ')}`
-		// 		);
-		// 	}
-		// }
-
-		// Add roles to users
-		const mainServerRoles = await globalClient.fetchRolesOfGuild(globalConfig.supportServerID);
-
-		for (const { userID, roleID, badge } of results) {
-			if (!userID) continue;
-			const user = await mUserFetch(userID);
-
-			const role = mainServerRoles.find(_r => _r.id === roleID);
-			const member = await globalClient.fetchMainServerMember(userID).catch(noOp);
-			if (!member) {
-				debugMessages.push(`Failed to find member ${userID}`);
-				continue;
-			}
-			if (!role) {
-				debugMessages.push(`Failed to find role ${roleID}`);
-				continue;
-			}
-			roleNames.set(roleID, role.name);
-
-			if (!member.roles.some(_r => _r === roleID)) {
-				// await member.roles.add(roleID).catch(console.error);
-				debugMessages.push(`Adding the ${role.name} role to ${user.username}`);
-			} else {
-				debugMessages.push(`${user.username} already has the ${role.name} role`);
-			}
-
-			if (badge) {
-				if (!user.user.badges.includes(badge)) {
-					await user.update({
-						badges: {
-							push: badge
-						}
-					});
-					debugMessages.push(`Adding badge ${badge} to ${user.username}`);
-				} else {
-					debugMessages.push(`${user.username} already has badge ${badge}`);
-				}
-			}
-		}
-
-		const text = (
-			await Promise.all(
-				results.map(
-					async r =>
-						`${await Cache.getBadgedUsername(r.userID)} got ${roleNames.get(r.roleID)} because ${r.reason}`
-				)
-			)
-		).join('\n');
-		return `Roles
-${text}
-
-Debug Messages:
-${debugMessages.join('\n')}`;
+	const report = [
+		'Role entitlements',
+		...managedRoles.map(role => {
+			const members = results.filter(result => result.roleID === role);
+			return `<@&${role}>: ${members.length ? members.map(result => `<@${result.userID}> (${result.reason})`).join(', ') : 'No eligible users'}`;
+		}),
+		'',
+		...debugMessages
+	].join(String.fromCharCode(10));
+	if (dryRun) return { report: `Dry run: ${report}`, success: !failed };
+	if (failed) {
+		return {
+			report: `Role sync aborted because entitlement calculations failed.
+${report}`,
+			success: false
+		};
 	}
 
-	return 'Dry run';
+	const guildId = globalConfig.supportServerID;
+	const current = await getManagedRoleMembers();
+	const desired = new Map(managedRoles.map(role => [role, new Set<string>()]));
+	for (const result of results) {
+		const members = desired.get(result.roleID);
+		if (!members) throw new Error(`Unregistered managed role ${result.roleID}`);
+		members.add(result.userID);
+	}
+	for (const [role, members] of current) {
+		for (const userId of members) {
+			if (desired.get(role)!.has(userId)) continue;
+			try {
+				await globalClient.takeRole(guildId, userId, role).catch(err => {
+					if (!(err instanceof DiscordAPIError && err.code === 10_007)) throw err;
+				});
+				await Cache.updateManagedRole(guildId, role, userId, false);
+				await Cache.clearMember(guildId, userId);
+				debugMessages.push(`Removed <@&${role}> from <@${userId}>`);
+			} catch (err) {
+				failed = true;
+				Logging.logError(err as Error);
+				debugMessages.push(`Failed to remove <@&${role}> from <@${userId}>`);
+			}
+		}
+	}
+	for (const [role, members] of desired) {
+		for (const userId of members) {
+			if (current.get(role)!.has(userId)) continue;
+			try {
+				await globalClient.giveRole(guildId, userId, role);
+				await Cache.updateManagedRole(guildId, role, userId, true);
+				await Cache.clearMember(guildId, userId);
+				debugMessages.push(`Added <@&${role}> to <@${userId}>`);
+			} catch (err) {
+				if (err instanceof DiscordAPIError && err.code === 10_007) continue;
+				failed = true;
+				Logging.logError(err as Error);
+				debugMessages.push(`Failed to add <@&${role}> to <@${userId}>`);
+			}
+		}
+	}
+	const allBadgeIDs = uniqueArr([BadgesEnum.TopSkiller, ...results.map(i => i.badge).filter(notEmpty)]);
+	const badgeIDs = `ARRAY[${allBadgeIDs.join(',')}]`;
+	await prisma.$executeRawUnsafe(`UPDATE users SET badges = badges - ${badgeIDs} WHERE badges && ${badgeIDs}`);
+	const badgesByUser = new Map<string, Set<number>>();
+	for (const { userID, badge } of results) {
+		if (!badge) continue;
+		if (!badgesByUser.has(userID)) badgesByUser.set(userID, new Set());
+		badgesByUser.get(userID)!.add(badge);
+	}
+	for (const [userId, badges] of badgesByUser) {
+		const user = await mUserFetch(userId);
+		await user.update({ badges: { push: [...badges] } });
+	}
+	return { report: [report, '', 'Sync:', ...debugMessages].join(String.fromCharCode(10)), success: !failed };
 }

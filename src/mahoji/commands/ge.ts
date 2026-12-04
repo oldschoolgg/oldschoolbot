@@ -1,8 +1,9 @@
 import { dateFm } from '@oldschoolgg/discord';
-import { evalMathExpression, formatDuration, sumArr, uniqueArr } from '@oldschoolgg/toolkit';
+import { evalMathExpression, formatDuration, partialMatch, sumArr, uniqueArr } from '@oldschoolgg/toolkit';
 import { Items, toKMB } from 'oldschooljs';
 
 import type { GEListing, GETransaction } from '@/prisma/main.js';
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { defineOption, itemOption, tradeableItemArr } from '@/discord/index.js';
 import { marketPricemap } from '@/lib/cache.js';
 import { GeImageGenerator } from '@/lib/canvas/geImage.js';
@@ -100,6 +101,7 @@ export const geCommand = defineCommand({
 									select: {
 										item_id: true
 									},
+									orderBy: { created_at: 'desc' },
 									take: 10
 								})
 							).map(i => i.item_id);
@@ -108,7 +110,7 @@ export const geCommand = defineCommand({
 								value: itemID.toString()
 							}));
 						}
-						const res = tradeableItemArr.filter(i => i.key.includes(value.toLowerCase()));
+						const res = tradeableItemArr.filter(i => partialMatch(value, i.key));
 						return res.map(i => ({ name: `${i.name}`, value: i.id.toString() }));
 					}
 				},
@@ -126,13 +128,22 @@ export const geCommand = defineCommand({
 					type: 'String',
 					description: 'The item you want to sell.',
 					required: true,
-					autocomplete: async ({ value, user }: StringAutoComplete) => {
-						return user.bank
-							.items()
-							.filter(i => i[0].tradeable_on_ge)
-							.filter(i => (!value ? true : i[0].name.toLowerCase().includes(value.toLowerCase())))
-							.map(i => ({ name: `${i[0].name} (${i[1]}x Owned)`, value: i[0].name }));
-					}
+					autocomplete: cachedAutocomplete({
+						async load({ getUser }) {
+							const user = await getUser();
+							return user.bank.items().filter(([item]) => item.tradeable_on_ge);
+						},
+						match(items, { value, options }) {
+							const requestedQuantity = Math.max(0, parseNumber(options.quantity ?? ''));
+							return items
+								.filter(([, quantity]) => requestedQuantity <= quantity)
+								.filter(([item]) => !value || partialMatch(value, item))
+								.map(([item, quantity]) => ({
+									name: `${item.name} (${quantity}x Owned)`,
+									value: item.name
+								}));
+						}
+					})
 				},
 				quantityOption,
 				priceOption
@@ -355,7 +366,7 @@ The next buy limit reset is at: ${dateFm(GrandExchange.getInterval().end)}, it r
 				]
 			};
 
-			return interaction.returnStringOrFile(geResult);
+			return geResult;
 		}
 
 		if (options.view) {

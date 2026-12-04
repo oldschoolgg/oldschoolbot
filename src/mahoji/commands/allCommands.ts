@@ -1,3 +1,4 @@
+import { indexCommandPaths } from '@/discord/commands/commandPaths.js';
 import { globalConfig } from '@/lib/constants.js';
 import { activitiesCommand } from '@/mahoji/commands/activities.js';
 import { adminCommand } from '@/mahoji/commands/admin.js';
@@ -75,6 +76,7 @@ import { smithCommand } from '@/mahoji/commands/smith.js';
 import { statsCommand } from '@/mahoji/commands/stats.js';
 import { stealCommand } from '@/mahoji/commands/steal.js';
 import { testPotatoCommand } from '@/mahoji/commands/testpotato.js';
+import { thanksgivingCommand } from '@/mahoji/commands/thanksgiving.js';
 import { tksCommand } from '@/mahoji/commands/tokkulshop.js';
 import { toolsCommand } from '@/mahoji/commands/tools.js';
 import { tradeCommand } from '@/mahoji/commands/trade.js';
@@ -82,6 +84,7 @@ import { triviaCommand } from '@/mahoji/commands/trivia.js';
 import { mahojiUseCommand } from '@/mahoji/commands/use.js';
 import { wikiCommand } from '@/mahoji/commands/wiki.js';
 import { xpCommand } from '@/mahoji/commands/xp.js';
+import { delvesCommand } from '@/mahoji/lib/abstracted_commands/delveCommand.js';
 
 export const allCommandsDONTIMPORT: AnyCommand[] = [
 	adminCommand,
@@ -149,6 +152,7 @@ export const allCommandsDONTIMPORT: AnyCommand[] = [
 	stealCommand,
 	tradeCommand,
 	triviaCommand,
+	thanksgivingCommand,
 	toolsCommand,
 	tksCommand,
 	mahojiUseCommand,
@@ -165,7 +169,8 @@ export const allCommandsDONTIMPORT: AnyCommand[] = [
 	collectionLogCommand,
 	gearPresetsCommand,
 	statsCommand,
-	xpCommand
+	xpCommand,
+	delvesCommand
 ];
 
 if (!globalConfig.isProduction && testPotatoCommand) {
@@ -179,3 +184,5 @@ for (const cmd of allCommandsDONTIMPORT) {
 	}
 	names.add(cmd.name);
 }
+
+indexCommandPaths(allCommandsDONTIMPORT);

@@ -4,10 +4,11 @@ import { TimerManager } from '@sapphire/timer-manager';
 
 import type { User } from '@/prisma/main.js';
 import { analyticsTick } from '@/lib/analytics.js';
-import { Channel, globalConfig } from '@/lib/constants.js';
+import { BOT_TYPE, Channel, globalConfig } from '@/lib/constants.js';
 import { GrandExchange } from '@/lib/grandExchange.js';
 import { cacheGEPrices } from '@/lib/marketPrices.js';
 import { collectMetrics } from '@/lib/metrics.js';
+import { syncRolesIfDue } from '@/lib/rolesTask.js';
 import { runCommand } from '@/lib/settings/settings.js';
 import { Farming } from '@/lib/skilling/skills/farming/index.js';
 import type { FarmingPatchName, FarmingPatchSettingsKey } from '@/lib/skilling/skills/farming/utils/farmingHelpers.js';
@@ -64,8 +65,19 @@ export const tickers: {
 	interval: number;
 	timer: NodeJS.Timeout | null;
 	productionOnly?: true;
-	cb: () => Promise<unknown>;
+	cb: () => Promise<number | void>;
 }[] = [
+	...(BOT_TYPE === 'OSB'
+		? [
+				{
+					name: 'sync_roles',
+					timer: null,
+					productionOnly: true as const,
+					interval: Time.Hour,
+					cb: syncRolesIfDue
+				}
+			]
+		: []),
 	{
 		name: 'giveaways',
 		startupWait: Time.Second * 30,
@@ -371,6 +383,7 @@ LIMIT 10;`;
 ];
 
 async function runTicker(ticker: (typeof tickers)[number]): Promise<void> {
+	let nextInterval = ticker.interval;
 	try {
 		if (globalClient.isShuttingDown) return;
 
@@ -378,12 +391,12 @@ async function runTicker(ticker: (typeof tickers)[number]): Promise<void> {
 			Logging.logDebug(`Running ${ticker.name} ticker`);
 		}
 
-		await ticker.cb();
+		nextInterval = (await ticker.cb()) ?? ticker.interval;
 	} catch (err) {
 		Logging.logError(err as Error);
 	} finally {
 		if (ticker.timer) TimerManager.clearTimeout(ticker.timer);
-		ticker.timer = TimerManager.setTimeout(runTicker, ticker.interval, ticker);
+		ticker.timer = TimerManager.setTimeout(runTicker, nextInterval, ticker);
 	}
 }
 
