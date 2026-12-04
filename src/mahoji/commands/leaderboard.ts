@@ -1,10 +1,12 @@
-import { userEventsToMap } from '@/lib/util/userEvents.js';
 import { DISCO_AESTHETICS, type DiscoAesthetic } from '@/lib/bso/discoBloodbath.js';
+import { bsoChallengeLeaderboard } from '@/lib/bso/leaderboards/boxSpawnsLb.js';
+import { bsoCompletionistLb } from '@/lib/bso/leaderboards/completionistLb.js';
 import { bsoItemContractDonationGivenLb, bsoItemContractLb } from '@/lib/bso/leaderboards/itemContractsLb.js';
+import { bsoLeaguesLeaderboard } from '@/lib/bso/leaderboards/leaguesLb.js';
 import { bsoTamesHatchedLb } from '@/lib/bso/leaderboards/tamesHatchedLb.js';
 
 import { calcWhatPercent, formatDuration, stringMatches, toTitleCase } from '@oldschoolgg/toolkit';
-import { convertXPtoLVL, Items } from 'oldschooljs';
+import { convertXPtoLVL } from 'oldschooljs';
 
 import { Prisma } from '@/prisma/main.js';
 import { choicesOf, defineOption } from '@/discord/index.js';
@@ -14,7 +16,6 @@ import { allClNames, getCollectionItems } from '@/lib/data/Collections.js';
 import { doMenuWrapper } from '@/lib/menuWrapper.js';
 import { effectiveMonsters } from '@/lib/minions/data/killableMonsters/index.js';
 import { allOpenables } from '@/lib/openables.js';
-import { allPetVariations } from '@/lib/petVariations.js';
 import { Minigames } from '@/lib/settings/minigames.js';
 import Agility from '@/lib/skilling/skills/agility.js';
 import Hunter from '@/lib/skilling/skills/hunter/hunter.js';
@@ -22,34 +23,7 @@ import { Skills } from '@/lib/skilling/skills/index.js';
 import { type SkillNameType, SkillsArray } from '@/lib/skilling/types.js';
 import { fetchCLLeaderboard, fetchTameCLLeaderboard } from '@/lib/util/clLeaderboard.js';
 import { LEADERBOARD_OVERFETCH } from '@/lib/util/leaderboardEligibility.js';
-
-const rareMetamorphChoices = allPetVariations
-	.flatMap(variation => variation.metamorphs)
-	.filter(form => (form.chance ?? 1) > 1)
-	.map(form => ({ name: Items.getOrThrow(form.pet).name, value: String(form.pet) }));
-
-async function metamorphsLb(interaction: MInteraction, petId: string) {
-	const metamorph = rareMetamorphChoices.find(choice => choice.value === petId);
-	if (!metamorph) return "That's not a valid rare metamorph.";
-	const limit = 50;
-	const users = await prisma.$queryRaw<{ id: string; score: number }[]>`
-		SELECT users.id, (metamorph_tracking->>${petId}::text)::int AS score
-		FROM user_stats
-		INNER JOIN users ON users.id = user_stats.user_id::text
-		WHERE (metamorph_tracking->>${petId}::text)::int > 0
-			AND (users."collectionLogBank"->>${petId}::text)::int > 0
-		ORDER BY score DESC, user_stats.user_id
-		LIMIT ${limit * LEADERBOARD_OVERFETCH}
-	`;
-	return doMenuWrapper({
-		limit,
-		interaction,
-		ironmanOnly: false,
-		users,
-		title: `${metamorph.name} Metamorph Leaderboard`,
-		formatter: score => `${score.toLocaleString()} rolls`
-	});
-}
+import { userEventsToMap } from '@/lib/util/userEvents.js';
 
 async function kcLb(interaction: MInteraction, name: string, ironmanOnly: boolean, tame: boolean) {
 	const monster = effectiveMonsters.find(mon => [mon.name, ...mon.aliases].some(alias => stringMatches(alias, name)));
@@ -791,485 +765,548 @@ export const leaderboardCommand = defineCommand({
 	description: 'Leaderboards',
 	options: [
 		{
-			type: 'Subcommand',
-			name: 'metamorphs',
-			description: 'Check the rare metamorph roll leaderboard.',
+			type: 'SubcommandGroup',
+			name: 'combat_challenges',
+			description: 'Combat and challenges.',
 			options: [
 				{
-					type: 'String',
-					name: 'metamorph',
-					description: 'The rare metamorph to rank.',
-					required: true,
-					choices: rareMetamorphChoices
-				}
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'kc',
-			description: 'Check the kc leaderboard.',
-			options: [
-				{
-					type: 'String',
-					name: 'monster',
-					description: 'The monster you want to check the leaderboard of.',
-					required: true,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						return effectiveMonsters
-							.filter(m => (!value ? true : m.name.toLowerCase().includes(value.toLowerCase())))
-							.map(i => ({ name: i.name, value: i.name }));
-					}
-				},
-				ironmanOnlyOption,
-				{
-					type: 'Boolean',
-					name: 'tame',
-					description: 'Show tame kill counts',
-					required: false
-				}
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'delves',
-			description: 'Check delve leaderboards.',
-			options: [
-				{
-					type: 'String',
-					name: 'activity',
-					description: 'The delve activity to rank.',
-					required: true,
-					choices: Object.entries(delveActivities).map(([value, activity]) => ({
-						name: activity.name,
-						value
-					}))
-				},
-				{
-					type: 'String',
-					name: 'metric',
-					description: 'The delve score to rank (defaults to Deepest Delve).',
-					required: false,
-					choices: Object.entries(delveActivities.doom_of_mokhaiotl.metrics).map(([value, metric]) => ({
-						name: metric.name,
-						value
-					}))
-				},
-				ironmanOnlyOption
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'farming_contracts',
-			description: 'Check the farming contracts leaderboard.',
-			options: [ironmanOnlyOption]
-		},
-		{
-			type: 'Subcommand',
-			name: 'inferno',
-			description: 'Check the inferno leaderboard.'
-		},
-		{
-			type: 'Subcommand',
-			name: 'challenges',
-			description: 'Check the BSO challenges won leaderboard.'
-		},
-		{
-			type: 'Subcommand',
-			name: 'sacrifice',
-			description: 'Check the sacrifice leaderboard.',
-			options: [
-				{
-					type: 'String',
-					name: 'type',
-					description: 'The particular sacrifice leaderboard you want to check.',
-					required: true,
-					choices: [
-						{ name: 'Most Value Sacrificed', value: 'value' },
-						{ name: 'Unique Items Sacrificed', value: 'unique' }
+					type: 'Subcommand',
+					name: 'kc',
+					description: 'Check the kc leaderboard.',
+					options: [
+						{
+							type: 'String',
+							name: 'monster',
+							description: 'The monster you want to check the leaderboard of.',
+							required: true,
+							autocomplete: async ({ value }: StringAutoComplete) => {
+								return effectiveMonsters
+									.filter(m => (!value ? true : m.name.toLowerCase().includes(value.toLowerCase())))
+									.map(i => ({ name: i.name, value: i.name }));
+							}
+						},
+						ironmanOnlyOption,
+						{
+							type: 'Boolean',
+							name: 'tame',
+							description: 'Show tame kill counts',
+							required: false
+						}
 					]
 				},
-				ironmanOnlyOption
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'minigames',
-			description: 'Check the minigames leaderboard.',
-			options: [
 				{
-					type: 'String',
-					name: 'minigame',
-					description: 'The particular minigame leaderboard you want to check.',
-					required: true,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						return Minigames.filter(i =>
-							!value
-								? true
-								: [i.name, ...i.aliases].some(str => str.toLowerCase().includes(value.toLowerCase()))
-						).map(i => ({ name: i.name, value: i.name }));
-					}
-				}
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'hunter_catches',
-			description: 'Check the hunter catch leaderboard.',
-			options: [
-				{
-					type: 'String',
-					name: 'creature',
-					description: 'The particular creature you want to check.',
-					required: true,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						return Hunter.Creatures.filter(i =>
-							!value
-								? true
-								: [i.name, ...i.aliases].some(str => str.toLowerCase().includes(value.toLowerCase()))
-						).map(i => ({ name: i.name, value: i.name }));
-					}
-				}
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'agility_laps',
-			description: 'Check the agility laps leaderboard.',
-			options: [
-				{
-					type: 'String',
-					name: 'course',
-					description: 'The Agility course to rank by laps completed.',
-					required: true,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						return Agility.Courses.filter(i =>
-							!value
-								? true
-								: [i.name, ...i.aliases].some(str => str.toLowerCase().includes(value.toLowerCase()))
-						).map(i => ({ name: i.name, value: i.name }));
-					}
-				}
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'skills',
-			description: 'Check the skills/xp/levels leaderboards.',
-			options: [
-				{
-					type: 'String',
-					name: 'skill',
-					description: 'The skill you want to select.',
-					required: true,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						return [
-							{ name: 'Overall', value: 'overall' },
-							...SkillsArray.map(i => ({ name: toTitleCase(i), value: i }))
-						].filter(i => (!value ? true : i.name.toLowerCase().includes(value.toLowerCase())));
-					}
-				},
-				{
-					type: 'Boolean',
-					name: 'xp',
-					description: 'Show XP instead of levels.',
-					required: false
-				},
-				ironmanOnlyOption
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'opens',
-			description: 'Check the opening leaderboards.',
-			options: [
-				{
-					type: 'String',
-					name: 'openable',
-					description: 'The openable you want to select.',
-					required: true,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						return allOpenables
-							.filter(i =>
-								!value
-									? true
-									: [i.name, ...i.aliases].some(str =>
-											str.toLowerCase().includes(value.toLowerCase())
-										)
-							)
-							.map(i => ({ name: i.name, value: i.name }));
-					}
-				},
-				ironmanOnlyOption
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'cl',
-			description: 'Check the collection log leaderboards.',
-			options: [
-				{
-					type: 'String',
-					name: 'cl',
-					description: 'The cl you want to select.',
-					required: true,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						return [
-							{ name: 'Overall (Main Leaderboard)', value: 'overall' },
-							...['overall+', ...allClNames.map(i => i)].map(i => ({
-								name: toTitleCase(i),
-								value: i
+					type: 'Subcommand',
+					name: 'delves',
+					description: 'Check delve leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'activity',
+							description: 'The delve activity to rank.',
+							required: true,
+							choices: Object.entries(delveActivities).map(([value, activity]) => ({
+								name: activity.name,
+								value
 							}))
-						].filter(o => (!value ? true : o.name.toLowerCase().includes(value.toLowerCase())));
-					}
+						},
+						{
+							type: 'String',
+							name: 'metric',
+							description: 'The delve score to rank (defaults to Deepest Delve).',
+							required: false,
+							choices: Object.entries(delveActivities.doom_of_mokhaiotl.metrics).map(
+								([value, metric]) => ({
+									name: metric.name,
+									value
+								})
+							)
+						},
+						ironmanOnlyOption
+					]
 				},
-				ironmanOnlyOption,
 				{
-					type: 'Boolean',
-					name: 'tames',
-					description: 'If you want to view the tame CL leaderboard.',
-					required: false
-				}
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'item_contract_streak',
-			description: 'The item contract streak leaderboard.',
-			options: [ironmanOnlyOption]
-		},
-		{
-			type: 'Subcommand',
-			name: 'tames_hatched',
-			description: 'Check the leaderboard for most tames hatched.',
-			options: [ironmanOnlyOption]
-		},
-		{
-			type: 'Subcommand',
-			name: 'total_ic_donation_given',
-			description: 'Total item contract donations given leaderboard.'
-		},
-		{
-			type: 'Subcommand',
-			name: 'unique_ic_donation_given',
-			description: 'Unique item contract donations given leaderboard.'
-		},
-		{
-			type: 'Subcommand',
-			name: 'leagues',
-			description: 'Check the Leagues leaderboards.',
-			options: [
-				{
-					type: 'String',
-					name: 'type',
-					description: 'The leagues lb you want to select.',
-					required: true,
-					choices: choicesOf(['points', 'tasks', 'hardest_tasks'])
-				}
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'clues',
-			description: 'Check the clue leaderboards.',
-			options: [
-				{
-					type: 'String',
-					name: 'clue',
-					description: 'The clue you want to select.',
-					required: true,
-					choices: ClueTiers.map(i => ({ name: i.name, value: i.name }))
+					type: 'Subcommand',
+					name: 'inferno',
+					description: 'Check the inferno leaderboard.'
 				},
-				ironmanOnlyOption
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'movers',
-			description: 'Check the movers leaderboards.',
-			options: [
 				{
-					type: 'String',
-					name: 'type',
-					description: 'The type of movers you want to check.',
-					required: true,
-					choices: gainersTypes.map(i => ({ name: i, value: i }))
-				}
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'global',
-			description: 'Check the global (OSB+BSO) leaderboards.',
-			options: [
-				{
-					type: 'String',
-					name: 'type',
-					description: 'The global leaderboard type you want to check.',
-					required: true,
-					choices: globalLbTypes.map(i => ({ name: i, value: i }))
-				}
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'completion',
-			description: 'Check the completion leaderboard.',
-			options: [
-				ironmanOnlyOption,
-				{
-					type: 'Boolean',
-					name: 'untrimmed',
-					description: 'Show only untrimmed completion.',
-					required: false
-				}
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'combat_achievements',
-			description: 'Check the combat achievements leaderboards.',
-			options: []
-		},
-		{
-			type: 'Subcommand',
-			name: 'mastery',
-			description: 'Check the mastery leaderboard.',
-			options: []
-		},
-		{
-			type: 'Subcommand',
-			name: 'disco',
-			description: 'Check Disco Bloodbath aesthetic leaderboards.',
-			options: [
-				{
-					type: 'String',
-					name: 'aesthetic',
-					description: 'Show one Disco Bloodbath ranking top 10.',
-					required: false,
-					choices: discoRankingChoices
-				}
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'giants_foundry',
-			description: "Check the Giant's Foundry unique weapons leaderboard.",
-			options: [
-				{
-					type: 'Boolean',
-					name: 'total_weapons',
-					description: 'Sort by total weapons made instead.',
-					required: false
+					type: 'Subcommand',
+					name: 'challenges',
+					description: 'Check the BSO challenges won leaderboard.'
 				},
-				ironmanOnlyOption
+				{
+					type: 'Subcommand',
+					name: 'combat_achievements',
+					description: 'Check the combat achievements leaderboards.',
+					options: []
+				}
+			]
+		},
+		{
+			type: 'SubcommandGroup',
+			name: 'skills_training',
+			description: 'Skills and training.',
+			options: [
+				{
+					type: 'Subcommand',
+					name: 'hunter_catches',
+					description: 'Check the hunter catch leaderboard.',
+					options: [
+						{
+							type: 'String',
+							name: 'creature',
+							description: 'The particular creature you want to check.',
+							required: true,
+							autocomplete: async ({ value }: StringAutoComplete) => {
+								return Hunter.Creatures.filter(i =>
+									!value
+										? true
+										: [i.name, ...i.aliases].some(str =>
+												str.toLowerCase().includes(value.toLowerCase())
+											)
+								).map(i => ({ name: i.name, value: i.name }));
+							}
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'agility_laps',
+					description: 'Check the agility laps leaderboard.',
+					options: [
+						{
+							type: 'String',
+							name: 'course',
+							description: 'The Agility course to rank by laps completed.',
+							required: true,
+							autocomplete: async ({ value }: StringAutoComplete) => {
+								return Agility.Courses.filter(i =>
+									!value
+										? true
+										: [i.name, ...i.aliases].some(str =>
+												str.toLowerCase().includes(value.toLowerCase())
+											)
+								).map(i => ({ name: i.name, value: i.name }));
+							}
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'skills',
+					description: 'Check the skills/xp/levels leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'skill',
+							description: 'The skill you want to select.',
+							required: true,
+							autocomplete: async ({ value }: StringAutoComplete) => {
+								return [
+									{ name: 'Overall', value: 'overall' },
+									...SkillsArray.map(i => ({ name: toTitleCase(i), value: i }))
+								].filter(i => (!value ? true : i.name.toLowerCase().includes(value.toLowerCase())));
+							}
+						},
+						{
+							type: 'Boolean',
+							name: 'xp',
+							description: 'Show XP instead of levels.',
+							required: false
+						},
+						ironmanOnlyOption
+					]
+				}
+			]
+		},
+		{
+			type: 'SubcommandGroup',
+			name: 'collection_progression',
+			description: 'Collection and progression.',
+			options: [
+				{
+					type: 'Subcommand',
+					name: 'cl',
+					description: 'Check the collection log leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'cl',
+							description: 'The cl you want to select.',
+							required: true,
+							autocomplete: async ({ value }: StringAutoComplete) => {
+								return [
+									{ name: 'Overall (Main Leaderboard)', value: 'overall' },
+									...['overall+', ...allClNames.map(i => i)].map(i => ({
+										name: toTitleCase(i),
+										value: i
+									}))
+								].filter(o => (!value ? true : o.name.toLowerCase().includes(value.toLowerCase())));
+							}
+						},
+						ironmanOnlyOption,
+						{
+							type: 'Boolean',
+							name: 'tames',
+							description: 'If you want to view the tame CL leaderboard.',
+							required: false
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'tames_hatched',
+					description: 'Check the leaderboard for most tames hatched.',
+					options: [ironmanOnlyOption]
+				},
+				{
+					type: 'Subcommand',
+					name: 'completion',
+					description: 'Check the completion leaderboard.',
+					options: [
+						ironmanOnlyOption,
+						{
+							type: 'Boolean',
+							name: 'untrimmed',
+							description: 'Show only untrimmed completion.',
+							required: false
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'mastery',
+					description: 'Check the mastery leaderboard.',
+					options: []
+				}
+			]
+		},
+		{
+			type: 'SubcommandGroup',
+			name: 'activities_rewards',
+			description: 'Activities and rewards.',
+			options: [
+				{
+					type: 'Subcommand',
+					name: 'farming_contracts',
+					description: 'Check the farming contracts leaderboard.',
+					options: [ironmanOnlyOption]
+				},
+				{
+					type: 'Subcommand',
+					name: 'sacrifice',
+					description: 'Check the sacrifice leaderboard.',
+					options: [
+						{
+							type: 'String',
+							name: 'type',
+							description: 'The particular sacrifice leaderboard you want to check.',
+							required: true,
+							choices: [
+								{ name: 'Most Value Sacrificed', value: 'value' },
+								{ name: 'Unique Items Sacrificed', value: 'unique' }
+							]
+						},
+						ironmanOnlyOption
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'minigames',
+					description: 'Check the minigames leaderboard.',
+					options: [
+						{
+							type: 'String',
+							name: 'minigame',
+							description: 'The particular minigame leaderboard you want to check.',
+							required: true,
+							autocomplete: async ({ value }: StringAutoComplete) => {
+								return Minigames.filter(i =>
+									!value
+										? true
+										: [i.name, ...i.aliases].some(str =>
+												str.toLowerCase().includes(value.toLowerCase())
+											)
+								).map(i => ({ name: i.name, value: i.name }));
+							}
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'opens',
+					description: 'Check the opening leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'openable',
+							description: 'The openable you want to select.',
+							required: true,
+							autocomplete: async ({ value }: StringAutoComplete) => {
+								return allOpenables
+									.filter(i =>
+										!value
+											? true
+											: [i.name, ...i.aliases].some(str =>
+													str.toLowerCase().includes(value.toLowerCase())
+												)
+									)
+									.map(i => ({ name: i.name, value: i.name }));
+							}
+						},
+						ironmanOnlyOption
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'clues',
+					description: 'Check the clue leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'clue',
+							description: 'The clue you want to select.',
+							required: true,
+							choices: ClueTiers.map(i => ({ name: i.name, value: i.name }))
+						},
+						ironmanOnlyOption
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'giants_foundry',
+					description: "Check the Giant's Foundry unique weapons leaderboard.",
+					options: [
+						{
+							type: 'Boolean',
+							name: 'total_weapons',
+							description: 'Sort by total weapons made instead.',
+							required: false
+						},
+						ironmanOnlyOption
+					]
+				}
+			]
+		},
+		{
+			type: 'SubcommandGroup',
+			name: 'economy_community',
+			description: 'Economy and community.',
+			options: [
+				{
+					type: 'Subcommand',
+					name: 'item_contract_streak',
+					description: 'The item contract streak leaderboard.',
+					options: [ironmanOnlyOption]
+				},
+				{
+					type: 'Subcommand',
+					name: 'total_ic_donation_given',
+					description: 'Total item contract donations given leaderboard.'
+				},
+				{
+					type: 'Subcommand',
+					name: 'unique_ic_donation_given',
+					description: 'Unique item contract donations given leaderboard.'
+				},
+				{
+					type: 'Subcommand',
+					name: 'leagues',
+					description: 'Check the Leagues leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'type',
+							description: 'The leagues lb you want to select.',
+							required: true,
+							choices: choicesOf(['points', 'tasks', 'hardest_tasks'])
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'movers',
+					description: 'Check the movers leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'type',
+							description: 'The type of movers you want to check.',
+							required: true,
+							choices: gainersTypes.map(i => ({ name: i, value: i }))
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'global',
+					description: 'Check the global (OSB+BSO) leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'type',
+							description: 'The global leaderboard type you want to check.',
+							required: true,
+							choices: globalLbTypes.map(i => ({ name: i, value: i }))
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'disco',
+					description: 'Check Disco Bloodbath aesthetic leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'aesthetic',
+							description: 'Show one Disco Bloodbath ranking top 10.',
+							required: false,
+							choices: discoRankingChoices
+						}
+					]
+				}
 			]
 		}
 	],
 	run: async ({ options, interaction }) => {
 		await interaction.defer();
 
-		if (options.metamorphs) {
-			return metamorphsLb(interaction, options.metamorphs.metamorph);
+		if (options.combat_challenges?.kc) {
+			return kcLb(
+				interaction,
+				options.combat_challenges?.kc.monster,
+				Boolean(options.combat_challenges?.kc.ironmen_only),
+				Boolean(options.combat_challenges?.kc.tame)
+			);
 		}
 
-		if (options.kc) {
-			return kcLb(interaction, options.kc.monster, Boolean(options.kc.ironmen_only), Boolean(options.kc.tame));
-		}
-
-		if (options.delves) {
+		if (options.combat_challenges?.delves) {
 			return delvesLb(
 				interaction,
-				options.delves.activity,
-				options.delves.metric ?? 'deepest',
-				Boolean(options.delves.ironmen_only)
+				options.combat_challenges?.delves.activity,
+				options.combat_challenges?.delves.metric ?? 'deepest',
+				Boolean(options.combat_challenges?.delves.ironmen_only)
 			);
 		}
 
-		if (options.farming_contracts) {
-			return farmingContractLb(interaction, Boolean(options.farming_contracts.ironmen_only));
+		if (options.activities_rewards?.farming_contracts) {
+			return farmingContractLb(interaction, Boolean(options.activities_rewards?.farming_contracts.ironmen_only));
 		}
 
-		if (options.inferno) {
+		if (options.combat_challenges?.inferno) {
 			return infernoLb(interaction);
 		}
-
-		if (options.sacrifice) {
-			return sacrificeLb(interaction, options.sacrifice.type, Boolean(options.sacrifice.ironmen_only));
+		if (options.combat_challenges?.challenges) {
+			return bsoChallengeLeaderboard(interaction);
 		}
 
-		if (options.minigames) {
-			return minigamesLb(interaction, options.minigames.minigame);
-		}
-
-		if (options.hunter_catches) {
-			return creaturesLb(interaction, options.hunter_catches.creature);
-		}
-
-		if (options.agility_laps) {
-			return lapsLb(interaction, options.agility_laps.course);
-		}
-
-		if (options.skills) {
-			return skillsLb(
+		if (options.activities_rewards?.sacrifice) {
+			return sacrificeLb(
 				interaction,
-				options.skills.skill,
-				options.skills.xp ? 'xp' : 'level',
-				Boolean(options.skills.ironmen_only)
+				options.activities_rewards?.sacrifice.type,
+				Boolean(options.activities_rewards?.sacrifice.ironmen_only)
 			);
 		}
 
-		if (options.opens) {
-			return openLb(interaction, options.opens.openable, Boolean(options.opens.ironmen_only));
+		if (options.activities_rewards?.minigames) {
+			return minigamesLb(interaction, options.activities_rewards?.minigames.minigame);
 		}
 
-		if (options.cl) {
-			return clLb(interaction, options.cl.cl, Boolean(options.cl.ironmen_only), Boolean(options.cl.tames));
+		if (options.skills_training?.hunter_catches) {
+			return creaturesLb(interaction, options.skills_training?.hunter_catches.creature);
 		}
 
-		if (options.item_contract_streak) {
-			return bsoItemContractLb(interaction, Boolean(options.item_contract_streak.ironmen_only));
+		if (options.skills_training?.agility_laps) {
+			return lapsLb(interaction, options.skills_training?.agility_laps.course);
 		}
 
-		if (options.tames_hatched) {
-			return bsoTamesHatchedLb(interaction, Boolean(options.tames_hatched.ironmen_only));
+		if (options.skills_training?.skills) {
+			return skillsLb(
+				interaction,
+				options.skills_training?.skills.skill,
+				options.skills_training?.skills.xp ? 'xp' : 'level',
+				Boolean(options.skills_training?.skills.ironmen_only)
+			);
 		}
 
-		if (options.total_ic_donation_given) {
+		if (options.activities_rewards?.opens) {
+			return openLb(
+				interaction,
+				options.activities_rewards?.opens.openable,
+				Boolean(options.activities_rewards?.opens.ironmen_only)
+			);
+		}
+
+		if (options.collection_progression?.cl) {
+			return clLb(
+				interaction,
+				options.collection_progression?.cl.cl,
+				Boolean(options.collection_progression?.cl.ironmen_only),
+				Boolean(options.collection_progression?.cl.tames)
+			);
+		}
+		if (options.collection_progression?.completion) {
+			return bsoCompletionistLb(
+				interaction,
+				Boolean(options.collection_progression.completion.untrimmed),
+				Boolean(options.collection_progression.completion.ironmen_only)
+			);
+		}
+
+		if (options.economy_community?.item_contract_streak) {
+			return bsoItemContractLb(
+				interaction,
+				Boolean(options.economy_community?.item_contract_streak.ironmen_only)
+			);
+		}
+
+		if (options.collection_progression?.tames_hatched) {
+			return bsoTamesHatchedLb(interaction, Boolean(options.collection_progression?.tames_hatched.ironmen_only));
+		}
+
+		if (options.economy_community?.total_ic_donation_given) {
 			return bsoItemContractDonationGivenLb(interaction, true);
 		}
 
-		if (options.unique_ic_donation_given) {
+		if (options.economy_community?.unique_ic_donation_given) {
 			return bsoItemContractDonationGivenLb(interaction, false);
 		}
 
-		if (options.clues) {
-			return cluesLb(interaction, options.clues.clue, Boolean(options.clues.ironmen_only));
+		if (options.activities_rewards?.clues) {
+			return cluesLb(
+				interaction,
+				options.activities_rewards?.clues.clue,
+				Boolean(options.activities_rewards?.clues.ironmen_only)
+			);
 		}
 
-		if (options.movers) {
-			return gainersLB(interaction, options.movers.type);
+		if (options.economy_community?.movers) {
+			return gainersLB(interaction, options.economy_community?.movers.type);
 		}
 
-		if (options.global) {
-			return globalLb(interaction, options.global.type);
+		if (options.economy_community?.global) {
+			return globalLb(interaction, options.economy_community?.global.type);
+		}
+		if (options.economy_community?.leagues) {
+			return bsoLeaguesLeaderboard(interaction, options.economy_community.leagues.type);
 		}
 
-		if (options.combat_achievements) {
+		if (options.combat_challenges?.combat_achievements) {
 			return caLb(interaction);
 		}
 
-		if (options.mastery) {
+		if (options.collection_progression?.mastery) {
 			return masteryLb(interaction);
 		}
 
-		if (options.disco) {
-			return discoLb(interaction, options.disco.aesthetic);
+		if (options.economy_community?.disco) {
+			return discoLb(interaction, options.economy_community?.disco.aesthetic);
 		}
-		if (options.giants_foundry) {
+		if (options.activities_rewards?.giants_foundry) {
 			return giantsFoundryLb(
 				interaction,
-				Boolean(options.giants_foundry.ironmen_only),
-				Boolean(options.giants_foundry.total_weapons)
+				Boolean(options.activities_rewards?.giants_foundry.ironmen_only),
+				Boolean(options.activities_rewards?.giants_foundry.total_weapons)
 			);
 		}
 

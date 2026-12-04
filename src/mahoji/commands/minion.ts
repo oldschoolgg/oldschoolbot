@@ -603,13 +603,7 @@ export const minionCommand = defineCommand({
 		if (options.ironman) return ironmanCommand(user, interaction, options.ironman.delete_account);
 
 		if (options.charge) {
-			return degradeableItemsCommand(
-				interaction,
-				user,
-				options.charge.item,
-				options.charge.amount,
-				undefined
-			);
+			return degradeableItemsCommand(interaction, user, options.charge.item, options.charge.amount, undefined);
 		}
 		if (options.daily) {
 			return dailyCommand(rng, interaction, user);

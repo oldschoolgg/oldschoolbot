@@ -183,7 +183,6 @@ export enum BitField {
 	CompostWarning = 61,
 	// 62 was used for Beaver pet recolors.
 
-
 	OriginalCyrSupporter = 199,
 	HasGivenBirthdayPack = 200,
 	HasPermanentSpawnLamp = 201,

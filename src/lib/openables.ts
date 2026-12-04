@@ -1,6 +1,7 @@
 const DOSSIER_RITE_GUARANTEE_KC = 100;
 const DOSSIER_SCROLL_NAME = 'Chasm teleport scroll';
 const DOSSIER_RITE_NAME = 'Rite of vile transference';
+
 import { bsoOpenables } from '@/lib/bso/openables/bsoOpenables.js';
 
 import type { IFarmingContract } from '@oldschoolgg/schemas';
@@ -9,8 +10,8 @@ import { percentChance, randInt } from 'node-rng';
 import {
 	Bank,
 	BrimstoneChest,
-	Dossier,
 	BronzeHAMChest,
+	Dossier,
 	EItem,
 	ElderHoard,
 	EliteMimicTable,

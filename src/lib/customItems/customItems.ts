@@ -14,6 +14,7 @@ import './moktang.js';
 import './leagues.js';
 import './paintCans.js';
 import './summoning.js';
+import './christmas2026.js';
 
 import { EquipmentSlot } from '@oldschoolgg/gear';
 import { type ItemRequirements, Items, resolveItems } from 'oldschooljs';

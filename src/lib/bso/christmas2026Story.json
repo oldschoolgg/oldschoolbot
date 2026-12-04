@@ -1,0 +1,38 @@
+{
+	"start": "wind",
+	"nodes": {
+		"wind": {
+			"head": "wiseoldman",
+			"text": "The North Wind stole the Solstice Spark and buried the village in frost. If we pack the snow into a great wall, we can redirect the gale winds wherever they are needed. Then we can turn them on the North Wind and bring the Spark home. Care to help?",
+			"choices": [{ "label": "Continue", "next": "elf" }, { "label": "Sorry, on your own!", "next": "alone" }]
+		},
+		"elf": {
+			"head": "elf",
+			"text": "At last! I have a list, a bell, and absolutely no plan. Gather snow, find the perfect tree, and bring the star back. In that order. Probably.",
+			"choices": [{ "label": "Continue", "next": "tree" }, { "label": "I found a tree", "next": "santa" }]
+		},
+		"tree": {
+			"head": "elf-sad",
+			"text": "Ah, the Christmas tree! The last one went up in a rather splendid blaze. Have you brought a sensible axe, or shall we see what happens?",
+			"choices": [
+				{ "label": "I will be careful", "next": "santa" },
+				{ "label": "Define sensible", "next": "santa" }
+			]
+		},
+		"santa": {
+			"head": "santa-mad",
+			"text": "Those shattered ornaments! What a mess. The elves can mend them once we recover the star. First, gather ten thousand snow to build the great wall. Then we can redirect the gale winds to drive off the North Wind and return the Solstice Spark; then we can save Christmas.",
+			"choices": [{ "label": "Let's save Christmas", "next": "ending" }]
+		},
+		"alone": {
+			"head": "elf-sad",
+			"text": "A bold strategy. The North Wind appreciates your confidence and has added your name to its little list.",
+			"choices": []
+		},
+		"ending": {
+			"head": "wiseoldman",
+			"text": "We packed the snow into a great wall and redirected the gale winds wherever they were needed: straight at the North Wind, sending it away. The Solstice Spark is home, and the village is bright again. Santa says the dedicated are Nice. An elf's hair-dryer family confirmed it.",
+			"choices": []
+		}
+	}
+}

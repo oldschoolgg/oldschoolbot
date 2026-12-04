@@ -1,5 +1,3 @@
-import { DISCO_EVENT_END_DATE, isDiscoEventActive } from '@/lib/bso/discoBloodbath.js';
-
 import { CollectionLog } from '@oldschoolgg/collectionlog';
 import { dateFm } from '@oldschoolgg/discord';
 import { stringMatches } from '@oldschoolgg/toolkit';
@@ -10,84 +8,11 @@ import { calcCLDetails } from '@/lib/data/Collections.js';
 import { HolidayItems } from '@/lib/data/holidayItems.js';
 import { getReclaimableItemsOfUser } from '@/lib/reclaimableItems.js';
 
-const independenceDay2Box = 'Independence Day 2 Box';
-const independenceDay2EndDate = new Date('2026-07-20T00:00:00.000Z');
-
-function maxIndy2Boxes(user: MUser): number {
-	let maxBoxes = 1;
-
-	const clPercent = calcCLDetails(user).percent;
-	const accountAge = user.accountAgeInDays();
-	const legitTriggers = [
-		accountAge && accountAge >= 30,
-		user.totalLevel >= 300,
-		user.bitfield.includes(BitField.OriginalCyrSupporter),
-		user.bitfield.includes(BitField.BypassAgeRestriction),
-		user.perkTier >= 3
-	];
-	const authorized = legitTriggers.some(Boolean);
-
-	if (!authorized) {
-		return 0;
-	}
-
-	const fiveYearAccount = accountAge && accountAge > 365 * 5;
-	const ninetyPercentCl = clPercent >= 92;
-	if (fiveYearAccount) {
-		maxBoxes++;
-	}
-	if (ninetyPercentCl) {
-		maxBoxes++;
-	}
-	return maxBoxes;
-}
-
 const claimables = [
 	{
-		name: 'Lazy Mystery Box (T5 Promo)',
-		hasRequirement: async (user: MUser): Promise<true | string> => {
-			if (!isDiscoEventActive()) return `This event ended on ${DISCO_EVENT_END_DATE.toDateString()}.`;
-			if (user.user.fealty_box_claimed) return 'You already claimed your Fealty box!';
-			return true;
-		},
-		action: async (user: MUser, bonusBox?: string) => {
-			const box = bonusBox
-				? bonusBox === 'Skrink box'
-					? 'Skrink box'
-					: 'Skrod box'
-				: MathRNG.pick<'Skrink box' | 'Skrod box'>(['Skrod box', 'Skrink box']);
-			const loot = await user.claimLazyBox(box);
-			return `You claimed ${loot}. Money, success, fame, glamour — your afterparty starts here.`;
-		}
-	},
-	{
-		name: independenceDay2Box,
-		hasRequirement: async (user: MUser): Promise<true | string> => {
-			if (BOT_TYPE !== 'BSO') {
-				return 'This can only be claimed in BSO.';
-			}
-			if (Date.now() >= independenceDay2EndDate.getTime()) {
-				return 'This event is no longer claimable.';
-			}
-
-			const maxBoxes = maxIndy2Boxes(user);
-			if (maxBoxes === 0) {
-				return `You need to be at least 30 days old to claim this. If you think this is a mistake, please ask a mod to fix your 'minion buy date', or bypass the age restriction.`;
-			}
-			if (user.cl.amount(independenceDay2Box) >= maxBoxes) {
-				return `You already claimed ${new Bank().add(independenceDay2Box, maxBoxes).toString()}.`;
-			}
-			return true;
-		},
+		name: 'Claim Patreon Bonus',
 		action: async (user: MUser) => {
-			const maxBoxes = maxIndy2Boxes(user);
-			const boxesReceived = user.cl.amount(independenceDay2Box);
-			const boxesRemaining = maxBoxes - boxesReceived;
-			if (boxesRemaining <= 0) {
-				return `Report to <@425134194436341760> for immediate punishment... I mean **fun**ishment...`;
-			}
-			const loot = new Bank().add(independenceDay2Box, boxesRemaining);
-			await user.addItemsToBank({ items: loot, collectionLog: true });
+			const loot = await user.claimChristmas2026PatreonBonus();
 			return `You claimed ${loot}.`;
 		}
 	},
@@ -243,7 +168,6 @@ ${dateFm(new Date(rawData.date))}`;
 			}
 		}
 
-		const result = await claimable.action(user, options.bonus_box);
-		return result;
+		return await claimable.action(user);
 	}
 });

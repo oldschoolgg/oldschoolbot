@@ -675,7 +675,7 @@ setCustomItem(
 
 setCustomItem(
 	73_994,
-	'Count Shelldon',
+	'Shellock Holmes',
 	'Herbi',
 	{ tradeable: false, tradeable_on_ge: false, customItemData: { isPet: true, cantDropFromMysteryBoxes: true } },
 	1

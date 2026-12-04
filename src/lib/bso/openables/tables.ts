@@ -87,6 +87,23 @@ export const IndependenceDay2BoxTable = new LootTable()
 	.add('Stars and Stripeship')
 	.add('Liber-ray-tor');
 
+export const ChristmasStretchBoxTable = new LootTable()
+	.add('Gingerbread cookies')
+	.add('North Wind in a Jar')
+	.add("Santa's Unpaid Invoice")
+	.add('Broken toy soldier')
+	.tertiary(10, 'Slaybella');
+
+export const SnowyMysteryBoxTable = new LootTable()
+	.add('Gingerbread cookies', 1, 2)
+	.add('North Wind in a Jar', 1, 2)
+	.add("Santa's Unpaid Invoice", 1, 2)
+	.add('Broken toy soldier', 1, 2)
+	.add('Christmas mystery box')
+	.tertiary(10, 'Slaybella')
+	.tertiary(50, 'Shellock Holmes')
+	.tertiary(5, 'Gobbles');
+
 const spookyEpic = new LootTable().add('Spooky partyhat').add('Orange halloween mask');
 const spookyRare = new LootTable()
 	.add('Necronomicon')

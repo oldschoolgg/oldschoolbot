@@ -86,11 +86,19 @@ type GuildSettingsUpdate = Partial<{
 
 class CacheManager {
 	private client: Redis;
+	private readonly christmasSnowTotalKey = `${BOT_TYPE}:christmas_2026:total_snow`;
 	private disabledCommandsMutex = new Mutex();
 	private readyPromise = Promise.withResolvers<void>();
 
 	async waitTillReady() {
 		return this.readyPromise;
+	}
+	async getChristmasSnowTotal(): Promise<number | null> {
+		const value = await this.client.get(this.christmasSnowTotalKey);
+		return value === null ? null : Number(value);
+	}
+	async addChristmasSnowTotal(qty: number): Promise<number> {
+		return this.client.incrby(this.christmasSnowTotalKey, qty);
 	}
 	constructor() {
 		if (globalConfig.isProduction) {
@@ -269,7 +277,8 @@ class CacheManager {
 		}
 		if (cacheOnly) return null;
 		const member = await globalClient.fetchMember({ guildId, userId });
-		if (cachedServer || forceCheck) await this.setMember(forceCheck ? { ...member, bingo_role_version: version } : member);
+		if (cachedServer || forceCheck)
+			await this.setMember(forceCheck ? { ...member, bingo_role_version: version } : member);
 		return member;
 	}
 
@@ -304,7 +313,6 @@ class CacheManager {
 		if (hasRole) await this.client.sadd(key, userId);
 		else await this.client.srem(key, userId);
 	}
-
 
 	async getChannel(channelId: string): Promise<IChannel> {
 		const key = RedisKeys.Discord.Channel(channelId);
@@ -736,7 +744,6 @@ class CacheManager {
 	async resetStaffGrants(): Promise<void> {
 		await this.client.del(BotKeys.Global.StaffGrantsSchedule);
 	}
-
 
 	async isUserBlacklisted(id: string): Promise<boolean> {
 		return (await this.client.sismember(RedisKeys.BlacklistedUsers, id)) === 1;

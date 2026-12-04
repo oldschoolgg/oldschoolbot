@@ -1,12 +1,12 @@
-import { barbMixes } from '@/lib/skilling/skills/herblore/mixables/barbMixes.js';
-import Potions from '@/lib/skilling/skills/herblore/mixables/potions.js';
-import type { RNGProvider } from 'node-rng';
 import { herbertDroprate } from '@/lib/bso/bsoUtil.js';
 
 import { Time } from '@oldschoolgg/toolkit';
+import type { RNGProvider } from 'node-rng';
 import { Bank, EItem, type Item } from 'oldschooljs';
 
 import Herblore from '@/lib/skilling/skills/herblore/herblore.js';
+import { barbMixes } from '@/lib/skilling/skills/herblore/mixables/barbMixes.js';
+import Potions from '@/lib/skilling/skills/herblore/mixables/potions.js';
 import type { Mixable } from '@/lib/skilling/types.js';
 import type { HerbloreActivityTaskOptions } from '@/lib/types/minions.js';
 

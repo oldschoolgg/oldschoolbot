@@ -118,7 +118,15 @@ export async function abstractedOpenUntilCommand(
 	const totalLeaguesPoints = (await Cache.getRoboChimpUser(user.id)).leagues_points_total;
 	for (let i = 0; i < max; i++) {
 		cost.add(openable.openedItem.id);
-		const thisLoot = await getOpenableLoot({ openable, quantity: 1, user, rng, totalLeaguesPoints, openedCountOffset: i, previousLoot: loot });
+		const thisLoot = await getOpenableLoot({
+			openable,
+			quantity: 1,
+			user,
+			rng,
+			totalLeaguesPoints,
+			openedCountOffset: i,
+			previousLoot: loot
+		});
 		loot.add(thisLoot.bank);
 		amountOpened++;
 		targetCount = loot.amount(openUntil.id);

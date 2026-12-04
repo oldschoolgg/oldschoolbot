@@ -183,8 +183,16 @@ export const createCommand = defineCommand({
 					: missingItems.items().flatMap(([item]) => {
 							const createable = Createables.find(candidate => {
 								if (candidate.name.startsWith('Revert')) return false;
-								const outputItems = new Bank(typeof candidate.outputItems === 'function' ? candidate.outputItems(user) : candidate.outputItems);
-								const inputItems = new Bank(typeof candidate.inputItems === 'function' ? candidate.inputItems(user) : candidate.inputItems);
+								const outputItems = new Bank(
+									typeof candidate.outputItems === 'function'
+										? candidate.outputItems(user)
+										: candidate.outputItems
+								);
+								const inputItems = new Bank(
+									typeof candidate.inputItems === 'function'
+										? candidate.inputItems(user)
+										: candidate.inputItems
+								);
 								if (candidate.GPCost) inputItems.add('Coins', candidate.GPCost);
 								return outputItems.has(item.id) && user.owns(inputItems);
 							});

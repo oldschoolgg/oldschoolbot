@@ -120,6 +120,44 @@ export async function newChatHeadImage({ content, head }: { content: string; hea
 	return scaledCanvas.toBuffer();
 }
 
+export async function newChatHeadFrameImage({
+	content,
+	name,
+	portrait
+}: {
+	content: string;
+	name: string;
+	portrait: CanvasImage;
+}) {
+	const canvas = createCanvas(519, 142);
+	const ctx = canvas.getContext('2d');
+	ctx.imageSmoothingEnabled = false;
+
+	const bg = await getTextbox();
+	ctx.drawImage(bg, 0, 0);
+	ctx.drawImage(portrait, 12, Math.floor((bg.height - portrait.height) / 2));
+	ctx.font = '16px RuneScape Quill 8';
+	ctx.fillStyle = '#810303';
+	const nameWidth = Math.floor(ctx.measureText(name).width);
+	ctx.fillText(name, Math.floor(307 - nameWidth / 2), 36);
+	ctx.fillStyle = '#000';
+	printWrappedText(ctx, content, 307, 58, 361);
+
+	const scaledCanvas = new OSRSCanvas({ width: canvas.width * 2, height: canvas.height * 2 });
+	scaledCanvas.ctx.drawImage(
+		canvas,
+		0,
+		0,
+		canvas.width,
+		canvas.height,
+		0,
+		0,
+		scaledCanvas.width,
+		scaledCanvas.height
+	);
+	return scaledCanvas.toBuffer();
+}
+
 export default async function chatHeadImage({
 	content,
 	head

@@ -276,6 +276,7 @@ export interface WoodcuttingActivityTaskOptions extends ActivityTaskOptions {
 	logID: number;
 	quantity: number;
 	iQty?: number;
+	christmasTreeSearch?: boolean;
 }
 
 export interface CraftingActivityTaskOptions extends ActivityTaskOptions {

@@ -63,85 +63,87 @@ model Analytic {
 }
 
 model ClientStorage {
-  id                           String   @id @db.VarChar(19)
-  totalCommandsUsed            Int      @default(0)
-  prices                       Json     @default("{}") @db.Json
-  sold_items_bank              Json     @default("{}") @db.Json
-  herblore_cost_bank           Json     @default("{}") @db.Json
-  construction_cost_bank       Json     @default("{}") @db.Json
-  mastering_mixology_cost_bank Json     @default("{}") @db.Json
-  farming_cost_bank            Json     @default("{}") @db.Json
-  farming_loot_bank            Json     @default("{}") @db.Json
-  buy_cost_bank                Json     @default("{}") @db.Json
-  buy_loot_bank                Json     @default("{}") @db.Json
-  magic_cost_bank              Json     @default("{}") @db.Json
-  crafting_cost                Json     @default("{}") @db.Json
-  gnome_res_cost               Json     @default("{}") @db.Json
-  gnome_res_loot               Json     @default("{}") @db.Json
-  rogues_den_cost              Json     @default("{}") @db.Json
-  gauntlet_loot                Json     @default("{}") @db.Json
-  cox_cost                     Json     @default("{}") @db.Json
-  cox_loot                     Json     @default("{}") @db.Json
-  collecting_cost              Json     @default("{}") @db.Json
-  collecting_loot              Json     @default("{}") @db.Json
-  mta_cost                     Json     @default("{}") @db.Json
-  bf_cost                      Json     @default("{}") @db.Json
-  mage_arena_cost              Json     @default("{}") @db.Json
-  hunter_cost                  Json     @default("{}") @db.Json
-  hunter_loot                  Json     @default("{}") @db.Json
-  revs_cost                    Json     @default("{}") @db.Json
-  revs_loot                    Json     @default("{}") @db.Json
-  inferno_cost                 Json     @default("{}") @db.Json
-  dropped_items                Json     @default("{}") @db.Json
-  runecraft_cost               Json     @default("{}") @db.Json
-  smithing_cost                Json     @default("{}") @db.Json
-  economyStats_dicingBank      Int      @default(0) @map("economyStats.dicingBank")
-  economyStats_duelTaxBank     Int      @default(0) @map("economyStats.duelTaxBank")
-  economyStats_dailiesAmount   Int      @default(0) @map("economyStats.dailiesAmount")
-  economyStats_itemSellTaxBank Int      @default(0) @map("economyStats.itemSellTaxBank")
-  economyStats_bankBgCostBank  Json     @default("{}") @map("economyStats.bankBgCostBank") @db.Json
-  economyStats_sacrificedBank  Json     @default("{}") @map("economyStats.sacrificedBank") @db.Json
-  economyStats_wintertodtCost  Json     @default("{}") @map("economyStats.wintertodtCost") @db.Json
-  economyStats_wintertodtLoot  Json     @default("{}") @map("economyStats.wintertodtLoot") @db.Json
-  economyStats_fightCavesCost  Json     @default("{}") @map("economyStats.fightCavesCost") @db.Json
-  economyStats_PVMCost         Json     @default("{}") @map("economyStats.PVMCost") @db.Json
-  economyStats_thievingCost    Json     @default("{}") @map("economyStats.thievingCost") @db.Json
-  gp_sell                      BigInt   @default(0)
-  gp_pvm                       BigInt   @default(0)
-  gp_alch                      BigInt   @default(0)
-  gp_pickpocket                BigInt   @default(0)
-  gp_dice                      BigInt   @default(0)
-  gp_open                      BigInt   @default(0)
-  gp_daily                     BigInt   @default(0)
-  gp_luckypick                 BigInt   @default(0)
-  gp_slots                     BigInt   @default(0)
-  gp_hotcold                   BigInt   @default(0)
-  custom_prices                Json     @default("{}") @db.Json
-  nightmare_cost               Json     @default("{}") @db.Json
-  create_cost                  Json     @default("{}") @db.Json
-  create_loot                  Json     @default("{}") @db.Json
-  tob_cost                     Json     @default("{}") @db.Json
-  tob_loot                     Json     @default("{}") @db.Json
-  degraded_items_cost          Json     @default("{}") @db.Json
-  tks_cost                     Json     @default("{}") @db.Json
-  tks_loot                     Json     @default("{}") @db.Json
-  disabled_commands            String[] @default([]) @db.VarChar(32)
-  gp_tax_balance               BigInt   @default(0)
-  gotr_cost                    Json     @default("{}") @db.Json
-  gotr_loot                    Json     @default("{}") @db.Json
-  gf_cost                      Json     @default("{}") @db.Json
-  gf_loot                      Json     @default("{}") @db.Json
-  nmz_cost                     Json     @default("{}") @db.Json
-  toa_cost                     Json     @default("{}") @db.Json
-  toa_loot                     Json     @default("{}") @db.Json
-  ourania_loot                 Json     @default("{}") @db.Json
-  colo_cost                    Json     @default("{}") @db.Json
-  colo_loot                    Json     @default("{}") @db.Json
-  doom_cost                    Json     @default("{}") @db.Json
-  doom_loot                    Json     @default("{}") @db.Json
-  vt_cost                      Json     @default("{}") @db.Json
-  vt_loot                      Json     @default("{}") @db.Json
-  shutdown                     Boolean  @default(false)
+  id                           String    @id @db.VarChar(19)
+  progressive_jackpot          BigInt?
+  last_jackpot_won             DateTime? @db.Timestamp(6)
+  totalCommandsUsed            Int       @default(0)
+  prices                       Json      @default("{}") @db.Json
+  sold_items_bank              Json      @default("{}") @db.Json
+  herblore_cost_bank           Json      @default("{}") @db.Json
+  construction_cost_bank       Json      @default("{}") @db.Json
+  mastering_mixology_cost_bank Json      @default("{}") @db.Json
+  farming_cost_bank            Json      @default("{}") @db.Json
+  farming_loot_bank            Json      @default("{}") @db.Json
+  buy_cost_bank                Json      @default("{}") @db.Json
+  buy_loot_bank                Json      @default("{}") @db.Json
+  magic_cost_bank              Json      @default("{}") @db.Json
+  crafting_cost                Json      @default("{}") @db.Json
+  gnome_res_cost               Json      @default("{}") @db.Json
+  gnome_res_loot               Json      @default("{}") @db.Json
+  rogues_den_cost              Json      @default("{}") @db.Json
+  gauntlet_loot                Json      @default("{}") @db.Json
+  cox_cost                     Json      @default("{}") @db.Json
+  cox_loot                     Json      @default("{}") @db.Json
+  collecting_cost              Json      @default("{}") @db.Json
+  collecting_loot              Json      @default("{}") @db.Json
+  mta_cost                     Json      @default("{}") @db.Json
+  bf_cost                      Json      @default("{}") @db.Json
+  mage_arena_cost              Json      @default("{}") @db.Json
+  hunter_cost                  Json      @default("{}") @db.Json
+  hunter_loot                  Json      @default("{}") @db.Json
+  revs_cost                    Json      @default("{}") @db.Json
+  revs_loot                    Json      @default("{}") @db.Json
+  inferno_cost                 Json      @default("{}") @db.Json
+  dropped_items                Json      @default("{}") @db.Json
+  runecraft_cost               Json      @default("{}") @db.Json
+  smithing_cost                Json      @default("{}") @db.Json
+  economyStats_dicingBank      Int       @default(0) @map("economyStats.dicingBank")
+  economyStats_duelTaxBank     Int       @default(0) @map("economyStats.duelTaxBank")
+  economyStats_dailiesAmount   Int       @default(0) @map("economyStats.dailiesAmount")
+  economyStats_itemSellTaxBank Int       @default(0) @map("economyStats.itemSellTaxBank")
+  economyStats_bankBgCostBank  Json      @default("{}") @map("economyStats.bankBgCostBank") @db.Json
+  economyStats_sacrificedBank  Json      @default("{}") @map("economyStats.sacrificedBank") @db.Json
+  economyStats_wintertodtCost  Json      @default("{}") @map("economyStats.wintertodtCost") @db.Json
+  economyStats_wintertodtLoot  Json      @default("{}") @map("economyStats.wintertodtLoot") @db.Json
+  economyStats_fightCavesCost  Json      @default("{}") @map("economyStats.fightCavesCost") @db.Json
+  economyStats_PVMCost         Json      @default("{}") @map("economyStats.PVMCost") @db.Json
+  economyStats_thievingCost    Json      @default("{}") @map("economyStats.thievingCost") @db.Json
+  gp_sell                      BigInt    @default(0)
+  gp_pvm                       BigInt    @default(0)
+  gp_alch                      BigInt    @default(0)
+  gp_pickpocket                BigInt    @default(0)
+  gp_dice                      BigInt    @default(0)
+  gp_open                      BigInt    @default(0)
+  gp_daily                     BigInt    @default(0)
+  gp_luckypick                 BigInt    @default(0)
+  gp_slots                     BigInt    @default(0)
+  gp_hotcold                   BigInt    @default(0)
+  custom_prices                Json      @default("{}") @db.Json
+  nightmare_cost               Json      @default("{}") @db.Json
+  create_cost                  Json      @default("{}") @db.Json
+  create_loot                  Json      @default("{}") @db.Json
+  tob_cost                     Json      @default("{}") @db.Json
+  tob_loot                     Json      @default("{}") @db.Json
+  degraded_items_cost          Json      @default("{}") @db.Json
+  tks_cost                     Json      @default("{}") @db.Json
+  tks_loot                     Json      @default("{}") @db.Json
+  disabled_commands            String[]  @default([]) @db.VarChar(32)
+  gp_tax_balance               BigInt    @default(0)
+  gotr_cost                    Json      @default("{}") @db.Json
+  gotr_loot                    Json      @default("{}") @db.Json
+  gf_cost                      Json      @default("{}") @db.Json
+  gf_loot                      Json      @default("{}") @db.Json
+  nmz_cost                     Json      @default("{}") @db.Json
+  toa_cost                     Json      @default("{}") @db.Json
+  toa_loot                     Json      @default("{}") @db.Json
+  ourania_loot                 Json      @default("{}") @db.Json
+  colo_cost                    Json      @default("{}") @db.Json
+  colo_loot                    Json      @default("{}") @db.Json
+  doom_cost                    Json      @default("{}") @db.Json
+  doom_loot                    Json      @default("{}") @db.Json
+  vt_cost                      Json      @default("{}") @db.Json
+  vt_loot                      Json      @default("{}") @db.Json
+  shutdown                     Boolean   @default(false)
 
   grand_exchange_is_locked Boolean @default(false)
   grand_exchange_total_tax BigInt  @default(0)
@@ -340,16 +342,20 @@ enum bank_sort_method_enum {
 }
 
 model User {
-  claimed_lazy_box        Int       @default(0)
-  fealty_box_claimed      Boolean?
-  claimed_glamour_box     Int       @default(0)
-  bloodbath_event_started Boolean?
-  gambles                 Gamble[]
-  id                      String    @id @db.VarChar(19)
-  last_command_date       DateTime? @db.Timestamp(6)
-  minion_bought_date      DateTime? @db.Timestamp(6)
-  minion_hasBought        Boolean   @default(false) @map("minion.hasBought")
-  minion_ironman          Boolean   @default(false) @map("minion.ironman")
+  gamble_settings               Json      @default("{}") @db.JsonB
+  christmas_2026                Json      @default("{}") @db.JsonB
+  animation_format              String?   @db.VarChar(8)
+  claimed_lazy_box              Int       @default(0)
+  fealty_box_claimed            Boolean?
+  member_claimed_christmas_2026 Boolean   @default(false)
+  claimed_glamour_box           Int       @default(0)
+  bloodbath_event_started       Boolean?
+  gambles                       Gamble[]
+  id                            String    @id @db.VarChar(19)
+  last_command_date             DateTime? @db.Timestamp(6)
+  minion_bought_date            DateTime? @db.Timestamp(6)
+  minion_hasBought              Boolean   @default(false) @map("minion.hasBought")
+  minion_ironman                Boolean   @default(false) @map("minion.ironman")
 
   RSN  String?
   pets Json    @default("{}") @db.Json
@@ -595,6 +601,8 @@ model Gamble {
 
   won         Boolean @default(false)
   profit_loss BigInt?
+  slot_bet    Json?   @db.JsonB
+  slot_result Json?   @db.JsonB
 
   created_at DateTime  @default(now()) @db.Timestamp(6)
   settled_at DateTime? @db.Timestamp(6)
@@ -987,7 +995,6 @@ model StashUnit {
 }
 
 model UserStats {
-  christmas_2026         Json   @default("{}") @db.JsonB
   user_id                BigInt @id
   metamorph_unlocks      Json   @default("{}") @db.JsonB
   metamorph_tracking     Json   @default("{}") @db.JsonB
@@ -2097,6 +2104,7 @@ enum SystemLogsType {
   USER_ERROR
   DEBUG
   CLOCK
+  NOTE
 }
 
 model SystemLogs {

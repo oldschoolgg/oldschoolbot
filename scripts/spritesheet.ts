@@ -28,7 +28,7 @@ const tradeableItems = Items.filter(i => Boolean(i.tradeable_on_ge)).map(i => i.
 const itemsMustBeInSpritesheet: number[] = uniqueArr([
 	...allCLItems,
 	...tradeableItems,
-	...Createables.flatMap(c => typeof c.outputItems === 'function' ? [] : new Bank(c.outputItems).itemIDs),
+	...Createables.flatMap(c => (typeof c.outputItems === 'function' ? [] : new Bank(c.outputItems).itemIDs)),
 	...petIdsFromVariations,
 	...petUnlockItemIds,
 	...allPetVariations.flatMap(variation =>
