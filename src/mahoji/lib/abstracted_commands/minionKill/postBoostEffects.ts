@@ -20,7 +20,7 @@ const wildyEliteGreenDragonBoost = 30;
 // Runs after we know the quantity/duration/etc
 type PostBoostEffectReturn = Pick<
 	BoostResult,
-	'percentageReduction' | 'percentageIncrease' | 'message' | 'charges' | 'changes' | 'itemCost'
+	'percentageReduction' | 'percentageIncrease' | 'message' | 'charges' | 'changes' | 'itemCost' | 'materialCost'
 >;
 export type PostBoostEffect = {
 	description: string;
