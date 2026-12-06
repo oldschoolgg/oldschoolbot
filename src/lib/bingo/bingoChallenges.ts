@@ -1,7 +1,8 @@
+import { nexUniqueDrops } from '@/lib/bso/collection-log/main.js';
+
 import { itemID } from 'oldschooljs';
 
 import { type BingoChallenge, bingoBoardSchema } from '@/lib/bingo/bingoTypes.js';
-import { nexUniqueDrops } from '@/lib/bso/collection-log/main.js';
 
 function drop(id: string, name: string, items: string[], quantity?: number): BingoChallenge {
 	const base = { id, name, description: `Earn ${name} during the season.`, iconItemID: itemID(items[0]) };
