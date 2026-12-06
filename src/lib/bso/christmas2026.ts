@@ -132,29 +132,25 @@ export async function claimChristmasFletchReward(user: MUser, interaction?: MInt
 		}
 	}
 	const snow = eventData.personalSnow ?? 0;
-	if (snow >= 750 && !user.cl.has(BSOItem.CHRISTMAS_TREE_TINSEL)) {
-		let broken = false;
-		if (user.equippedPet?.name === 'Zippy') {
-			broken = true;
+	if (snow >= 750 && !user.cl.has(BSOItem.TANGLED_TINSEL)) {
+		const tangled = user.equippedPet?.name === 'Zippy';
+		const item = tangled ? BSOItem.TANGLED_TINSEL : BSOItem.CHRISTMAS_TREE_TINSEL;
+		if (tangled) {
 			void Logging.logNote({
-				event: 'tangled up the Tinsel',
+				event: 'twisted the shiny strands into Tangled Tinsel',
 				username: user.username ?? 'Unknown',
 				userId: user.id,
 				interaction,
-				data: { item_id: BSOItem.CHRISTMAS_TREE_TINSEL, pet: 'Zippy', reward_claim: 1 }
+				data: { item_id: item, pet: 'Zippy', reward_claim: 1 }
 			}).catch(error => Logging.logError(error));
 		}
-		if (!broken) {
-			const item = BSOItem.CHRISTMAS_TREE_TINSEL;
-			await user.transactItems({ itemsToAdd: new Bank().add(item), collectionLog: true });
-			await setUserChristmas(user, { ...eventData, tinselClaimed: true });
-			return christmasFletchRewardAct(item, 'A golden shimmer to wrap around the holidays.', broken);
-		}
-		await setUserChristmas(user, { ...eventData, tinselTangledAt: broken ? Date.now() : 0 });
+		if (!tangled && user.cl.has(BSOItem.CHRISTMAS_TREE_TINSEL)) return;
+		await user.transactItems({ itemsToAdd: new Bank().add(item), collectionLog: true });
+		await setUserChristmas(user, { ...eventData, tinselClaimed: true, tinselTangledAt: tangled ? Date.now() : 0 });
 		return christmasFletchRewardAct(
-			null,
-			"Your Zippy got over excited by the shiny and tangled up the Tinsel.... it's ruined.",
-			broken
+			item,
+			tangled ? 'Zippy twisted the shiny foil into a new, tangled garland.' : 'A golden shimmer to wrap around the holidays.',
+			false
 		);
 	}
 }
@@ -262,8 +258,8 @@ export async function awardChristmasSnow({
 	return {
 		snow,
 		personalSnow: Number(eventData.personalSnow ?? 0) + snow,
-		ornamentsClaimed: Boolean(eventData.ornamentsClaimed),
-		tinselClaimed: Boolean(eventData.tinselClaimed),
+		ornamentsClaimed: Boolean(user.cl.has(BSOItem.SHATTERED_ORNAMENTS)),
+		tinselClaimed: Boolean(user.cl.has(BSOItem.TANGLED_TINSEL)),
 		quotaReached: minutesByDay[quotaIndex] >= dailySnowLimit,
 		resetTimestamp: Math.floor(
 			Date.UTC(

@@ -158,7 +158,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 					new EmbedBuilder()
 						.setDescription(
 							bold(
-								`🎄 Your snow stash is big enough for Christmas tree ornaments. Try crafting something? ${mentionCommand('craft')}.`
+								`🎄 Your snow stash is big enough for Christmas tree ornaments. Try crafting with Zak? ${mentionCommand('craft')}.`
 							)
 						)
 						.setColor(0x2e8b57)
@@ -168,7 +168,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 					new EmbedBuilder()
 						.setDescription(
 							bold(
-								`✨ Your snow stash is big enough for golden tinsel. Try fletching something? ${mentionCommand('fletch')}`
+								`✨ Your snow stash is big enough for tangled tinsel. Try fletching with Zippy? ${mentionCommand('fletch')}`
 							)
 						)
 						.setColor(0xd4af37)
