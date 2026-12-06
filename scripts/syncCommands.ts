@@ -1,3 +1,6 @@
+import '@/lib/safeglobals.js';
+import '@/lib/cache/redis.js';
+
 import '@/discord/index.js';
 
 import { REST } from '@discordjs/rest';
