@@ -89,8 +89,8 @@ const treeParts = [
 	BSOItem.CHRISTMAS_TREE_STAND,
 	BSOItem.CHRISTMAS_TREE_BASE,
 	BSOItem.CHRISTMAS_TREE,
-	BSOItem.CHRISTMAS_TREE_ORNAMENTS,
-	BSOItem.CHRISTMAS_TREE_TINSEL,
+	BSOItem.SHATTERED_ORNAMENTS,
+	BSOItem.TANGLED_TINSEL,
 	BSOItem.CHRISTMAS_TREE_STAR
 ];
 const niceTeaser =
@@ -193,7 +193,7 @@ export const christmasCommand = defineCommand({
 				itemsToAdd: new Bank().add(BSOItem.FINISHED_CHRISTMAS_TREE),
 				collectionLog: true
 			});
-			return 'You fit the stand, base, evergreen, ornaments, tinsel, and star together into a finished Christmas tree.';
+			return 'You fit the stand, base, evergreen, shattered ornaments, tangled tinsel, and star together into a finished Christmas tree.';
 		}
 
 		const total = await getChristmasSnow();

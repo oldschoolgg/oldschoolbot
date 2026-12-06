@@ -9,6 +9,7 @@ const eventItems: [BSOItem, string, string][] = [
 	[BSOItem.CHRISTMAS_TREE_ORNAMENTS, 'Christmas tree ornaments', 'Red partyhat'],
 	[BSOItem.SHATTERED_ORNAMENTS, 'Shattered ornaments', 'Red partyhat'],
 	[BSOItem.CHRISTMAS_TREE_TINSEL, 'Golden tinsel', 'Gold necklace'],
+	[BSOItem.TANGLED_TINSEL, 'Tangled Tinsel', 'Gold necklace'],
 	[BSOItem.CHRISTMAS_TREE_STAR, 'Golden tree star', 'Gold bar'],
 	[BSOItem.STARLIGHT_ESSENCE, 'Starlight essence', 'Vial of water'],
 	[BSOItem.STARLIGHT_ESSENCE_INERT, 'Starlight essence (inert)', 'Vial'],
