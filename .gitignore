@@ -58,5 +58,7 @@ src/prisma/migrations
 itx
 
 .claude
+AGENTS/
 
 diffs
+packages/cyr-animates/

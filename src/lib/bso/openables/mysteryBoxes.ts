@@ -4,6 +4,7 @@ import { baseHolidayItems } from '@/lib/bso/holidayItems.js';
 import { cmbClothes } from '@/lib/bso/openables/cmb.js';
 import { mysteryBoxBlacklist } from '@/lib/bso/openables/mysteryBoxBlacklist.js';
 import { IronmanPMBTable, PMBTable } from '@/lib/bso/openables/pmb.js';
+import { ChristmasStretchBoxTable, SnowyMysteryBoxTable } from '@/lib/bso/openables/tables.js';
 
 import { randArrItem, roll } from 'node-rng';
 import { Bank, Items, itemID, LootTable } from 'oldschooljs';
@@ -159,6 +160,24 @@ export const mysteryBoxOpenables: UnifiedOpenable[] = [
 		aliases: ['holiday mystery box', 'hmb', 'holiday', 'holiday item mystery box', 'himb'],
 		output: baseHolidayItems,
 		allItems: baseHolidayItems.allItems,
+		smokeyApplies: true
+	},
+	{
+		name: 'Christmas mystery box',
+		id: BSOItem.CHRISTMAS_MYSTERY_BOX,
+		openedItem: Items.getOrThrow(BSOItem.CHRISTMAS_MYSTERY_BOX),
+		aliases: ['christmas stretch box', 'holiday stretch box', 'csb'],
+		output: ChristmasStretchBoxTable,
+		allItems: ChristmasStretchBoxTable.allItems,
+		smokeyApplies: true
+	},
+	{
+		name: 'Snowy mystery box',
+		id: BSOItem.SNOWY_MYSTERY_BOX,
+		openedItem: Items.getOrThrow(BSOItem.SNOWY_MYSTERY_BOX),
+		aliases: ['snowy mystery box', 'smb'],
+		output: SnowyMysteryBoxTable,
+		allItems: SnowyMysteryBoxTable.allItems,
 		smokeyApplies: true
 	},
 	{

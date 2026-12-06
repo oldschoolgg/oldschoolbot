@@ -28,6 +28,7 @@ import { CombatOptionsArray } from '@/lib/minions/data/combatConstants.js';
 import { birdhouseSeeds } from '@/lib/skilling/skills/hunter/birdHouseTrapping.js';
 import { autoslayChoices, slayerMasterChoices } from '@/lib/slayer/constants.js';
 import { setDefaultAutoslay, setDefaultSlayerMaster } from '@/lib/slayer/slayerUtil.js';
+import { getSlotsProvider } from '@/lib/slots-provider/provider.js';
 import { BankSortMethods, isValidBankSortMethod } from '@/lib/sorts.js';
 import { parseBank } from '@/lib/util/parseStringBank.js';
 import { isValidNickname } from '@/lib/util/smallUtils.js';
@@ -562,10 +563,8 @@ async function unpinTripCommand(user: MUser, tripId: string | undefined) {
 	return `You unpinned a ${trip.activity_type} trip.`;
 }
 
-export const configCommand = defineCommand({
-	name: 'config',
-	description: 'Commands configuring settings and options.',
-	options: [
+function configOptions() {
+	return [
 		{
 			type: 'SubcommandGroup',
 			name: 'server',
@@ -640,6 +639,25 @@ export const configCommand = defineCommand({
 			name: 'user',
 			description: 'Change settings for your account.',
 			options: [
+				...getSlotsProvider().configOptions,
+				{
+					type: 'Subcommand',
+					name: 'animations',
+					description: 'Choose your chathead animation format.',
+					options: [
+						{
+							type: 'String',
+							name: 'format',
+							description: 'Modern WebP, slower GIF, or no animation.',
+							required: true,
+							choices: [
+								{ name: 'WebP (modern)', value: 'webp' },
+								{ name: 'GIF (slow)', value: 'gif' },
+								{ name: 'Off', value: 'off' }
+							]
+						}
+					]
+				},
 				{
 					type: 'Subcommand',
 					name: 'toggle',
@@ -1036,8 +1054,16 @@ LIMIT 20;
 				}
 			]
 		}
-	],
-	run: async ({ options, user, userId, guildId, channelId, interaction }) => {
+	] as const;
+}
+
+export const configCommand = defineCommand({
+	name: 'config',
+	description: 'Commands configuring settings and options.',
+	get options() {
+		return configOptions();
+	},
+	run: async ({ options, user, userId, guildId, channelId, interaction, rng }) => {
 		if (options.server) {
 			if (!guildId) return 'This command can only be run in servers.';
 			const member = await globalClient.fetchMember({ guildId, userId });
@@ -1074,8 +1100,16 @@ LIMIT 20;
 				favorite_bh_seeds,
 				slayer,
 				pin_trip,
-				icon_pack
+				icon_pack,
+				animations
 			} = options.user;
+			const slotsResponse = getSlotsProvider().runConfig?.({ interaction, rng, user }, options.user);
+			if (slotsResponse) return slotsResponse;
+			if (animations) {
+				const format = animations.format;
+				await user.update({ animation_format: format });
+				return `Chathead animations set to ${format === 'off' ? 'off' : format.toUpperCase()}.`;
+			}
 			if (icon_pack) {
 				if (icon_pack.name) {
 					if (icon_pack.name === 'Default') {

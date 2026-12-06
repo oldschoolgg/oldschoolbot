@@ -1,5 +1,5 @@
+import { BSOItem } from '@/lib/bso/BSOItem.js';
 import { type UsingPetFunction, usingPet } from '@/lib/bso/bsoUtil.js';
-import { DISCO_EVENT_END_DATE, isDiscoEventActive } from '@/lib/bso/discoBloodbath.js';
 import type { GodFavourBank, GodName } from '@/lib/bso/minigames/divineDominion.js';
 import { mysteriousStepData, mysteriousTrailTracks } from '@/lib/bso/mysteryTrail.js';
 import type { IMaterialBank } from '@/lib/bso/skills/invention/index.js';
@@ -21,15 +21,7 @@ import {
 	ZBlowpipeData,
 	ZFarmingContract
 } from '@oldschoolgg/schemas';
-import {
-	calcWhatPercent,
-	isObject,
-	PerkTier,
-	RoboChimpBit,
-	Time,
-	UserError,
-	uniqueArr
-} from '@oldschoolgg/toolkit';
+import { calcWhatPercent, hasCyrPerkTier, isObject, PerkTier, Time, UserError, uniqueArr } from '@oldschoolgg/toolkit';
 import { isValidDiscordSnowflake } from '@oldschoolgg/util';
 import { Mutex } from 'async-mutex';
 import { randArrItem, SeedableRNG } from 'node-rng';
@@ -252,7 +244,6 @@ export class MUserClass extends BaseUser {
 		return cached !== null ? Math.max(0, cached - 1) : null;
 	}
 
-
 	hasMonsterRequirements(monster: KillableMonster) {
 		return hasMonsterRequirements(this, monster);
 	}
@@ -344,76 +335,52 @@ RETURNING (monster_scores->>'${monsterID}')::int AS new_kc;
 		return { newKC: res[0]?.new_kc ?? 0 };
 	}
 
-	/** Claim the lifetime Cyr T5 promotion through the same queue as other bank writes. */
-	async claimLazyBox(bonusBox: 'Skrink box' | 'Skrod box' = 'Skrink box'): Promise<Bank> {
+	async claimChristmas2026PatreonBonus(): Promise<Bank> {
 		if (BOT_TYPE !== 'BSO') throw new UserError('This promotion can only be claimed in BSO.');
-		if (!isDiscoEventActive())
-			throw new UserError(`This promotion ended on ${DISCO_EVENT_END_DATE.toDateString()}.`);
-		if (bonusBox !== 'Skrink box' && bonusBox !== 'Skrod box') {
-			throw new UserError('Choose either a Skrink box or a Skrod box.');
+
+		const perkTier = await this.fetchPerkTier();
+		let isCyr = false;
+		if (perkTier >= PerkTier.Four) {
+			const group = await findGroupOfUser(this.id);
+			const users = await Promise.all(group.map(id => (id === this.id ? this : srcMUserFetch(id))));
+			const memberships = await Promise.all(users.map(user => user.fetchRobochimpUser()));
+			isCyr = memberships.some(member =>
+				hasCyrPerkTier(
+					{
+						patreonBits: member.bits,
+						premiumTier: member.premium_balance_tier,
+						premiumIsCyr: member.premium_balance_is_cyr,
+						premiumExpiry: member.premium_balance_expiry_date
+					},
+					3
+				)
+			);
+		}
+		if (!(perkTier >= PerkTier.Five || (perkTier >= PerkTier.Four && isCyr))) {
+			throw new UserError('You need Cyr Tier 3+ or you already claimed it.');
 		}
 
 		return userQueueFn(this.id, async () => {
-			let loot = new Bank();
-			// Read the authoritative account directly: perk tiers and cached bits may be stale
-			// or include courtesy perks, other creators, or premium balance purchases.
-			const patron = await roboChimpClient.user.findUnique({
-				where: { id: BigInt(this.id) },
-				select: { bits: true, patreon_id: true }
-			});
-			if (!patron) {
-				throw new UserError('You need an active Cyr Tier 5 Patreon subscription to claim this promotion.');
-			}
-			if (!(patron.bits.includes(RoboChimpBit.CyrTier5) || patron.bits.includes(RoboChimpBit.CyrTier6))) {
-				throw new UserError('You need an active Cyr Tier 5 Patreon subscription to claim this promotion.');
-			}
-
-			const newUser = await prisma.$transaction(async tx => {
-				// Claim Fealty first to lock the user row. This lets previously issued Lazy
-				// boxes receive Fealty without allowing a second Fealty claim.
-				const claimedFealty = await tx.user.updateMany({
-					where: { id: this.id, fealty_box_claimed: null },
-					data: { fealty_box_claimed: true }
+			const result = await prisma.$transaction(async tx => {
+				const claimed = await tx.user.updateMany({
+					where: { id: this.id, member_claimed_christmas_2026: false },
+					data: { member_claimed_christmas_2026: true }
 				});
-				if (claimedFealty.count !== 1) {
-					throw new UserError('You have already claimed your Fealty Mystery Box promotion.');
-				}
+				if (claimed.count !== 1) throw new UserError('You need Cyr Tier 3+ or you already claimed it.');
 
 				const currentUser = await tx.user.findUniqueOrThrow({ where: { id: this.id } });
-				loot = new Bank().add('Fealty Mystery Box');
-				if (currentUser.claimed_lazy_box === 0) {
-					const claimedLazy = await tx.user.updateMany({
-						where: { id: this.id, claimed_lazy_box: 0 },
-						data: { claimed_lazy_box: { increment: 1 } }
-					});
-					if (claimedLazy.count !== 1) {
-						throw new UserError('You have already claimed your Lazy Mystery Box promotion.');
-					}
-					loot.add('Lazy Mystery Box').add(bonusBox);
-				}
-
-				const bank: ItemBank = new Bank(currentUser.bank as ItemBank).add(loot).toJSON();
-				const previousCL = await tx.jsonBank.findUnique({
-					where: { user_id_type: { user_id: this.id, type: 'CollectionLog' } }
-				});
-				const collectionLog = new Bank(previousCL?.bank as ItemBank | undefined).add(loot).toJSON();
-				/*	JsonBank isn't in use currently.
-				await tx.jsonBank.upsert({
-					where: { user_id_type: { user_id: this.id, type: 'CollectionLog' } },
-					create: { user_id: this.id, type: 'CollectionLog', bank: collectionLog },
-					update: { bank: collectionLog }
-				});*/
-				return tx.user.update({
+				const loot = new Bank().add(BSOItem.SNOWY_MYSTERY_BOX);
+				const bank = new Bank(currentUser.bank as ItemBank).add(loot).toJSON();
+				const collectionLog = new Bank(currentUser.collectionLogBank as ItemBank).add(loot).toJSON();
+				const tempCl = new Bank(currentUser.temp_cl as ItemBank).add(loot).toJSON();
+				const user = await tx.user.update({
 					where: { id: this.id },
-					data: {
-						bank,
-						collectionLogBank: collectionLog,
-						temp_cl: new Bank(currentUser.temp_cl as ItemBank).add(loot).toJSON()
-					}
+					data: { bank, collectionLogBank: collectionLog, temp_cl: tempCl }
 				});
+				return { user, loot };
 			});
-			this._updateRawUser(newUser);
-			return loot;
+			this._updateRawUser(result.user);
+			return result.loot;
 		});
 	}
 
@@ -1373,7 +1340,7 @@ export async function srcMUserFetch(userID: string, updates?: MUserFetchUpdateIn
 	}
 	const createData = { ...updates, id: userID } satisfies Prisma.UserCreateInput;
 
-	let user =
+	const user =
 		updates !== undefined
 			? await prisma.user.upsert({
 					create: createData,

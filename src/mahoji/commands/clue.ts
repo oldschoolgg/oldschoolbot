@@ -4,10 +4,10 @@ import { formatDuration, increaseNumByPercent, isWeekend, notEmpty, stringMatche
 import { Bank, type Item, type ItemBank, Items } from 'oldschooljs';
 import { clamp } from 'remeda';
 
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { MessageBuilderClass } from '@/discord/MessageBuilder.js';
 import { type ClueTier, ClueTiers } from '@/lib/clues/clueTiers.js';
 import { clueHunterOutfit } from '@/lib/data/CollectionsExport.js';
-import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { getPOHObject } from '@/lib/poh/index.js';
 import type { ClueActivityTaskOptions } from '@/lib/types/minions.js';
 import { formatTripDuration } from '@/lib/util/minionUtils.js';

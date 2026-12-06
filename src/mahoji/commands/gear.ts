@@ -259,8 +259,6 @@ ${res
 		}
 		if (options.stats) return gearStatsCommand(user, options.stats.gear_setup);
 		if (options.pet?.equip) {
-			const petId = Number(options.pet.equip.pet);
-			if (!Number.isSafeInteger(petId) || petId <= 0) return 'Choose a valid pet from your bank.';
 			return equipPet(user, options.pet.equip.pet);
 		}
 		if (options.pet?.unequip) return unequipPet(user);

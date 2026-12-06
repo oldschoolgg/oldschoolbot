@@ -1,3 +1,5 @@
+import { nexUniqueDrops } from '@/lib/bso/collection-log/main.js';
+
 import { itemID } from 'oldschooljs';
 
 import { type BingoChallenge, bingoBoardSchema } from '@/lib/bingo/bingoTypes.js';

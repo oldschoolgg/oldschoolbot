@@ -1,3 +1,4 @@
+import type { Christmas2026Data } from '@/lib/bso/christmas2026.js';
 import type { Nursery } from '@/lib/bso/tames/tames.js';
 
 import type { GearSetup } from '@oldschoolgg/gear';
@@ -72,6 +73,7 @@ type PrismaBooleanKeys = 'minion_defaultPay' | 'minion_ironman' | 'minion_hasBou
 type PrismaNullableBooleanKeys = 'bank_bg_purple_glow';
 
 type BSOUserUpdateInput = {
+	christmas_2026: Christmas2026Data;
 	magic_words_guessed: string[];
 	painted_items_tuple: [number, number][];
 	nursery: Nursery;
@@ -111,6 +113,7 @@ export type FullUserUpdateInput = Partial<
 		minion_farmingContract: IFarmingContract | null;
 		minion_birdhouseTraps: IBirdhouseData | null;
 		bank_sort_method: bank_sort_method_enum | null;
+		animation_format: string | null;
 		auto_farm_filter: AutoFarmFilterEnum;
 		minion_defaultCompostToUse: CropUpgradeType;
 		bso_mystery_trail_current_step_id: number;

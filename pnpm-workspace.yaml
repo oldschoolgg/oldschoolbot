@@ -1,12 +1,14 @@
 packages:
   - packages/*
+  - "!packages/cyr-animates"
   - docs
   - "!**/packages/test-dashboard"
 
 ignoredBuiltDependencies:
   - wtf_wikipedia
 
-neverBuiltDependencies: []
+onlyBuiltDependencies:
+  - skia-canvas
 
 overrides:
   "sharp": "0.35.4"

@@ -1,5 +1,6 @@
 import { BSOItem } from '@/lib/bso/BSOItem.js';
 import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
+import { awardChristmasSnow } from '@/lib/bso/christmas2026.js';
 import { ASSIGNMENT_TRIP_COSTS, ASSIGNMENT_TRIP_ITEM, getActiveAssignment } from '@/lib/bso/commands/islandUpgrades.js';
 import { tearsOfGuthixIronmanReqs, tearsOfGuthixSkillReqs } from '@/lib/bso/commands/tearsOfGuthixCommand.js';
 import { DISCO_EVENT_END_DATE, isDiscoEventActive } from '@/lib/bso/discoBloodbath.js';
@@ -14,7 +15,7 @@ import { InventionID, inventionBoosts, inventionItemBoost } from '@/lib/bso/skil
 import { RuneTable, WilvusTable, WoodTable } from '@/lib/bso/tables/seedTable.js';
 import { DougTable, PekyTable } from '@/lib/bso/tables/sharedTables.js';
 
-import { type ButtonBuilder, bold, type EmbedBuilder } from '@oldschoolgg/discord';
+import { type ButtonBuilder, bold, EmbedBuilder } from '@oldschoolgg/discord';
 import { Emoji, getNextUTCReset, notEmpty, Time } from '@oldschoolgg/toolkit';
 import { MathRNG, randArrItem, randInt, roll } from 'node-rng';
 import { cryptoRng } from 'node-rng/crypto';
@@ -22,7 +23,7 @@ import { Bank, EItem, itemID, toKMB } from 'oldschooljs';
 
 import { activity_type_enum } from '@/prisma/main.js';
 import { MessageBuilder } from '@/discord/MessageBuilder.js';
-import { resolveSendable } from '@/discord/utils.js';
+import { mentionCommand, resolveSendable } from '@/discord/utils.js';
 import { ClueTiers } from '@/lib/clues/clueTiers.js';
 import { buildClueButtons } from '@/lib/clues/clueUtils.js';
 import { combatAchievementTripEffect } from '@/lib/combat_achievements/combatAchievements.js';
@@ -105,6 +106,28 @@ export interface TripFinishEffect {
 
 const tripFinishEffects: TripFinishEffect[] = [
 	{
+		name: 'Christmas tree search',
+		fn: async ({ data, messages, user, rng, embeds }) => {
+			if (data.type === 'Woodcutting' && data.christmasTreeSearch) {
+				const tree = new Bank().add(BSOItem.CHRISTMAS_TREE);
+				messages.push(
+					`After searching every normal tree in the forest, your minion found the perfect Christmas tree: ${tree}.`
+				);
+				return { itemsToAddWithCL: tree };
+			}
+			if (
+				user.cl.has(BSOItem.CHRISTMAS_TREE) ||
+				data.finishDate < Date.parse('2026-12-03T00:00:00Z') ||
+				data.finishDate >= Date.parse('2026-12-27T00:00:00Z') ||
+				!rng.roll(3)
+			)
+				return;
+			const hint = 'Your minion spots a tree with unusual holiday spirit. Go looking for it with `/chop tree`.';
+			if (embeds.length >= 10) messages.push(hint);
+			else embeds.push(new EmbedBuilder().setDescription(hint).setColor(0x87ceeb));
+		}
+	},
+	{
 		name: 'Track GP Analytics',
 		fn: async ({ data, loot }) => {
 			if (loot && activitiesToTrackAsPVMGPSource.includes(data.type)) {
@@ -114,6 +137,54 @@ const tripFinishEffects: TripFinishEffect[] = [
 				}
 			}
 			return {};
+		}
+	},
+	{
+		name: 'Christmas 2026',
+		fn: async ({ data, user, rng, messages, embeds }) => {
+			const result = await awardChristmasSnow({
+				userId: user.id,
+				duration: data.duration,
+				finishDate: data.finishDate,
+				rng
+			});
+			if (!result) return;
+			if (result.snow)
+				messages.push(
+					`\n\n❄️ Your minion gathered ${result.snow} snowflake${result.snow === 1 ? '' : 's'} for the counter-gale.`
+				);
+			if (result.personalSnow >= 500 && !result.ornamentsClaimed)
+				embeds.push(
+					new EmbedBuilder()
+						.setDescription(
+							bold(
+								`🎄 Your snow stash is big enough for Christmas tree ornaments. Try crafting something? ${mentionCommand('craft')}.`
+							)
+						)
+						.setColor(0x2e8b57)
+				);
+			if (result.personalSnow >= 750 && !result.tinselClaimed)
+				embeds.push(
+					new EmbedBuilder()
+						.setDescription(
+							bold(
+								`✨ Your snow stash is big enough for golden tinsel. Try fletching something? ${mentionCommand('fletch')}`
+							)
+						)
+						.setColor(0xd4af37)
+				);
+			if (result.quotaReached) {
+				embeds.push(
+					new EmbedBuilder()
+						.setTitle(bold('‼️ Daily Quota Reached!'))
+						.setDescription(
+							bold(
+								`You can only earn Snow for the first 10 hours of trips each day (resets at 00:00 GMT <t:${result.resetTimestamp}:R>). You can still earn other rewards, like the pet if you're lucky, but no more snow!`
+							)
+						)
+						.setColor(0x87ceeb)
+				);
+			}
 		}
 	},
 	{

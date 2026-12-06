@@ -14,6 +14,7 @@ import './moktang.js';
 import './leagues.js';
 import './paintCans.js';
 import './summoning.js';
+import './christmas2026.js';
 
 import { EquipmentSlot } from '@oldschoolgg/gear';
 import { type ItemRequirements, Items, resolveItems } from 'oldschooljs';
@@ -16317,3 +16318,11 @@ export const discontinuedItems = resolveItems([
 export function removeDiscontinuedItems(arr: number[]) {
 	return arr.filter(i => !discontinuedItems.includes(i));
 }
+
+setCustomItem(
+	73_995,
+	'Cornucopia of the night',
+	'Cornucopia',
+	{ tradeable: false, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
+	1
+);

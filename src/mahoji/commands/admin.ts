@@ -1,3 +1,4 @@
+import { getUserChristmas } from '@/lib/bso/christmas2026.js';
 import { CUSTOM_PET_CHANCES_NAME, customPetChancesResponse } from '@/lib/bso/commands/customPetChances.js';
 import {
 	addToLotteryBank,
@@ -718,6 +719,21 @@ async function gpLb(interaction: MInteraction) {
 }
 
 const viewableThings: ViewableThing[] = [
+	{
+		name: 'Christmas Snow Contributors',
+		run: async () => {
+			const users = (await prisma.user.findMany())
+				.map(row => ({ id: row.id, snow: Number(getUserChristmas(new MUserClass(row)).personalSnow ?? 0) }))
+				.filter(row => row.snow > 0)
+				.sort((a, b) => b.snow - a.snow || a.id.localeCompare(b.id))
+				.slice(0, 30);
+			if (!users.length) return { content: 'No Christmas snow contributions recorded yet.' };
+			return {
+				content: `**Top Christmas snow contributors**\n${users.map((entry, index) => `${index + 1}. <@${entry.id}> — ${entry.snow.toLocaleString()} snow`).join('\n')}`,
+				allowedMentions: { parse: [] }
+			};
+		}
+	},
 	{
 		name: CUSTOM_PET_CHANCES_NAME,
 		run: async (_clientSettings, choice) => {

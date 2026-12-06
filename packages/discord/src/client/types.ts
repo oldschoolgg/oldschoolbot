@@ -103,6 +103,7 @@ export async function sendableMsgToApiCreate({ msg }: { msg: SendableMessage }):
 			if (!file) continue;
 			files.push({ name: file.name, data: file.buffer });
 		}
+		if (msg.clearAttachments) message.attachments = files.map((file, id) => ({ id, filename: file.name }));
 		return { message, files };
 	}
 	return { message, files: null };

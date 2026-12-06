@@ -78,6 +78,40 @@ type ClockLogContext = {
 	stack?: string;
 };
 
+type NoteLogContext = {
+	event: string;
+	username: string;
+	userId: string;
+	interaction?: MInteraction;
+	messageId?: string;
+	data?: Record<string, unknown>;
+};
+
+async function logNote({ event, username, userId, interaction, messageId, data = {} }: NoteLogContext) {
+	const priorCount = await prisma.systemLogs.count({
+		where: {
+			type: 'NOTE',
+			AND: [{ data: { path: ['event'], equals: event } }, { data: { path: ['user_id'], equals: userId } }]
+		}
+	});
+	const occurrence = priorCount + 1;
+	const suffix = occurrence === 1 ? '1st' : occurrence === 2 ? '2nd' : occurrence === 3 ? '3rd' : `${occurrence}th`;
+	const msg = `${username} (${userId}) ${event} for the ${suffix} time.`;
+	const logData = {
+		...data,
+		event,
+		occurrence,
+		username,
+		user_id: userId,
+		guild_id: interaction?.guildId ?? null,
+		channel_id: interaction?.channelId ?? null,
+		message_id: messageId ?? null,
+		interaction_id: interaction?.id ?? null
+	};
+	console.log(msg);
+	return prisma.systemLogs.create({ data: { type: 'NOTE', msg, data: logData as any } });
+}
+
 function logClock({ source, duration, context, stack }: ClockLogContext) {
 	console.log(`${process.uptime()}s: ${source} took ${duration}ms`);
 	const ctx = {
@@ -208,7 +242,8 @@ const LoggingGlobal = {
 	logError,
 	logDebug,
 	logPerf,
-	logClock
+	logClock,
+	logNote
 };
 
 declare global {

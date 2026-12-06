@@ -1,5 +1,4 @@
-import { unlockPetMetamorph } from '@/lib/minions/functions/unlockPetMetamorph.js';
-import { getPetVariation, petUnlockItemIds } from '@/lib/petVariations.js';
+import { BSOItem } from '@/lib/bso/BSOItem.js';
 import { scriptImageGenerator } from '@/lib/bso/canvas/scriptImages.js';
 import { getTier, isCategoryMaintained } from '@/lib/bso/commands/islandUpgrades.js';
 import { addToDoubleLootTimer } from '@/lib/bso/doubleLoot.js';
@@ -15,6 +14,8 @@ import { Bank, type Item, Items, resolveItems } from 'oldschooljs';
 
 import { gearImages } from '@/lib/canvas/gearImageData.js';
 import { BitField } from '@/lib/constants.js';
+import { unlockPetMetamorph } from '@/lib/minions/functions/unlockPetMetamorph.js';
+import { getPetVariation, petUnlockItemIds } from '@/lib/petVariations.js';
 import { makeArchonButton } from '@/lib/util/interactions.js';
 import { assert } from '@/lib/util/logError.js';
 import { archonPresentations, getEligibleTier } from '@/mahoji/lib/abstracted_commands/archonCommand.js';
@@ -210,6 +211,14 @@ export const genericUsables: {
 	response: (loot: Bank) => CommandResponse | Awaited<CommandResponse>;
 	addToCL?: boolean;
 }[] = [
+	{
+		items: [Items.getOrThrow(BSOItem.STARLIGHT_ESSENCE), Items.getOrThrow(BSOItem.FINISHED_CHRISTMAS_TREE)],
+		cost: new Bank().add(BSOItem.STARLIGHT_ESSENCE),
+		loot: new Bank().add(BSOItem.STARLIGHT_ESSENCE_INERT).add(BSOItem.HOLLY),
+		response: () =>
+			'A little branch sprouts from your tree and grows tiny roots. Its lights wink, it bounces in a red scarf, and Holly peeks up at you. The tree remains yours, and the vial is now inert.',
+		addToCL: true
+	},
 	{
 		items: [Items.getOrThrow('Banana'), Items.getOrThrow('Monkey')],
 		cost: new Bank().add('Banana').freeze(),

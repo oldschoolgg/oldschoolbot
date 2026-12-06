@@ -15,6 +15,7 @@ import { InteractionID } from '@/lib/InteractionID.js';
 import { toggleAutoRummage } from '@/lib/minions/data/valeTotems.js';
 import { type RunCommandArgs, runCommand } from '@/lib/settings/settings.js';
 import { Farming } from '@/lib/skilling/skills/farming/index.js';
+import { getSlotsProvider } from '@/lib/slots-provider/provider.js';
 import { updateGiveawayMessage } from '@/lib/util/giveaway.js';
 import { fetchRepeatTrips, repeatTrip } from '@/lib/util/repeatStoredTrip.js';
 import { archonCommand } from '@/mahoji/lib/abstracted_commands/archonCommand.js';
@@ -282,6 +283,9 @@ async function globalButtonInteractionHandler({
 	if (await user.getIsLocked()) {
 		return { content: 'You cannot use a command right now.', ephemeral: true };
 	}
+
+	const slotsResponse = getSlotsProvider().handleButton?.({ rng, interaction, user }, id);
+	if (slotsResponse) return slotsResponse;
 
 	const options: Pick<RunCommandArgs, 'user' | 'interaction' | 'continueDeltaMillis' | 'ignoreUserIsBusy'> = {
 		user,

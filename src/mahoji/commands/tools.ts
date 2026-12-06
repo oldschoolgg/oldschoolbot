@@ -5,7 +5,7 @@ import { checkEntitlements } from '@/lib/bso/util/entitlementChecker.js';
 import { findGroupOfUser } from '@/lib/bso/util/findGroupOfUser.js';
 import { repairBrokenItemsFromUser } from '@/lib/bso/util/repairBrokenItems.js';
 
-import { EmbedBuilder, userMention } from '@oldschoolgg/discord';
+import { EmbedBuilder, type SpecialResponse, userMention } from '@oldschoolgg/discord';
 import {
 	formatDuration,
 	isValidHexColor,
@@ -26,12 +26,14 @@ import { allStashUnitsFlat } from '@/lib/clues/stashUnits.js';
 import { allCLItemsFiltered, allDroppedItems } from '@/lib/data/Collections.js';
 import { gnomeRestaurantCL, guardiansOfTheRiftCL, shadesOfMorttonCL } from '@/lib/data/CollectionsExport.js';
 import pets from '@/lib/data/pets.js';
+import { doMenuWrapper } from '@/lib/menuWrapper.js';
 import killableMonsters, { effectiveMonsters, NightmareMonster } from '@/lib/minions/data/killableMonsters/index.js';
 import { allOpenables, type UnifiedOpenable } from '@/lib/openables.js';
 import type { MinigameName } from '@/lib/settings/minigames.js';
 import { Minigames } from '@/lib/settings/minigames.js';
 import { Skills } from '@/lib/skilling/skills/index.js';
 import { isGroupActivity, isNexActivity, isRaidsActivity, isTOBOrTOAActivity } from '@/lib/util/activityTypeCheck.js';
+import { LEADERBOARD_OVERFETCH } from '@/lib/util/leaderboardEligibility.js';
 import { makeBankImage } from '@/lib/util/makeBankImage.js';
 import { asyncGzip, parseStaticTimeInterval, patronMsg, staticTimeIntervals } from '@/lib/util/smallUtils.js';
 import {
@@ -357,7 +359,13 @@ const dryStreakMinigames: DrystreakMinigame[] = [
 interface DrystreakEntity {
 	name: string;
 	items: number[];
-	run: (args: { item: Item; ironmanOnly: boolean }) => Promise<string | { id: string; val: number | string }[]>;
+	run: (args: {
+		item: Item;
+		ironmanOnly: boolean;
+		interaction: MInteraction;
+	}) => Promise<
+		string | CommandResponse | SpecialResponse.PaginatedMessageResponse | { id: string; val: number | string }[]
+	>;
 	format: (num: number | string) => string;
 }
 
@@ -421,6 +429,33 @@ ORDER BY val DESC LIMIT 10`);
 				ORDER BY val DESC, user_stats.user_id
 				LIMIT 10
 			`;
+		},
+		format: num => `${num.toLocaleString()} rolls`
+	},
+	{
+		name: 'Gold Chinchompa',
+		items: resolveItems(['Baby chinchompa (gold)']),
+		run: async ({ item, ironmanOnly, interaction }) => {
+			const petId = item.id.toString();
+			const limit = 50;
+			const users = await prisma.$queryRaw<{ id: string; score: number }[]>`
+				SELECT users.id, (metamorph_tracking->>${petId}::text)::int AS score
+				FROM user_stats
+				INNER JOIN users ON users.id = user_stats.user_id::text
+				WHERE (metamorph_tracking->>${petId}::text)::int > 0
+					AND (users."collectionLogBank"->>${petId}::text)::int > 0
+					${ironmanOnly ? Prisma.sql`AND "minion.ironman" = true` : Prisma.empty}
+				ORDER BY score DESC, user_stats.user_id
+				LIMIT ${limit * LEADERBOARD_OVERFETCH}
+			`;
+			return doMenuWrapper({
+				limit,
+				interaction,
+				ironmanOnly,
+				users,
+				title: `${item.name} Metamorph Leaderboard`,
+				formatter: score => `${score.toLocaleString()} rolls`
+			});
 		},
 		format: num => `${num.toLocaleString()} rolls`
 	},
@@ -671,7 +706,7 @@ function findDryStreakEntity(sourceName: string) {
 	);
 }
 
-async function dryStreakCommand(sourceName: string, itemName: string, ironmanOnly: boolean) {
+async function dryStreakCommand(sourceName: string, itemName: string, ironmanOnly: boolean, interaction: MInteraction) {
 	const item = Items.getItem(itemName);
 	if (!item) return 'Invalid item.';
 	const entity = findDryStreakEntity(sourceName);
@@ -683,9 +718,10 @@ async function dryStreakCommand(sourceName: string, itemName: string, ironmanOnl
 				.join(', ')}.`;
 		}
 
-		const result = await entity.run({ item, ironmanOnly });
-		if (result.length === 0) return 'No results found.';
+		const result = await entity.run({ item, ironmanOnly, interaction });
 		if (typeof result === 'string') return result;
+		if (!Array.isArray(result)) return result;
+		if (result.length === 0) return 'No results found.';
 
 		return `**Dry Streaks for ${item.name} from ${entity.name}:**\n${(
 			await Promise.all(
@@ -1286,7 +1322,8 @@ export const toolsCommand = defineCommand({
 				return dryStreakCommand(
 					patron.drystreak.source,
 					patron.drystreak.item,
-					Boolean(patron.drystreak.ironman)
+					Boolean(patron.drystreak.ironman),
+					interaction
 				);
 			}
 			if (patron.mostdrops) {

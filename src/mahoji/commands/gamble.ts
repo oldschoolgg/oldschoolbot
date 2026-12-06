@@ -4,18 +4,15 @@ import { Bank } from 'oldschooljs';
 
 import { choicesOf } from '@/discord/index.js';
 import { BitField } from '@/lib/constants.js';
+import { getSlotsProvider } from '@/lib/slots-provider/provider.js';
 import { capeGambleCommand, capeGambleStatsCommand } from '@/mahoji/lib/abstracted_commands/capegamble.js';
 import { diceCommand } from '@/mahoji/lib/abstracted_commands/diceCommand.js';
 import { duelCommand } from '@/mahoji/lib/abstracted_commands/duelCommand.js';
 import { hotColdCommand } from '@/mahoji/lib/abstracted_commands/hotColdCommand.js';
 import { luckyPickCommand } from '@/mahoji/lib/abstracted_commands/luckyPickCommand.js';
-import { slotsCommand } from '@/mahoji/lib/abstracted_commands/slotsCommand.js';
 
-export const gambleCommand = defineCommand({
-	name: 'gamble',
-	flags: ['REQUIRES_LOCK', 'GAMBLING_BANNED'],
-	description: 'Partake in various gambling activities.',
-	options: [
+function gambleOptions() {
+	return [
 		/**
 		 *
 		 * Cape
@@ -106,19 +103,8 @@ export const gambleCommand = defineCommand({
 		 * Slots
 		 *
 		 */
-		{
-			type: 'Subcommand',
-			name: 'slots',
-			description: 'Allows you play slots and risk your GP to win big.',
-			options: [
-				{
-					type: 'String',
-					name: 'amount',
-					description: 'Amount you wish to gamble.',
-					required: false
-				}
-			]
-		},
+		getSlotsProvider().gambleOption,
+
 		/**
 		 *
 		 * Hot Cold
@@ -162,7 +148,16 @@ export const gambleCommand = defineCommand({
 				}
 			]
 		}
-	],
+	] as const;
+}
+
+export const gambleCommand = defineCommand({
+	name: 'gamble',
+	flags: ['REQUIRES_LOCK', 'GAMBLING_BANNED'],
+	description: 'Partake in various gambling activities.',
+	get options() {
+		return gambleOptions();
+	},
 	run: async ({ options, interaction, guildId, user, rng }) => {
 		if (options.item) {
 			if (options.item.item) {
@@ -187,6 +182,14 @@ export const gambleCommand = defineCommand({
 			return diceCommand(rng, user, interaction, options.dice.amount);
 		}
 
+		if (options.slots) {
+			return getSlotsProvider().runGamble(
+				{ rng, interaction, user },
+				options.slots,
+				!user.bitfield.includes(BitField.SelfGamblingLocked)
+			);
+		}
+
 		// Block GP Gambling from users with the BitField set:
 		if (user.bitfield.includes(BitField.SelfGamblingLocked)) {
 			return 'You have gambling disabled and cannot gamble!';
@@ -194,10 +197,6 @@ export const gambleCommand = defineCommand({
 
 		if (options.lucky_pick) {
 			return luckyPickCommand(rng, user, options.lucky_pick.amount, interaction);
-		}
-
-		if (options.slots) {
-			return slotsCommand(rng, interaction, user, options.slots.amount);
 		}
 
 		if (options.hot_cold) {

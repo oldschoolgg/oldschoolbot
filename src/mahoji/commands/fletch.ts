@@ -1,9 +1,12 @@
+import { claimChristmasFletchReward } from '@/lib/bso/christmas2026.js';
+
 import { formatDuration, stringMatches, Time } from '@oldschoolgg/toolkit';
 
 import { Fletchables } from '@/lib/skilling/skills/fletching/fletchables/index.js';
 import Fletching from '@/lib/skilling/skills/fletching/index.js';
 import type { FletchingActivityTaskOptions } from '@/lib/types/minions.js';
 import { formatTripDuration } from '@/lib/util/minionUtils.js';
+import { playAct } from '@/mahoji/lib/chatBoxAct.js';
 
 export const fletchCommand = defineCommand({
 	name: 'fletch',
@@ -36,7 +39,11 @@ export const fletchCommand = defineCommand({
 			min_value: 1
 		}
 	],
-	run: async ({ options, user, channelId }) => {
+	run: async ({ options, user, channelId, interaction }) => {
+		const christmasReward = await claimChristmasFletchReward(user, interaction);
+		if (christmasReward) {
+			return playAct({ interaction, user, act: christmasReward });
+		}
 		const fletchable = Fletching.Fletchables.find(item => stringMatches(item.name, options.name));
 
 		if (!fletchable) return 'That is not a valid fletchable item.';

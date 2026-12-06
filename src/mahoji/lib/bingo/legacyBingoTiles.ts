@@ -1,3 +1,5 @@
+import { brokenPernixOutfit, brokenTorvaOutfit, brokenVirtusOutfit } from '@/lib/bso/collection-log/main.js';
+
 import { type Bank, ItemGroups, resolveItems } from 'oldschooljs';
 
 import { skillingPetsCL } from '@/lib/data/CollectionsExport.js';
@@ -67,8 +69,8 @@ export const legacyBingoTiles: readonly (UniversalBingoTile & { id: number })[] 
 	},
 	{
 		id: 3,
-		name: 'Receive any Torva Armour Piece from Nex',
-		oneOf: resolveItems(['Torva full helm (damaged)', 'Torva platebody (damaged)', 'Torva platelegs (damaged)'])
+		name: 'Receive any Nex Armour Piece from Nex',
+		oneOf: [...brokenTorvaOutfit, ...brokenPernixOutfit, ...brokenVirtusOutfit]
 	},
 	{
 		id: 4,

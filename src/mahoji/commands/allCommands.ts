@@ -30,6 +30,7 @@ import { caCommand } from '@/mahoji/commands/ca.js';
 import { casketCommand } from '@/mahoji/commands/casket.js';
 import { chooseCommand } from '@/mahoji/commands/choose.js';
 import { chopCommand } from '@/mahoji/commands/chop.js';
+import { christmasCommand } from '@/mahoji/commands/christmas.js';
 import { collectionLogCommand } from '@/mahoji/commands/cl.js';
 import { claimCommand } from '@/mahoji/commands/claim.js';
 import { clueCommand } from '@/mahoji/commands/clue.js';
@@ -86,7 +87,6 @@ import { smeltingCommand } from '@/mahoji/commands/smelt.js';
 import { smithCommand } from '@/mahoji/commands/smith.js';
 import { stealCommand } from '@/mahoji/commands/steal.js';
 import { testPotatoCommand } from '@/mahoji/commands/testpotato.js';
-import { thanksgivingCommand } from '@/mahoji/commands/thanksgiving.js';
 import { tksCommand } from '@/mahoji/commands/tokkulshop.js';
 import { toolsCommand } from '@/mahoji/commands/tools.js';
 import { tradeCommand } from '@/mahoji/commands/trade.js';
@@ -154,7 +154,7 @@ export const allCommandsDONTIMPORT: AnyCommand[] = [
 	stealCommand,
 	tradeCommand,
 	triviaCommand,
-	thanksgivingCommand,
+	christmasCommand,
 	toolsCommand,
 	tksCommand,
 	mahojiUseCommand,
