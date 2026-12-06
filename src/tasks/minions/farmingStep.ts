@@ -358,6 +358,7 @@ function calculateAlivePlants(
 	for (let i = 0; i < patchType.lastQuantity; i++) {
 		for (let j = 0; j < plantToHarvest.numOfStages - 1; j++) {
 			const deathRoll = rng.randFloat(0, 1);
+			console.log("deathRoll line 361", deathRoll);
 			const scaled = Math.floor(plantToHarvest.chanceOfDeath * survivalModifiers.chanceOfDeathReduction);
 			const rollThreshold = scaled / 128;
 			if (deathRoll < rollThreshold) {
@@ -438,7 +439,9 @@ async function calculateHarvestLoot(options: {
 		for (let k = 0; k < alivePlants; k++) {
 			lives = livesHolder;
 			for (let _n = 0; lives > 0; _n++) {
-				if (rng.randFloat(0, 1) > chanceToSaveLife) {
+				const deathRoll = rng.randFloat(0, 1);
+				console.log("deathRoll > chanceToSaveLife line 443", deathRoll);
+				if (deathRoll > chanceToSaveLife) {
 					lives -= 1;
 					cropYield += 1;
 				} else {
@@ -569,7 +572,9 @@ function calculateWoodcuttingOutcome(options: {
 		let logsFromTree = 0;
 		while (logsFromTree < cappedLogsPerTree) {
 			logsFromTree += 1;
-			if (rng.randFloat(0, 1) < depletionChance) {
+			const depletionRoll = rng.randFloat(0, 1);
+			if (depletionRoll < depletionChance) {
+				console.log("depletionRoll < depletionChance line 580", depletionRoll);
 				break;
 			}
 		}
