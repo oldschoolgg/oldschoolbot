@@ -1,6 +1,6 @@
 import { BSOItem } from '@/lib/bso/BSOItem.js';
 import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
-import { awardChristmasSnow } from '@/lib/bso/christmas2026.js';
+import { awardChristmasSnow, getUserChristmas } from '@/lib/bso/christmas2026.js';
 import { ASSIGNMENT_TRIP_COSTS, ASSIGNMENT_TRIP_ITEM, getActiveAssignment } from '@/lib/bso/commands/islandUpgrades.js';
 import { tearsOfGuthixIronmanReqs, tearsOfGuthixSkillReqs } from '@/lib/bso/commands/tearsOfGuthixCommand.js';
 import { DISCO_EVENT_END_DATE, isDiscoEventActive } from '@/lib/bso/discoBloodbath.js';
@@ -115,14 +115,18 @@ const tripFinishEffects: TripFinishEffect[] = [
 				);
 				return { itemsToAddWithCL: tree };
 			}
+			const eventData = getUserChristmas(user);
+			// The follow conditionals rule you OUT:
+			if (eventData.personalSnow ?? 0 < 250) return;
 			if (
 				user.cl.has(BSOItem.CHRISTMAS_TREE) ||
 				data.finishDate < Date.parse('2026-12-03T00:00:00Z') ||
 				data.finishDate >= Date.parse('2026-12-27T00:00:00Z') ||
 				!rng.roll(3)
-			)
+			) {
 				return;
-			const hint = 'Your minion spots a tree with unusual holiday spirit. Go looking for it with `/chop tree`.';
+			}
+			const hint = `Your minion spots a tree with unusual holiday spirit. Go looking for it with ${mentionCommand('chop')}`;
 			if (embeds.length >= 10) messages.push(hint);
 			else embeds.push(new EmbedBuilder().setDescription(hint).setColor(0x87ceeb));
 		}

@@ -14,6 +14,7 @@ import { allCommandsDONTIMPORT } from '@/mahoji/commands/allCommands.js';
 
 const clientId = process.env.CLIENT_ID;
 if (!clientId) throw new Error('CLIENT_ID is required.');
+let exitCode = 0;
 try {
 	// Load the configured slots provider before reading command options so the
 	// synced slash commands match the provider version used by the running bot.
@@ -46,10 +47,20 @@ try {
 		await rest.put(Routes.applicationGuildCommands(clientId, guildId), { body: commands });
 		console.log(`Synced ${commands.length} commands to guild ${guildId}.`);
 	}
+} catch (error) {
+	console.error(error);
+	exitCode = 1;
 } finally {
-	await Promise.allSettled([
+	const cleanup = Promise.allSettled([
 		global.Cache.close(),
 		global.prisma?.$disconnect(),
 		global.roboChimpClient?.$disconnect()
 	]);
+	await Promise.race([cleanup, new Promise(resolve => setTimeout(resolve, 5000))]);
 }
+
+await Promise.all([
+	new Promise<void>(resolve => process.stdout.write('', resolve)),
+	new Promise<void>(resolve => process.stderr.write('', resolve))
+]);
+process.exit(exitCode);
