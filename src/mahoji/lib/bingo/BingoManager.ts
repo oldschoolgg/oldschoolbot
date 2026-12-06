@@ -98,7 +98,12 @@ export class BingoManager {
 
 		this.trophiesApply = options.trophies_apply;
 
-		this.bingoTiles = this.rawBingoTiles.map(resolveBingoTile);
+		try {
+			this.bingoTiles = this.rawBingoTiles.map(resolveBingoTile);
+		} catch {
+			// Retired legacy boards can contain removed catalogue IDs; treat those boards as inactive.
+			this.bingoTiles = [];
+		}
 	}
 
 	public isActive() {

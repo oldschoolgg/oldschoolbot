@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const ZExtraSettings = z
+const extraSettings = z
 	.object({
 		tradeEnableEmbed: z.boolean().default(false),
 		tradeMaxPull: z.number().int().positive().default(70),
@@ -16,5 +16,13 @@ export const ZExtraSettings = z
 			.default('random')
 	})
 	.strict();
+
+export const ZExtraSettings = z.preprocess(value => {
+	if (value && typeof value === 'object' && 'slotTable' in value) {
+		const { slotTable: _legacySlotsSetting, ...settings } = value;
+		return settings;
+	}
+	return value;
+}, extraSettings);
 
 export type IExtraSettings = z.infer<typeof ZExtraSettings>;

@@ -728,7 +728,7 @@ async function applySpecialFarmingLoot(options: {
 			plopperBaseRate(plantToHarvest.petChance, currentFarmingLevel, patchType.lastQuantity),
 			customPetRolls.plopper.clIncrease
 		);
-		if (rng.roll(Math.max(1, plopperDroprate))) {
+		if (rng.roll(Math.max(1, Math.ceil(plopperDroprate)))) {
 			loot.add('Plopper');
 		}
 	} else if (
@@ -745,7 +745,7 @@ async function applySpecialFarmingLoot(options: {
 			plopperBaseRate(plantToHarvest.petChance, currentFarmingLevel, alivePlants),
 			customPetRolls.plopper.clIncrease
 		);
-		if (rng.roll(Math.max(1, plopperDroprate))) {
+		if (rng.roll(Math.max(1, Math.ceil(plopperDroprate)))) {
 			loot.add('Plopper');
 		}
 	}

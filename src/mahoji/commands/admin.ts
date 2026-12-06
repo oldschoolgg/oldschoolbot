@@ -1832,6 +1832,7 @@ ${META_CONSTANTS.RENDERED_STR}`
 		}
 
 		if (options.sync_commands) {
+			await interaction.defer({ ephemeral: true });
 			await bulkUpdateCommands();
 			return 'Done.';
 		}
