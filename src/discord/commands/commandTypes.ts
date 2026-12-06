@@ -86,9 +86,12 @@ export function defineCommand<const T extends AnyArr<unknown>>(
 	}> &
 		(T[number] extends CommandOption ? unknown : { __error__: 'options must be CommandOption[]' })
 ): OSBMahojiCommand<AsOptArr<T>> {
-	return {
-		...cmd,
-		async run(commandOptions: CommandRunOptions<ExtractOptions<T>>): CommandResponse {
+	const command = Object.create(Object.getPrototypeOf(cmd), Object.getOwnPropertyDescriptors(cmd));
+	Object.defineProperty(command, 'run', {
+		enumerable: true,
+		configurable: true,
+		writable: true,
+		value: async (commandOptions: CommandRunOptions<ExtractOptions<T>>): CommandResponse => {
 			const validationError = validateCommandOptions(
 				commandOptions.options,
 				cmd.options as readonly CommandOption[]
@@ -96,7 +99,8 @@ export function defineCommand<const T extends AnyArr<unknown>>(
 			if (validationError) return validationError;
 			return cmd.run(commandOptions);
 		}
-	} as unknown as OSBMahojiCommand<AsOptArr<T>>;
+	});
+	return command as OSBMahojiCommand<AsOptArr<T>>;
 }
 
 export type CommandResponse = Promise<CommandResponseValue>;
