@@ -149,7 +149,9 @@ export async function claimChristmasFletchReward(user: MUser, interaction?: MInt
 		await setUserChristmas(user, { ...eventData, tinselClaimed: true, tinselTangledAt: tangled ? Date.now() : 0 });
 		return christmasFletchRewardAct(
 			item,
-			tangled ? 'Zippy twisted the shiny foil into a new, tangled garland.' : 'A golden shimmer to wrap around the holidays.',
+			tangled
+				? 'Zippy twisted the shiny foil into a new, tangled garland.'
+				: 'A golden shimmer to wrap around the holidays.',
 			false
 		);
 	}

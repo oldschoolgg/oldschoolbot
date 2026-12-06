@@ -27,6 +27,8 @@ import type { FarmingActivityTaskOptions, MonsterActivityTaskOptions } from '@/l
 import { assert } from '@/lib/util/logError.js';
 import { skillingPetDropRate } from '@/lib/util.js';
 
+const MAX_DEATH_ROLLS = 50;
+
 export type FarmingStepAttachment = Awaited<ReturnType<typeof chatHeadImage>>;
 
 type FarmingStepXPMessageSkill = 'farming' | 'woodcutting' | 'herblore';
@@ -357,7 +359,7 @@ function calculateAlivePlants(
 	let quantityDead = 0;
 	const deathRolls: { plant: number; stage: number; roll: number }[] = [];
 	let plantIndex = 0;
-	while (plantIndex < patchType.lastQuantity && deathRolls.length < 100) {
+	while (plantIndex < patchType.lastQuantity && deathRolls.length < MAX_DEATH_ROLLS) {
 		for (let j = 0; j < plantToHarvest.numOfStages - 1; j++) {
 			const roll = rng.randFloat(0, 1);
 			deathRolls.push({ plant: plantIndex + 1, stage: j + 1, roll });
@@ -367,12 +369,12 @@ function calculateAlivePlants(
 				quantityDead++;
 				break;
 			}
-			if (deathRolls.length >= 100) break;
+			if (deathRolls.length >= MAX_DEATH_ROLLS) break;
 		}
 		plantIndex++;
-		if (deathRolls.length >= 100) break;
+		if (deathRolls.length >= MAX_DEATH_ROLLS) break;
 	}
-	if (plantIndex < patchType.lastQuantity || deathRolls.length >= 100) {
+	if (plantIndex < patchType.lastQuantity || deathRolls.length >= MAX_DEATH_ROLLS) {
 		const scaled = Math.floor(plantToHarvest.chanceOfDeath * survivalModifiers.chanceOfDeathReduction);
 		const rollThreshold = scaled / 128;
 		Logging.logDebug(
@@ -449,14 +451,19 @@ async function calculateHarvestLoot(options: {
 						(plantToHarvest.chance99 - plantToHarvest.chance1) * ((user.skillsAsLevels.farming - 1) / 98)
 				) * baseBonus
 			) + 1;
-		const chanceToSaveLife = (plantChanceFactor + 1) / 256;
+
+		const rawChanceToSaveLife = (plantChanceFactor + 1) / 256;
+		const chanceToSaveLife = Number.isFinite(rawChanceToSaveLife)
+			? Math.min(0.95, Math.max(0, rawChanceToSaveLife))
+			: 0;
+
 		if (plantToHarvest.seedType === 'bush') lives = 4;
 		cropYield = 0;
 		const livesHolder = lives;
 		for (let k = 0; k < alivePlants; k++) {
 			lives = livesHolder;
 			const lifeRolls: number[] = [];
-			while (lives > 0 && lifeRolls.length < 100) {
+			while (lives > 0 && lifeRolls.length < MAX_DEATH_ROLLS) {
 				const roll = rng.randFloat(0, 1);
 				lifeRolls.push(roll);
 				if (roll > chanceToSaveLife) {
@@ -466,7 +473,7 @@ async function calculateHarvestLoot(options: {
 					cropYield += 1;
 				}
 			}
-			if (lives > 0 && lifeRolls.length >= 100) {
+			if (lives > 0 && lifeRolls.length >= MAX_DEATH_ROLLS) {
 				Logging.logDebug(
 					[
 						`Farming life-roll safety cap reached for ${plantToHarvest.name} (plant ${k + 1}/${alivePlants}).`,
@@ -598,9 +605,9 @@ function calculateWoodcuttingOutcome(options: {
 	const cappedLogsPerTree = Math.max(1, logsPerTreeCap);
 
 	const depletionRolls: { tree: number; roll: number }[] = [];
-	for (let treeIndex = 0; treeIndex < alivePlants && depletionRolls.length < 100; treeIndex++) {
+	for (let treeIndex = 0; treeIndex < alivePlants && depletionRolls.length < MAX_DEATH_ROLLS; treeIndex++) {
 		let logsFromTree = 0;
-		while (logsFromTree < cappedLogsPerTree && depletionRolls.length < 100) {
+		while (logsFromTree < cappedLogsPerTree && depletionRolls.length < MAX_DEATH_ROLLS) {
 			logsFromTree += 1;
 			const roll = rng.randFloat(0, 1);
 			depletionRolls.push({ tree: treeIndex + 1, roll });
@@ -610,7 +617,7 @@ function calculateWoodcuttingOutcome(options: {
 		}
 		totalLogs += logsFromTree;
 	}
-	if (depletionRolls.length >= 100) {
+	if (depletionRolls.length >= MAX_DEATH_ROLLS) {
 		Logging.logDebug(
 			[
 				`Farming log-depletion safety cap reached for ${plantToHarvest.name}.`,
