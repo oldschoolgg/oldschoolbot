@@ -603,6 +603,9 @@ export async function globalButtonInteractionHandlerWrapper(
 ) {
 	const id = rawInteraction.data.custom_id;
 	if (!id) return;
+	// These buttons are handled by the command's local interaction collectors.
+	// Letting the global handler process them can race the collector's button ack.
+	if (id.startsWith('CHRISTMAS_STORY_')) return;
 	if ((ignoredInteractionIDs as string[]).includes(id)) return;
 	if (['DYN_', 'LP_'].some(s => id.startsWith(s))) return;
 	const response = await globalButtonInteractionHandler({ interaction, id, rng: cryptoRng });

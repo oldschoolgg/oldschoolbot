@@ -86,7 +86,6 @@ type GuildSettingsUpdate = Partial<{
 
 class CacheManager {
 	private client: Redis;
-	private readonly christmasSnowTotalKey = `${BOT_TYPE}:christmas_2026:total_snow`;
 	private disabledCommandsMutex = new Mutex();
 	private readyPromise = Promise.withResolvers<void>();
 
@@ -94,11 +93,11 @@ class CacheManager {
 		return this.readyPromise;
 	}
 	async getChristmasSnowTotal(): Promise<number | null> {
-		const value = await this.client.get(this.christmasSnowTotalKey);
+		const value = await this.client.get(BotKeys.Global.ChristmasTotalSnow);
 		return value === null ? null : Number(value);
 	}
 	async addChristmasSnowTotal(qty: number): Promise<number> {
-		return this.client.incrby(this.christmasSnowTotalKey, qty);
+		return this.client.incrby(BotKeys.Global.ChristmasTotalSnow, qty);
 	}
 	constructor() {
 		if (globalConfig.isProduction) {

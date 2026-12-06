@@ -14,7 +14,8 @@ export const RedisKeys = {
 		},
 		Global: {
 			StaffGrantsSchedule: 'osb:global:staff_bestow_refill_schedule',
-			ExtraClientSettings: 'osb:global:client_storage_extra_settings'
+			ExtraClientSettings: 'osb:global:client_storage_extra_settings',
+			ChristmasTotalSnow: 'osb:christmas_2026:total_snow'
 		},
 		GuildSettings: (id: string): string => `osb:guild:${id.toString()}:settings`,
 		DisabledCommands: 'osb:disabled_commands',
@@ -30,7 +31,8 @@ export const RedisKeys = {
 		},
 		Global: {
 			StaffGrantsSchedule: 'bso:global:staff_bestow_refill_schedule',
-			ExtraClientSettings: 'bso:global:client_storage_extra_settings'
+			ExtraClientSettings: 'bso:global:client_storage_extra_settings',
+			ChristmasTotalSnow: 'bso:christmas_2026:total_snow'
 		},
 		GuildSettings: (id: string): string => `bso:guild:${id.toString()}:settings`,
 		DisabledCommands: 'bso:disabled_commands',
