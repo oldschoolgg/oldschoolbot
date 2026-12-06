@@ -62,10 +62,10 @@ export async function setUserChristmas(user: MUser, data: Christmas2026Data) {
 }
 
 export const christmasGoalRewards: { snow: number; name: string; item: number | string }[] = [
-	{ snow: 2_500, name: 'Grandmaster clue', item: BSOItem.CLUE_SCROLL_GRANDMASTER },
-	{ snow: 5_000, name: 'Pack of Trading Cards', item: BSOItem.PACK_OF_TRADING_CARDS },
-	{ snow: 8_000, name: 'Starlight essence', item: BSOItem.STARLIGHT_ESSENCE },
-	{ snow: 10_000, name: 'Christmas mystery box', item: BSOItem.CHRISTMAS_MYSTERY_BOX }
+	{ snow: 15_000, name: 'Grandmaster clue', item: BSOItem.CLUE_SCROLL_GRANDMASTER },
+	{ snow: 30_000, name: 'Pack of Trading Cards', item: BSOItem.PACK_OF_TRADING_CARDS },
+	{ snow: 50_000, name: 'Starlight essence', item: BSOItem.STARLIGHT_ESSENCE },
+	{ snow: 75_000, name: 'Christmas mystery box', item: BSOItem.CHRISTMAS_MYSTERY_BOX }
 ] as const;
 
 export async function getChristmasSnow() {
@@ -257,7 +257,7 @@ export async function awardChristmasSnow({
 	const rolledMinutes = Math.min(eligibleMinutes, Math.max(0, dailySnowLimit - alreadyUsed));
 	minutesByDay[quotaIndex] = alreadyUsed + rolledMinutes;
 	let snow = 0;
-	for (let i = 0; i < rolledMinutes * 3; i++) if (rng.roll(3)) snow++;
+	for (let i = 0; i < rolledMinutes * 3; i++) if (rng.roll(25)) snow++;
 	await addUserSnow(user, snow, { snowMinutesByDay: minutesByDay });
 	return {
 		snow,

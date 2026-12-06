@@ -156,14 +156,15 @@ export const christmasCommand = defineCommand({
 		if (action === 'goals') {
 			const total = await getChristmasSnow();
 			const personal = getUserChristmasSnow(user);
+			const finalGoal = christmasGoalRewards[christmasGoalRewards.length - 1].snow;
 			const eventStory =
-				total >= 10_000
+				total >= finalGoal
 					? 'The snow wall has redirected the gale winds at the North Wind, driven it away, and relit the solstice village.'
-					: `The North Wind is trying to freeze the solstice village. ${Math.max(0, 10_000 - total).toLocaleString()} snowflakes remain to build the wall and redirect the gale winds.`;
+					: `The North Wind is trying to freeze the solstice village. ${Math.max(0, finalGoal - total).toLocaleString()} snowflakes remain to build the wall and redirect the gale winds.`;
 			const image = await getCachedChristmasImage();
 			if (image) {
 				return {
-					content: `Your minion has gathered ${personal.toLocaleString()} snow. Together, we have ${total.toLocaleString()} / 10,000. ${eventStory}\n\n${niceTeaser}`,
+					content: `Your minion has gathered ${personal.toLocaleString()} snow. Together, we have ${total.toLocaleString()} / ${finalGoal.toLocaleString()}. ${eventStory}\n\n${niceTeaser}`,
 					files: [{ name: 'christmas-goals.png', buffer: image }]
 				};
 			}
@@ -202,10 +203,13 @@ export const christmasCommand = defineCommand({
 		const settings = getUserChristmas(user);
 		const already = new Set((settings.claimedGoals as number[] | undefined) ?? []);
 		const eligible = christmasGoalRewards.filter(
-			(goal, index) => total >= goal.snow && !already.has(index) && (goal.snow !== 10_000 || personal >= 100)
+			(goal, index) =>
+				total >= goal.snow &&
+				!already.has(index) &&
+				(goal !== christmasGoalRewards[christmasGoalRewards.length - 1] || personal >= 100)
 		);
 		if (!eligible.length)
-			return personal < 100 && total >= 10_000
+			return personal < 100 && total >= christmasGoalRewards[christmasGoalRewards.length - 1].snow
 				? `You have ${personal} snow. Reach 100 snow to qualify for the Christmas Mystery Box.`
 				: 'No new shared Christmas rewards are unlocked for you yet.';
 		const loot = new Bank();

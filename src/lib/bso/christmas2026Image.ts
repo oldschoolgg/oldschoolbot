@@ -2,11 +2,12 @@ import path from 'node:path';
 import { loadImage, Canvas as SkiaCanvas } from 'skia-canvas';
 
 const goals = [
-	{ snow: 2_500, label: 'Grandmaster clue', icon: 19_837 },
-	{ snow: 5_000, label: 'Winter creature cards', icon: 74_110 },
-	{ snow: 8_000, label: 'Starlight essence', icon: 74_106 },
-	{ snow: 10_000, label: 'Christmas mystery box', icon: 74_115 }
+	{ snow: 15_000, label: 'Grandmaster clue', icon: 19_837 },
+	{ snow: 30_000, label: 'Winter creature cards', icon: 74_110 },
+	{ snow: 50_000, label: 'Starlight essence', icon: 74_106 },
+	{ snow: 75_000, label: 'Christmas mystery box', icon: 74_115 }
 ];
+const finalGoal = goals[goals.length - 1].snow;
 
 export async function renderChristmasGoalImage(totalSnow: number): Promise<Buffer> {
 	const width = 1_200;
@@ -108,7 +109,7 @@ export async function renderChristmasGoalImage(totalSnow: number): Promise<Buffe
 	ctx.stroke();
 	const filled = Math.max(
 		0,
-		Math.min(x1 - x0 - 6, Math.floor(((x1 - x0 - 6) * Math.min(totalSnow, 10_000)) / 10_000))
+		Math.min(x1 - x0 - 6, Math.floor(((x1 - x0 - 6) * Math.min(totalSnow, finalGoal)) / finalGoal))
 	);
 	if (filled > 0) {
 		ctx.fillStyle = '#39b85d';
@@ -117,7 +118,7 @@ export async function renderChristmasGoalImage(totalSnow: number): Promise<Buffe
 		ctx.fill();
 	}
 	for (const goal of goals) {
-		const x = x0 + ((x1 - x0) * goal.snow) / 10_000;
+		const x = x0 + ((x1 - x0) * goal.snow) / finalGoal;
 		const met = totalSnow >= goal.snow;
 		ctx.strokeStyle = met ? '#fff4d5' : '#b8becb';
 		ctx.lineWidth = 6;
