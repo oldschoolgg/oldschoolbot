@@ -13,7 +13,8 @@ if (global.prisma) {
 
 export default async ({ name, tertiaries }: FinishWorkerArgs): FinishWorkerReturn => {
 	const { finishables } = await import('../finishables.js');
-	const val = finishables.find(i => i.name === name)!;
+	const val = finishables?.find(i => i.name === name);
+	if (!val) return `Could not find a finishable named ${name}.`;
 	let finishCL = [...val.cl];
 	if (val.tertiaryDrops && !tertiaries) {
 		for (const { itemId } of val.tertiaryDrops) {

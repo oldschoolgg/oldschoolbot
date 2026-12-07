@@ -201,13 +201,14 @@ export const finishables: Finishable[] = [
 	},
 	{
 		name: 'Kalphite King',
+		aliases: ['kk'],
 		cl: kalphiteKingCL,
 		kill: ({ accumulatedLoot }) => {
 			const loot = new Bank();
 
 			KalphiteKingMonster.specialLoot?.({
-				loot: accumulatedLoot,
-				ownedItems: new Bank(),
+				loot,
+				ownedItems: accumulatedLoot,
 				quantity: 1,
 				cl: accumulatedLoot
 			});

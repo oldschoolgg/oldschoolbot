@@ -1,9 +1,11 @@
+import { BSOItem } from '@/lib/bso/BSOItem.js';
 import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
 import { customPetRolls } from '@/lib/bso/globalDroprates.js';
 
 import { calcPerHour, Time } from '@oldschoolgg/toolkit';
 import { Bank } from 'oldschooljs';
 
+import { chatBoxMessage } from '@/lib/canvas/chatBoxMessage.js';
 import { trackLoot } from '@/lib/lootTrack.js';
 import { WintertodtCrate } from '@/lib/simulation/wintertodt.js';
 import Firemaking from '@/lib/skilling/skills/firemaking.js';
@@ -112,6 +114,11 @@ export const wintertodtTask: MinionTask = {
 		if (hasMasterCape) {
 			loot.multiply(2);
 		}
+		let snowyBoxQuantity = 0;
+		for (let minute = 0; minute < Math.floor(duration / Time.Minute); minute++) {
+			if (rng.roll(60 * 50)) snowyBoxQuantity++;
+		}
+		if (snowyBoxQuantity > 0) loot.add(BSOItem.SNOWY_MYSTERY_BOX, snowyBoxQuantity);
 
 		const { itemsAdded, previousCL } = await user.transactItems({
 			collectionLog: true,
@@ -139,6 +146,16 @@ export const wintertodtTask: MinionTask = {
 			output += '\n\n<:wintertoad:749945071230779493> A Wintertoad sneakily hops into your bank!';
 		}
 		if (flappyRes.shouldGiveBoost) output += `\n${flappyRes.userMsg}`;
+		const files = [image];
+		if (snowyBoxQuantity > 0) {
+			files.push(
+				await chatBoxMessage({
+					itemID: BSOItem.SNOWY_MYSTERY_BOX,
+					quantity: snowyBoxQuantity,
+					content: `Your minion found ${snowyBoxQuantity} Snowy Mystery Box${snowyBoxQuantity === 1 ? '' : 'es'}!`
+				})
+			);
+		}
 
 		await trackLoot({
 			totalLoot: itemsAdded,
@@ -159,7 +176,7 @@ export const wintertodtTask: MinionTask = {
 		return handleTripFinish({
 			user,
 			channelId,
-			message: { content: output, files: [image] },
+			message: { content: output, files },
 			data,
 			loot: itemsAdded
 		});

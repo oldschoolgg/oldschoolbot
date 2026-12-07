@@ -1050,7 +1050,11 @@ export const baseFilters: Filterable[] = [
 
 export const filterableTypes = [...baseFilters];
 
-for (const clGroup of Object.values(allCollectionLogs).map(c => c.activities)) {
+// Collection logs and filterables share modules in several worker bundles. A worker can
+// evaluate this module while Collections.ts is still in its import cycle.
+for (const clGroup of Object.values(allCollectionLogs ?? {})
+	.map(c => c?.activities)
+	.filter(Boolean)) {
 	for (const [name, cl] of Object.entries(clGroup)) {
 		const aliasesForThisCL: string[] = [name, ...(cl.alias ?? [])].map(i => i.toLowerCase());
 		const already = filterableTypes.some(t => [...t.aliases, t.name].some(i => aliasesForThisCL.includes(i)));

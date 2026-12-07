@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { itemID } from 'oldschooljs';
 import { FontLibrary } from 'skia-canvas';
 
-import { createCanvas, loadImage, printWrappedText } from '@/lib/canvas/canvasUtil.js';
+import { createCanvas, loadImage } from '@/lib/canvas/canvasUtil.js';
 
 export type ChristmasHead = 'wiseoldman-angry' | 'wiseoldman' | 'elf-sad' | 'elf' | 'santa' | 'santa-mad';
 export type ChristmasAnimationFormat = 'webp' | 'gif' | 'off' | null | undefined;
@@ -21,7 +21,7 @@ const animationCachePath = path.resolve('src/lib/resources/images/anicache');
 const animationCache = new Map<string, Promise<SendableFile>>();
 const font = '16px RuneScape Quill 8';
 FontLibrary.use('RuneScape Quill 8', path.resolve('src/lib/resources/osrs-font-quill-8.ttf'));
-const renderRevision = '2026-12-06-christmas-blue-background-centered-text';
+const renderRevision = '2026-12-06-christmas-four-line-layout';
 const themeSettings: Record<
 	ChatBoxTheme,
 	{ textboxPath: string; titleColor: string; messageColor: string; giftTitle: string }
@@ -30,7 +30,7 @@ const themeSettings: Record<
 		textboxPath: path.resolve('src/lib/resources/images/christmas-chatboxmessage-background.svg'),
 		titleColor: '#810303',
 		messageColor: '#000',
-		giftTitle: 'Christmas Gift'
+		giftTitle: 'Christmas'
 	}
 };
 
@@ -45,6 +45,36 @@ const portraitPrefixes: Record<ChristmasHead, string> = {
 
 function displayName(head: ChristmasHead) {
 	return head.startsWith('wiseoldman') ? 'Wise Old Man' : head.startsWith('santa') ? 'Santa' : 'Christmas Elf';
+}
+
+const MAX_CHAT_LINES = 4;
+
+function wrapChatText(ctx: ReturnType<ReturnType<typeof createCanvas>['getContext']>, text: string, width: number) {
+	const lines: string[] = [];
+	for (const paragraph of text.split(/\r?\n/)) {
+		let line = '';
+		for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+			const candidate = line ? `${line} ${word}` : word;
+			if (line && ctx.measureText(candidate).width > width) {
+				lines.push(line);
+				line = word;
+			} else line = candidate;
+		}
+		if (line) lines.push(line);
+	}
+	return lines;
+}
+
+export function splitChatBoxContent(content: string, head?: ChristmasHead, itemID?: number): string[] {
+	const canvas = createCanvas(519, 142);
+	const ctx = canvas.getContext('2d');
+	ctx.font = font;
+	const hasPortrait = head !== undefined || itemID !== undefined;
+	const width = hasPortrait ? 352 : 495;
+	const lines = wrapChatText(ctx, content, width);
+	const pages: string[] = [];
+	for (let i = 0; i < lines.length; i += MAX_CHAT_LINES) pages.push(lines.slice(i, i + MAX_CHAT_LINES).join('\n'));
+	return pages.length ? pages : [''];
 }
 
 async function rewardItemImage(rewardItem: number, quantity?: number) {
@@ -109,9 +139,21 @@ async function renderFlatMessage({
 	ctx.fillStyle = themeStyle.titleColor;
 	const title = head ? displayName(head) : themeStyle.giftTitle;
 	const titleWidth = Math.floor(ctx.measureText(title).width);
-	ctx.fillText(title, Math.floor(259 - titleWidth / 2), 36);
+	const textLeft = head || rewardItem !== undefined ? 155 : 12;
+	const textWidth = head || rewardItem !== undefined ? 352 : 495;
+	const textCenter = textLeft + textWidth / 2;
+	ctx.fillText(title, Math.floor(textCenter - titleWidth / 2), 36);
 	ctx.fillStyle = themeStyle.messageColor;
-	printWrappedText(ctx, content, 320, 58, 370);
+	const lines = wrapChatText(ctx, content, textWidth);
+	if (lines.length > MAX_CHAT_LINES)
+		throw new Error(`Chat box content exceeds ${MAX_CHAT_LINES} lines; split it with splitChatBoxContent`);
+	for (let index = 0; index < lines.length; index++) {
+		ctx.fillText(
+			lines[index]!,
+			Math.floor(textLeft + (textWidth - ctx.measureText(lines[index]!).width) / 2),
+			58 + index * 18
+		);
+	}
 	const scaled = createCanvas(canvas.width * 2, canvas.height * 2);
 	scaled.getContext('2d').drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, scaled.width, scaled.height);
 	return await scaled.png;

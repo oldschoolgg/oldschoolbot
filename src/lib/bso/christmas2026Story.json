@@ -1,37 +1,34 @@
 {
-	"start": "wind",
+	"start": "opening",
 	"nodes": {
-		"wind": {
-			"head": "wiseoldman",
-			"text": "The North Wind stole the Solstice Spark and buried the village in frost. If we pack the snow into a great wall, we can redirect the gale winds wherever they are needed. Then we can turn them on the North Wind and bring the Spark home. Care to help?",
-			"choices": [{ "label": "Continue", "next": "elf" }, { "label": "Sorry, on your own!", "next": "alone" }]
-		},
-		"elf": {
-			"head": "elf",
-			"text": "At last! I have a list, a bell, and absolutely no plan. Gather snow, find the perfect tree, and bring the star back. In that order. Probably.",
-			"choices": [{ "label": "Continue", "next": "tree" }, { "label": "I found a tree", "next": "santa" }]
-		},
-		"tree": {
-			"head": "elf-sad",
-			"text": "Ah, the Christmas tree! The last one went up in a rather splendid blaze. Have you brought a sensible axe, or shall we see what happens?",
-			"choices": [
-				{ "label": "I will be careful", "next": "santa" },
-				{ "label": "Define sensible", "next": "santa" }
-			]
-		},
-		"santa": {
+		"opening": {
 			"head": "santa-mad",
-			"text": "Those shattered ornaments! What a mess. The elves can mend them once we recover the star. First, gather ten thousand snow to build the great wall. Then we can redirect the gale winds to drive off the North Wind and return the Solstice Spark; then we can save Christmas.",
-			"choices": [{ "label": "Let's save Christmas", "next": "ending" }]
+			"text": "The North Wind has frozen the solstice village and taken the Solstice Spark. I need your help to bring warmth back to everyone.",
+			"choices": [{ "label": "Tell me what happened", "next": "plan" }]
+		},
+		"plan": {
+			"head": "santa-mad",
+			"text": "We can gather snow and build a wall to turn the gale away from the village. Ten thousand snow will get the wall started. Your minion can gather it on trips.",
+			"choices": [{ "label": "What should I do?", "next": "steps" }]
+		},
+		"steps": {
+			"head": "santa-mad",
+			"text": "Gather snow with your minion, then help with the tree. The elf can guide you to a tree and an Adze. The Wise Old Man can help untangle the tinsel. I can help you craft the missing pieces.",
+			"choices": [{ "label": "How do we finish?", "next": "finish" }]
+		},
+		"finish": {
+			"head": "santa-mad",
+			"text": "When the wall is ready, we will turn the gale away and recover the Solstice Spark. Check /christmas goals for our progress, and use /christmas claim when rewards unlock.",
+			"choices": [{ "label": "I’ll help", "next": "ending" }, { "label": "I can’t help", "next": "alone" }]
 		},
 		"alone": {
-			"head": "elf-sad",
-			"text": "A bold strategy. The North Wind appreciates your confidence and has added your name to its little list.",
+			"head": "santa-mad",
+			"text": "I understand. The village will be here if you change your mind.",
 			"choices": []
 		},
 		"ending": {
-			"head": "wiseoldman",
-			"text": "We packed the snow into a great wall and redirected the gale winds wherever they were needed: straight at the North Wind, sending it away. The Solstice Spark is home, and the village is bright again. Santa says the dedicated are Nice. An elf's hair-dryer family confirmed it.",
+			"head": "santa-mad",
+			"text": "Thank you. Every snowflake brings us closer to warmth, and every helping hand brings the Solstice Spark closer to home.",
 			"choices": []
 		}
 	}

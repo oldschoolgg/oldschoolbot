@@ -200,7 +200,7 @@ export async function claimChristmasCraftReward(user: MUser, interaction?: MInte
 		return christmasCraftRewardAct(
 			item,
 			broken
-				? 'Zak the Yak smashed the replacement ornaments too. Give him two days to find another set.'
+				? 'Zak the Yak smashed the replacement ornaments too. Give him a few more days to find another set.'
 				: 'You finally have a fresh set of ornaments for the branches.',
 			broken
 		);

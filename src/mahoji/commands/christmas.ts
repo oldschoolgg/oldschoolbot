@@ -1,4 +1,3 @@
-import { BSOItem } from '@/lib/bso/BSOItem.js';
 import {
 	christmasDayRewards,
 	christmasGoalRewards,
@@ -13,9 +12,14 @@ import storyTree from '@/lib/bso/christmas2026Story.json' with { type: 'json' };
 
 import { ButtonBuilder, ButtonStyle, collectSingleInteraction, SpecialResponse } from '@oldschoolgg/discord';
 import { getNextUTCReset, Time } from '@oldschoolgg/toolkit';
-import { Bank, Items, itemID } from 'oldschooljs';
+import { Bank, itemID } from 'oldschooljs';
 
-import { type ChristmasHead, chatBoxMessage, isAnimationFormat } from '@/lib/canvas/chatBoxMessage.js';
+import {
+	type ChristmasHead,
+	chatBoxMessage,
+	isAnimationFormat,
+	splitChatBoxContent
+} from '@/lib/canvas/chatBoxMessage.js';
 
 async function runChristmasStory(interaction: MInteraction, user: MUser) {
 	let nodeId = storyTree.start;
@@ -24,97 +28,85 @@ async function runChristmasStory(interaction: MInteraction, user: MUser) {
 	let messageId: string | undefined;
 	while (true) {
 		const node = storyTree.nodes[nodeId as keyof typeof storyTree.nodes];
-		const file = await chatBoxMessage({
-			head: node.head as ChristmasHead,
-			content: node.text,
-			format: isAnimationFormat(user.user.animation_format) ? user.user.animation_format : undefined
-		});
-		const buttons = node.choices.map((choice, index) =>
-			new ButtonBuilder()
-				.setCustomId(`${messageIdPrefix}${nodeId}_${index}`)
-				.setLabel(choice.label)
-				.setStyle(index === 0 ? ButtonStyle.Primary : ButtonStyle.Secondary)
-		);
-		if (!messageId) {
-			const response = await interaction.replyWithResponse({
-				content: '',
-				files: [file],
-				components: buttons,
-				withResponse: true
+		const pages = splitChatBoxContent(node.text, node.head as ChristmasHead);
+		let pageIndex = 0;
+		while (true) {
+			const file = await chatBoxMessage({
+				head: node.head as ChristmasHead,
+				content: pages[pageIndex]!,
+				format: isAnimationFormat(user.user.animation_format) ? user.user.animation_format : undefined
 			});
-			messageId = response?.message_id;
-		} else {
-			await interaction.baseEditReply({
-				content: '',
-				files: [file],
-				components: buttons,
-				clearAttachments: true
-			});
-		}
-		if (!node.choices.length || !messageId) return SpecialResponse.RespondedManually;
-		const remainingTime = interactionDeadline - Date.now();
-		const selected =
-			remainingTime > 0
-				? await collectSingleInteraction({
-						interaction,
-						messageId,
-						channelId: interaction.channelId,
-						users: [user.id],
-						timeoutMs: remainingTime
-					})
-				: undefined;
-		if (!selected) {
-			const leaveChoice = node.choices.find(choice =>
-				/\b(no|cancel|leave|quit|sorry|on your own)\b/i.test(choice.label)
+			const choices = pageIndex < pages.length - 1 ? [{ label: 'Continue', next: nodeId }] : node.choices;
+			const buttons = choices.map((choice, index) =>
+				new ButtonBuilder()
+					.setCustomId(`${messageIdPrefix}${nodeId}_${pageIndex}_${index}`)
+					.setLabel(choice.label)
+					.setStyle(index === 0 ? ButtonStyle.Primary : ButtonStyle.Secondary)
 			);
-			if (leaveChoice) {
-				nodeId = leaveChoice.next;
+			if (!messageId) {
+				const response = await interaction.replyWithResponse({
+					content: '',
+					files: [file],
+					components: buttons,
+					withResponse: true
+				});
+				messageId = response?.message_id;
+			} else {
+				await interaction.baseEditReply({
+					content: '',
+					files: [file],
+					components: buttons,
+					clearAttachments: true
+				});
+			}
+			if (!choices.length || !messageId) return SpecialResponse.RespondedManually;
+			const remainingTime = interactionDeadline - Date.now();
+			const selected =
+				remainingTime > 0
+					? await collectSingleInteraction({
+							interaction,
+							messageId,
+							channelId: interaction.channelId,
+							users: [user.id],
+							timeoutMs: remainingTime
+						})
+					: undefined;
+			if (!selected) {
+				await interaction.baseEditReply({ components: [] });
+				return SpecialResponse.RespondedManually;
+			}
+			await selected.silentButtonAck();
+			const parts = selected.customId?.split('_') ?? [];
+			const choiceIndex = Number(parts.at(-1));
+			const selectedPage = Number(parts.at(-2));
+			if (selectedPage < pages.length - 1) {
+				pageIndex++;
 				continue;
 			}
-			await interaction.baseEditReply({ components: [] });
-			return SpecialResponse.RespondedManually;
+			const choice = node.choices[choiceIndex];
+			if (!choice) {
+				await interaction.baseEditReply({ components: [] });
+				return SpecialResponse.RespondedManually;
+			}
+			nodeId = choice.next;
+			break;
 		}
-		await selected.silentButtonAck();
-		const choiceIndex = Number(selected.customId?.split('_').at(-1));
-		const choice = node.choices[choiceIndex];
-		if (!choice) {
-			await interaction.baseEditReply({ components: [] });
-			return SpecialResponse.RespondedManually;
-		}
-		nodeId = choice.next;
 	}
 }
-
-const treeParts = [
-	BSOItem.CHRISTMAS_TREE_STAND,
-	BSOItem.CHRISTMAS_TREE_BASE,
-	BSOItem.CHRISTMAS_TREE,
-	BSOItem.SHATTERED_ORNAMENTS,
-	BSOItem.TANGLED_TINSEL,
-	BSOItem.CHRISTMAS_TREE_STAR
-];
-const niceTeaser =
-	'Santa considers dedicated players “Nice” this year. Confirmed 100% second-hand from a real elf fanatic... well, his hair dryer... actually, the hair dryer’s mum. It was five o’clock somewhere, if you know what I mean....';
 
 export const christmasCommand = defineCommand({
 	name: 'christmas',
 	description: 'Join the Christmas event, check the shared snow goal, or claim rewards.',
 	flags: ['REQUIRES_LOCK'],
 	options: [
-		{
-			type: 'String',
-			name: 'action',
-			description: 'What would you like to do?',
-			required: false,
-			choices: ['daily', 'story', 'goals', 'claim', 'assemble'].map(action => ({
-				name: action,
-				value: action
-			}))
-		}
+		{ type: 'Subcommand', name: 'daily', description: 'Claim today’s Christmas reward.' },
+		{ type: 'Subcommand', name: 'story', description: 'Hear Santa’s account of the Christmas event.' },
+		{ type: 'Subcommand', name: 'goals', description: 'Check shared Christmas progress.' },
+		{ type: 'Subcommand', name: 'claim', description: 'Claim unlocked Christmas rewards.' },
+		{ type: 'Subcommand', name: 'assemble', description: 'Inspect the Christmas assembly.' }
 	],
 	run: async ({ user, interaction, options }) => {
-		const action = options.action ?? 'daily';
-		if (action === 'daily' || action === 'day') {
+		if (options.daily) {
 			const settings = getUserChristmas(user);
 			const claimed = settings.claimed!;
 			const claimedCount =
@@ -143,17 +135,23 @@ export const christmasCommand = defineCommand({
 				daysClaimed: claimedCount + 1,
 				lastClaimDay: claimedCount === 0 ? undefined : day
 			});
-			const file = await chatBoxMessage({
-				itemID: itemID(reward.item),
-				content: `Day ${claimedCount + 1} of 12: ${reward.message} You received ${quantity.toLocaleString()} × ${reward.item}.${claimedCount + 1 < christmasDayRewards.length ? '' : ' Merry Christmas!'}`,
-				quantity: reward.qty,
-				format: isAnimationFormat(user.user.animation_format) ? user.user.animation_format : undefined
-			});
-			return { content: '', files: [file] };
+			const content = `Day ${claimedCount + 1} of 12: ${reward.message} You received ${quantity.toLocaleString()} × ${reward.item}.${claimedCount + 1 < christmasDayRewards.length ? '' : ' Merry Christmas!'}`;
+			const pages = splitChatBoxContent(content, undefined, itemID(reward.item));
+			const files = await Promise.all(
+				pages.map(page =>
+					chatBoxMessage({
+						itemID: itemID(reward.item),
+						content: page,
+						quantity: reward.qty,
+						format: isAnimationFormat(user.user.animation_format) ? user.user.animation_format : undefined
+					})
+				)
+			);
+			return { content: '', files };
 		}
-		if (action === 'story') return runChristmasStory(interaction, user);
+		if (options.story) return runChristmasStory(interaction, user);
 
-		if (action === 'goals') {
+		if (options.goals) {
 			const total = await getChristmasSnow();
 			const personal = getUserChristmasSnow(user);
 			const finalGoal = christmasGoalRewards[christmasGoalRewards.length - 1].snow;
@@ -164,15 +162,14 @@ export const christmasCommand = defineCommand({
 			const image = await getCachedChristmasImage();
 			if (image) {
 				return {
-					content: `Your minion has gathered ${personal.toLocaleString()} snow. Together, we have ${total.toLocaleString()} / ${finalGoal.toLocaleString()}. ${eventStory}\n\n${niceTeaser}`,
+					content: `Your minion has gathered ${personal.toLocaleString()} snow. Together, we have ${total.toLocaleString()} / ${finalGoal.toLocaleString()}. ${eventStory}`,
 					files: [{ name: 'christmas-goals.png', buffer: image }]
 				};
 			}
 			await interaction.replyWithResponse({
 				content:
 					`Your minion has ${personal.toLocaleString()} snow; the team has ${total.toLocaleString()} gathered. ` +
-					`${eventStory} I’ll bring back the festive tally shortly.\n\n` +
-					`${niceTeaser}\n\n❄️ **Generating image.....** Oooh are you excited??? 🎄`
+					`${eventStory} I’ll bring back the festive tally shortly.\n\n❄️ **Generating image...**`
 			});
 			const generated = generateChristmasImage(total);
 			const delay = new Promise<void>(resolve => setTimeout(resolve, 10_000));
@@ -181,20 +178,11 @@ export const christmasCommand = defineCommand({
 			return SpecialResponse.RespondedManually;
 		}
 
-		if (action === 'assemble') {
-			const bank = new Bank(user.bank);
-			const missing = treeParts.filter(id => bank.amount(id) < 1);
-			if (missing.length)
-				return `The finished tree needs every piece: ${missing.map(id => Items.getOrThrow(id).name).join(', ')}.`;
-			const materials = new Bank();
-			for (const id of treeParts) materials.add(id);
-			await user.transactItems({
-				itemsToRemove: materials,
-				itemsToAdd: new Bank().add(BSOItem.FINISHED_CHRISTMAS_TREE),
-				collectionLog: true
-			});
-			return 'You fit the stand, base, evergreen, shattered ornaments, tangled tinsel, and star together into a finished Christmas tree.';
+		if (options.assemble) {
+			const file = await chatBoxMessage({ content: 'I wonder what this does?' });
+			return { content: '', files: [file] };
 		}
+		if (!options.claim) return 'Choose a Christmas action.';
 
 		const total = await getChristmasSnow();
 		const personal = getUserChristmasSnow(user);

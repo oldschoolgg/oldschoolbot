@@ -5,7 +5,8 @@ import {
 	type ChatBoxTheme,
 	type ChristmasHead,
 	chatBoxMessage,
-	isAnimationFormat
+	isAnimationFormat,
+	splitChatBoxContent
 } from '@/lib/canvas/chatBoxMessage.js';
 
 export type ChatBoxButton = { type: 'NEXT' | 'CANCEL' | 'OK'; name: string };
@@ -32,70 +33,79 @@ export async function playAct({ interaction, user, act }: { interaction: MIntera
 	let messageId: string | undefined;
 
 	for (const [sceneIndex, scene] of act.scenes.entries()) {
-		const files: SendableFile[] = [];
-		if (scene.image) files.push(scene.image);
-		else if (scene.animatedChatHead || scene.awardedItem !== undefined) {
-			files.push(
-				await chatBoxMessage({
-					content: scene.message ?? '',
-					head: scene.animatedChatHead,
-					itemID: scene.awardedItem,
-					quantity: scene.quantity,
-					format,
-					theme
-				})
-			);
-		}
-		const buttons = (scene.buttons ?? []).map((button, buttonIndex) =>
-			new ButtonBuilder()
-				.setCustomId(`${messageIdPrefix}${sceneIndex}_${buttonIndex}`)
-				.setLabel(button.name)
-				.setStyle(
-					button.type === 'CANCEL'
-						? ButtonStyle.Danger
-						: button.type === 'OK'
-							? ButtonStyle.Success
-							: ButtonStyle.Primary
-				)
-		);
-		if (!messageId) {
-			const response = await interaction.replyWithResponse({
-				content: scene.animatedChatHead || scene.awardedItem !== undefined ? '' : (scene.message ?? ''),
-				files,
-				components: buttons,
-				withResponse: true
-			});
-			messageId = response?.message_id;
-		} else {
-			await interaction.baseEditReply({
-				content: scene.animatedChatHead || scene.awardedItem !== undefined ? '' : (scene.message ?? ''),
-				files,
-				components: buttons,
-				clearAttachments: true
-			});
-		}
-		if (!messageId) return SpecialResponse.RespondedManually;
-		if (!buttons.length) continue;
-		const remainingTime = interactionDeadline - Date.now();
-		const selected =
-			remainingTime > 0
-				? await collectSingleInteraction({
-						interaction,
-						messageId,
-						channelId: interaction.channelId,
-						users: [user.id],
-						timeoutMs: remainingTime
+		const hasChatBox =
+			!scene.image && (scene.message !== undefined || scene.animatedChatHead || scene.awardedItem !== undefined);
+		const pages = hasChatBox
+			? splitChatBoxContent(scene.message ?? '', scene.animatedChatHead, scene.awardedItem)
+			: [scene.message ?? ''];
+		for (const [pageIndex, page] of pages.entries()) {
+			const files: SendableFile[] = [];
+			if (scene.image) files.push(scene.image);
+			else if (hasChatBox) {
+				files.push(
+					await chatBoxMessage({
+						content: page,
+						head: scene.animatedChatHead,
+						itemID: scene.awardedItem,
+						quantity: scene.quantity,
+						format,
+						theme
 					})
-				: undefined;
-		if (!selected) {
-			await interaction.baseEditReply({ components: [] });
-			return SpecialResponse.RespondedManually;
-		}
-		await selected.silentButtonAck();
-		const buttonIndex = Number(selected.customId?.split('_').at(-1));
-		if (scene.buttons?.[buttonIndex]?.type === 'CANCEL') {
-			await interaction.baseEditReply({ components: [] });
-			return SpecialResponse.RespondedManually;
+				);
+			}
+			const pageButtons =
+				pageIndex < pages.length - 1 ? [{ type: 'NEXT' as const, name: 'Continue' }] : (scene.buttons ?? []);
+			const buttons = pageButtons.map((button, buttonIndex) =>
+				new ButtonBuilder()
+					.setCustomId(`${messageIdPrefix}${sceneIndex}_${buttonIndex}`)
+					.setLabel(button.name)
+					.setStyle(
+						button.type === 'CANCEL'
+							? ButtonStyle.Danger
+							: button.type === 'OK'
+								? ButtonStyle.Success
+								: ButtonStyle.Primary
+					)
+			);
+			if (!messageId) {
+				const response = await interaction.replyWithResponse({
+					content: hasChatBox ? '' : (scene.message ?? ''),
+					files,
+					components: buttons,
+					withResponse: true
+				});
+				messageId = response?.message_id;
+			} else {
+				await interaction.baseEditReply({
+					content: hasChatBox ? '' : (scene.message ?? ''),
+					files,
+					components: buttons,
+					clearAttachments: true
+				});
+			}
+			if (!messageId) return SpecialResponse.RespondedManually;
+			if (!buttons.length) continue;
+			const remainingTime = interactionDeadline - Date.now();
+			const selected =
+				remainingTime > 0
+					? await collectSingleInteraction({
+							interaction,
+							messageId,
+							channelId: interaction.channelId,
+							users: [user.id],
+							timeoutMs: remainingTime
+						})
+					: undefined;
+			if (!selected) {
+				await interaction.baseEditReply({ components: [] });
+				return SpecialResponse.RespondedManually;
+			}
+			await selected.silentButtonAck();
+			const buttonIndex = Number(selected.customId?.split('_').at(-1));
+			if (pageIndex === pages.length - 1 && scene.buttons?.[buttonIndex]?.type === 'CANCEL') {
+				await interaction.baseEditReply({ components: [] });
+				return SpecialResponse.RespondedManually;
+			}
 		}
 	}
 	await interaction.baseEditReply({ components: [] });

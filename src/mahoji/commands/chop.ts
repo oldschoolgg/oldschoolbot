@@ -51,7 +51,7 @@ async function runInfernoAdzeTreeScene(interaction: MInteraction, user: MUser) {
 	if (!takeHome) {
 		const quiet = await chatBoxMessage({
 			head: 'elf-sad',
-			content: 'The forest goes quiet.',
+			content: 'The forest falls silent.',
 			format: animationFormat
 		});
 		await interaction.baseEditReply({ content: '', files: [quiet], clearAttachments: true, components: [] });
@@ -75,7 +75,7 @@ async function runInfernoAdzeTreeScene(interaction: MInteraction, user: MUser) {
 	const burnMessage = await chatBoxMessage({
 		head: 'elf',
 		content:
-			'So you torched the Christmas tree with your fiery adze! What a spectacular blaze. Even the ashes have a certain charm, don’t you think?',
+			'....but your fiery adze left her cremated in a pile of soul ash and dust. You definitely heard a faint, then a shrill scream... finally a soft cry as the flames enveloped her arms and limbs. 💀',
 		format: animationFormat
 	});
 	await interaction.baseEditReply({
@@ -108,7 +108,7 @@ async function runInfernoAdzeTreeScene(interaction: MInteraction, user: MUser) {
 	await oops.silentButtonAck();
 	const silent = await chatBoxMessage({
 		head: 'elf',
-		content: 'The smoke clears. What a fascinating experiment!',
+		content: 'The forest falls silent.',
 		format: animationFormat
 	});
 	await interaction.baseEditReply({ content: '', files: [silent], clearAttachments: true, components: [] });
