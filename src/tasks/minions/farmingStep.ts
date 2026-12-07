@@ -7,6 +7,7 @@ import type { CropUpgradeType } from '@/prisma/main/enums.js';
 import chatHeadImage from '@/lib/canvas/chatHeadImage.js';
 import { combatAchievementTripEffect } from '@/lib/combat_achievements/combatAchievements.js';
 import { BitField } from '@/lib/constants.js';
+import { sampleConsecutiveEvents } from '@/lib/skilling/functions/geometricRoll.js';
 import { Farming, type PatchTypes } from '@/lib/skilling/skills/farming/index.js';
 import {
 	farmingBoostMessages,
@@ -293,12 +294,7 @@ function calculateAlivePlants(
 	const stages = Math.max(0, plantToHarvest.numOfStages - 1);
 	let quantityDead = 0;
 	for (let plantIndex = 0; plantIndex < patchType.lastQuantity; plantIndex++) {
-		const survivedStages =
-			survivalChance >= 1
-				? stages
-				: survivalChance > 0
-					? Math.floor(Math.log(Math.max(Number.EPSILON, 1 - rng.randFloat(0, 1))) / Math.log(survivalChance))
-					: 0;
+		const survivedStages = Math.min(stages, sampleConsecutiveEvents(survivalChance, rng));
 		if (survivedStages < stages) quantityDead++;
 	}
 
@@ -370,14 +366,11 @@ async function calculateHarvestLoot(options: {
 		if (plantToHarvest.seedType === 'bush') lives = 4;
 		cropYield = 0;
 		for (let k = 0; k < alivePlants; k++) {
-			// Replace the infinite loop-able code with natural log
 			let savedLives = 0;
 			if (chanceToSaveLife > 0) {
+				// Each life has an independent chance to be saved again, so count that streak directly.
 				for (let life = 0; life < lives; life++) {
-					savedLives += Math.floor(
-						Math.log(Math.max(Number.EPSILON, 1 - rng.randFloat(0, 1))) /
-							Math.log(chanceToSaveLife)
-					);
+					savedLives += sampleConsecutiveEvents(chanceToSaveLife, rng);
 				}
 			}
 			cropYield += lives + savedLives;
@@ -503,10 +496,7 @@ function calculateWoodcuttingOutcome(options: {
 
 	const chanceToContinue = Math.min(1, Math.max(0, 1 - depletionChance));
 	for (let treeIndex = 0; treeIndex < alivePlants; treeIndex++) {
-		const continuingLogs =
-			chanceToContinue > 0
-				? Math.floor(Math.log(Math.max(Number.EPSILON, 1 - rng.randFloat(0, 1))) / Math.log(chanceToContinue))
-				: 0;
+		const continuingLogs = sampleConsecutiveEvents(chanceToContinue, rng);
 		const logsFromTree = Math.min(cappedLogsPerTree, continuingLogs + 1);
 		totalLogs += logsFromTree;
 	}
