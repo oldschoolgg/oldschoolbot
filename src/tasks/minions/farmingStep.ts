@@ -461,29 +461,20 @@ async function calculateHarvestLoot(options: {
 		cropYield = 0;
 		const livesHolder = lives;
 		for (let k = 0; k < alivePlants; k++) {
-			lives = livesHolder;
-			const lifeRolls: number[] = [];
-			while (lives > 0 && lifeRolls.length < MAX_DEATH_ROLLS) {
-				const roll = rng.randFloat(0, 1);
-				lifeRolls.push(roll);
-				if (roll > chanceToSaveLife) {
-					lives -= 1;
-					cropYield += 1;
-				} else {
-					cropYield += 1;
+			// Each roll either yields one crop and consumes a life, or yields one crop
+			// and preserves it. Sample the equivalent geometric distribution directly
+			// so high save chances do not require dozens of loop iterations or truncate
+			// the expected harvest at the safety limit.
+			let savedLives = 0;
+			if (chanceToSaveLife > 0) {
+				for (let life = 0; life < livesHolder; life++) {
+					savedLives += Math.floor(
+						Math.log(Math.max(Number.EPSILON, 1 - rng.randFloat(0, 1))) /
+							Math.log(chanceToSaveLife)
+					);
 				}
 			}
-			if (lives > 0 && lifeRolls.length >= MAX_DEATH_ROLLS) {
-				Logging.logDebug(
-					[
-						`Farming life-roll safety cap reached for ${plantToHarvest.name} (plant ${k + 1}/${alivePlants}).`,
-						`Recorded ${lifeRolls.length} rolls with chanceToSaveLife=${chanceToSaveLife}.`,
-						'For each roll, roll > chanceToSaveLife consumes one life; roll <= chanceToSaveLife saves the life.',
-						'Both outcomes add one crop; saved lives repeat until a life is consumed.',
-						`Rolls: ${JSON.stringify(lifeRolls)}`
-					].join(' ')
-				);
-			}
+			cropYield += livesHolder + savedLives;
 		}
 	}
 
