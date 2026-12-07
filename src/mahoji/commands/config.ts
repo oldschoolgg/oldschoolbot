@@ -18,6 +18,7 @@ import { Bank, type ItemBank, Items } from 'oldschooljs';
 import { clamp } from 'remeda';
 
 import type { activity_type_enum } from '@/prisma/main/enums.js';
+import { cachedAutocomplete, invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import { choicesOf, itemOption } from '@/discord/index.js';
 import { CanvasModule } from '@/lib/canvas/CanvasModule.js';
 import { gearImages } from '@/lib/canvas/gearImageData.js';
@@ -552,6 +553,7 @@ export async function pinTripCommand(user: MUser, tripId: string | undefined, cu
 			data: trip.data as object
 		}
 	});
+	invalidateAutocompleteCache(user.id, 'trips');
 
 	return `You pinned a ${trip.type} trip. You can now see it in your buttons.`;
 }
@@ -560,6 +562,7 @@ async function unpinTripCommand(user: MUser, tripId: string | undefined) {
 	const trip = await prisma.pinnedTrip.findFirst({ where: { id: tripId, user_id: user.id } });
 	if (!trip) return 'Invalid trip.';
 	await prisma.pinnedTrip.delete({ where: { id: trip.id } });
+	invalidateAutocompleteCache(user.id, 'trips');
 	return `You unpinned a ${trip.activity_type} trip.`;
 }
 
@@ -668,19 +671,28 @@ function configOptions() {
 							name: 'name',
 							description: 'The setting you want to toggle on/off.',
 							required: true,
-							autocomplete: async ({ value, user }: StringAutoComplete) => {
-								const bitfield = user.bitfield;
-								return userBitToggles
-									.filter(i => {
-										if ((!i.userConfigurable || i.protected) && !user.isAdmin) return false;
-										if (!value) return true;
-										return cleanString(i.name).includes(cleanString(value));
-									})
-									.map(i => ({
-										name: `${i.name} (Currently ${bitfield.includes(i.bit) ? 'On' : 'Off'})`,
-										value: i.name
+							autocomplete: cachedAutocomplete({
+								async load({ getUser }) {
+									const user = await getUser();
+									return userBitToggles.map(setting => ({
+										setting,
+										enabled: user.bitfield.includes(setting.bit)
 									}));
-							}
+								},
+								match(candidates, { value, userId }) {
+									return candidates
+										.filter(
+											({ setting }) =>
+												(globalConfig.adminUserIDs.includes(userId) ||
+													(setting.userConfigurable && !setting.protected)) &&
+												(!value || cleanString(setting.name).includes(cleanString(value)))
+										)
+										.map(({ setting, enabled }) => ({
+											name: `${setting.name} (Currently ${enabled ? 'On' : 'Off'})`,
+											value: setting.name
+										}));
+								}
+							})
 						}
 					]
 				},
@@ -706,11 +718,25 @@ function configOptions() {
 							name: 'input',
 							description: 'The option you want to add/remove.',
 							required: false,
-							autocomplete: async ({ value }: StringAutoComplete) => {
-								return CombatOptionsArray.filter(i =>
-									!value ? true : i.name.toLowerCase().includes(value.toLowerCase())
-								).map(i => ({ name: i.name, value: i.name }));
-							}
+							autocomplete: cachedAutocomplete({
+								async load({ getUser }) {
+									return new Set((await getUser()).user.combat_options);
+								},
+								match(enabled, { value, options }) {
+									const action = options.action;
+									if (action === 'list' || action === 'help') return [];
+									const query = value?.toLowerCase() ?? '';
+									return CombatOptionsArray.filter(option => {
+										if (action === 'add' && enabled.has(option.id)) return false;
+										if (action === 'remove' && !enabled.has(option.id)) return false;
+										return (
+											!query ||
+											option.name.toLowerCase().includes(query) ||
+											option.aliases?.some(alias => alias.toLowerCase().includes(query))
+										);
+									}).map(option => ({ name: option.name, value: option.name }));
+								}
+							})
 						}
 					]
 				},
@@ -814,17 +840,17 @@ function configOptions() {
 							name: 'remove',
 							description: 'Remove an item from your favorite birdhouse seeds.',
 							required: false,
-							autocomplete: async ({ value, user }: StringAutoComplete) => {
-								return birdhouseSeeds
-									.filter(i => {
-										if (!user.user.favorite_bh_seeds.includes(i.item.id)) return false;
-										return !value ? true : stringMatches(i.item.name, value);
-									})
-									.map(i => ({
-										name: `${i.item.name}`,
-										value: i.item.id.toString()
-									}));
-							}
+							autocomplete: cachedAutocomplete({
+								async load({ getUser }) {
+									const user = await getUser();
+									return birdhouseSeeds.filter(seed => user.user.favorite_bh_seeds.includes(seed.item.id));
+								},
+								match(candidates, { value }) {
+									return candidates
+										.filter(seed => !value || cleanString(seed.item.name).includes(cleanString(value)))
+										.map(seed => ({ name: seed.item.name, value: String(seed.item.id) }));
+								}
+							})
 						},
 						{
 							type: 'Boolean',
@@ -870,22 +896,20 @@ function configOptions() {
 							name: 'remove',
 							description: 'Remove an item from your favorite food.',
 							required: false,
-							autocomplete: async ({ value, user }: StringAutoComplete) => {
-								const rawFood = Eatables.filter(i => i.raw).map(i => Items.getItem(i.raw!)!);
-								const allFood = Eatables.map(i => {
-									return { name: i.name, id: i.id };
-								});
-								allFood.push(...rawFood);
-								return allFood
-									.filter(i => {
-										if (!user.user.favorite_food.includes(i.id)) return false;
-										return !value ? true : i.name.toLowerCase().includes(value.toLowerCase());
-									})
-									.map(i => ({
-										name: `${i.name}`,
-										value: i.id.toString()
-									}));
-							}
+							autocomplete: cachedAutocomplete({
+								async load({ getUser }) {
+									const user = await getUser();
+									const rawFood = Eatables.filter(i => i.raw).map(i => Items.getItem(i.raw!)!);
+									const allFood = Eatables.map(i => ({ name: i.name, id: i.id }));
+									allFood.push(...rawFood);
+									return allFood.filter(i => user.user.favorite_food.includes(i.id));
+								},
+								match(candidates, { value }) {
+									return candidates
+										.filter(i => !value || i.name.toLowerCase().includes(value.toLowerCase()))
+										.map(i => ({ name: i.name, value: i.id.toString() }));
+								}
+							})
 						},
 						{
 							type: 'Boolean',
@@ -974,24 +998,24 @@ function configOptions() {
 							name: 'trip',
 							description: 'The trip you want to pin.',
 							required: false,
-							autocomplete: async ({ user }: StringAutoComplete) => {
-								const res = await prisma.$queryRawUnsafe<
-									{ type: activity_type_enum; data: object; id: number; finish_date: string }[]
-								>(`
-SELECT DISTINCT ON (activity.type) activity.type, activity.data, activity.id, activity.finish_date
+			autocomplete: cachedAutocomplete({
+				cacheGroup: 'trips',
+				load({ userId }) {
+					return prisma.$queryRaw<{ type: activity_type_enum; id: number; finish_date: Date }[]>`
+SELECT DISTINCT ON (type) type, id, finish_date
 FROM activity
 WHERE finish_date > now() - INTERVAL '14 days'
-AND user_id = '${user.id}'::bigint
-ORDER BY activity.type, finish_date DESC
-LIMIT 20;
-;`);
-								return res.map(i => ({
-									name: `${i.type} (Finished ${formatDuration(
-										Date.now() - new Date(i.finish_date).getTime()
-									)} ago)`,
-									value: i.id.toString()
-								}));
-							}
+AND user_id = ${BigInt(userId)}
+ORDER BY type, finish_date DESC
+LIMIT 20;`;
+				},
+				match(trips) {
+					return trips.map(trip => ({
+						name: `${trip.type} (Finished ${formatDuration(Date.now() - trip.finish_date.getTime())} ago)`,
+						value: trip.id.toString()
+					}));
+				}
+			})
 						},
 						{
 							type: 'String',
@@ -1004,13 +1028,18 @@ LIMIT 20;
 							name: 'unpin_trip',
 							description: 'The trip you want to unpin.',
 							required: false,
-							autocomplete: async ({ user }: StringAutoComplete) => {
-								const res = await prisma.pinnedTrip.findMany({ where: { user_id: user.id } });
-								return res.map(i => ({
-									name: `${i.activity_type}${i.custom_name ? `- ${i.custom_name}` : ''}`,
-									value: i.id.toString()
-								}));
-							}
+			autocomplete: cachedAutocomplete({
+				cacheGroup: 'trips',
+				load({ userId }) {
+					return prisma.pinnedTrip.findMany({ where: { user_id: userId } });
+				},
+				match(trips) {
+					return trips.map(trip => ({
+						name: `${trip.activity_type}${trip.custom_name ? `- ${trip.custom_name}` : ''}`,
+						value: trip.id.toString()
+					}));
+				}
+			})
 						}
 					]
 				},

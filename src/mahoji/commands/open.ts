@@ -1,11 +1,12 @@
-import { truncateString } from '@oldschoolgg/toolkit';
+import { stringMatches, truncateString } from '@oldschoolgg/toolkit';
 import { clamp } from 'remeda';
 
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { allOpenables, allOpenablesIDs } from '@/lib/openables.js';
 import {
 	abstractedOpenCommand,
 	abstractedOpenUntilCommand,
-	OpenUntilItems
+	userOpenUntilItems
 } from '@/mahoji/lib/abstracted_commands/openCommand.js';
 
 export const openCommand = defineCommand({
@@ -17,21 +18,27 @@ export const openCommand = defineCommand({
 			name: 'name',
 			description: 'The thing you want to open.',
 			required: false,
-			autocomplete: async ({ value, user }: StringAutoComplete) => {
-				return user.bank
-					.items()
-					.filter(i => allOpenablesIDs.has(i[0].id))
-					.filter(i => {
-						if (!value) return true;
-						const openable = allOpenables.find(o => o.id === i[0].id);
+			autocomplete: cachedAutocomplete({
+				async load({ getUser }) {
+					return (await getUser()).bank.items().filter(i => allOpenablesIDs.has(i[0].id));
+				},
+				match(candidates, { value }) {
+					return candidates
+						.filter(([item]) => {
+							if (!value) return true;
+							const openable = allOpenables.find(o => o.id === item.id);
 						if (!openable) return false;
-						return [i[0].name.toLowerCase(), ...openable.aliases].some(val =>
+						return [item.name.toLowerCase(), ...openable.aliases].some(val =>
 							val.toLowerCase().includes(value.toLowerCase())
 						);
-					})
-					.map(i => ({ name: `${i[0].name} (${i[1]}x Owned)`, value: i[0].name.toLowerCase() }))
-					.concat([{ name: 'All (Open Everything)', value: 'all' }]);
-			}
+						})
+						.map(([item, quantity]) => ({
+							name: `${item.name} (${quantity}x Owned)`,
+							value: item.name.toLowerCase()
+						}))
+						.concat([{ name: 'All (Open Everything)', value: 'all' }]);
+				}
+			})
 		},
 		{
 			type: 'Integer',
@@ -46,13 +53,24 @@ export const openCommand = defineCommand({
 			name: 'open_until',
 			description: 'Keep opening items until you get this item.',
 			required: false,
-			autocomplete: async ({ value }: StringAutoComplete) => {
-				if (!value) return OpenUntilItems.map(i => ({ name: i.name, value: i.name }));
-				return OpenUntilItems.filter(i => i.name.toLowerCase().includes(value.toLowerCase())).map(i => ({
-					name: i.name,
-					value: i.name
-				}));
-			}
+			autocomplete: cachedAutocomplete({
+				async load({ getUser }) {
+					const user = await getUser();
+					return { user, allTargets: userOpenUntilItems(user) };
+				},
+				match({ user, allTargets }, { value, options }) {
+					const name = options.name;
+					const selected = name
+						? allOpenables.find(openable =>
+								[openable.openedItem.name, ...openable.aliases].some(alias => stringMatches(alias, name))
+							)
+						: undefined;
+					const candidates = selected ? userOpenUntilItems(user, selected) : allTargets;
+					return candidates
+						.filter(i => !value || i.name.toLowerCase().includes(value.toLowerCase()))
+						.map(i => ({ name: i.name, value: i.name }));
+				}
+			})
 		},
 		{
 			type: 'Integer',

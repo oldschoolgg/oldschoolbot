@@ -57,6 +57,12 @@ import { Bank, type ItemBank, Items, toKMB } from 'oldschooljs';
 
 import { economy_transaction_type } from '@/prisma/main/enums.js';
 import type { ClientStorage } from '@/prisma/main.js';
+import {
+	ADMIN_COMMAND_NAME,
+	autocompleteCommandPaths,
+	commandPathIndex,
+	findCommandPath
+} from '@/discord/commands/commandPaths.js';
 import { bulkUpdateCommands, choicesOf, itemOption } from '@/discord/index.js';
 import {
 	bitfieldCanUserManipulate,
@@ -1345,26 +1351,21 @@ export const adminCommand = defineCommand({
 				{
 					type: 'String',
 					name: 'disable',
-					description: 'The command to disable',
+					description: 'The command path to disable, such as gear:pet:change',
 					required: false,
 					autocomplete: async ({ value }: StringAutoComplete) => {
 						const disabledCommands = await Cache.getDisabledCommands();
-						return globalClient.allCommands
-							.filter(i => !disabledCommands.includes(i.name))
-							.filter(i => (!value ? true : i.name.toLowerCase().includes(value.toLowerCase())))
-							.map(i => ({ name: i.name, value: i.name }));
+						return autocompleteCommandPaths(commandPathIndex, value, disabledCommands, 'disable');
 					}
 				},
 				{
 					type: 'String',
 					name: 'enable',
-					description: 'The command to enable',
+					description: 'The command path to enable, such as gear:pet:change',
 					required: false,
-					autocomplete: async () => {
+					autocomplete: async ({ value }: StringAutoComplete) => {
 						const disabledCommands = await Cache.getDisabledCommands();
-						return globalClient.allCommands
-							.filter(i => disabledCommands.includes(i.name))
-							.map(i => ({ name: i.name, value: i.name }));
+						return autocompleteCommandPaths(commandPathIndex, value, disabledCommands, 'enable');
 					}
 				}
 			]
@@ -1746,30 +1747,18 @@ export const adminCommand = defineCommand({
 		}
 
 		if (options.command) {
-			const { disable } = options.command;
-			const { enable } = options.command;
-
-			const currentDisabledCommands = await Cache.getDisabledCommands();
-
-			const command = globalClient.allCommands.find(c => stringMatches(c.name, disable ?? enable ?? '-'));
-			if (!command) return "That's not a valid command.";
-
-			if (disable) {
-				if (currentDisabledCommands.includes(command.name)) {
-					return 'That command is already disabled.';
-				}
-				const newDisabled = uniqueArr([...currentDisabledCommands, command.name.toLowerCase()]);
-				await Cache.setDisabledCommands(newDisabled);
-				return `Disabled \`${command.name}\`.`;
+			const { disable, enable } = options.command;
+			if ((disable === undefined) === (enable === undefined)) return 'Specify either enable or disable.';
+			const path = (disable ?? enable ?? '').trim().toLowerCase();
+			if (path === ADMIN_COMMAND_NAME || path.startsWith(`${ADMIN_COMMAND_NAME}:`)) {
+				return 'The `/admin` command and its subcommands are always enabled.';
 			}
-			if (enable) {
-				if (!currentDisabledCommands.includes(command.name)) {
-					return 'That command is not disabled.';
-				}
-				await Cache.setDisabledCommands(currentDisabledCommands.filter(i => i !== command.name.toLowerCase()));
-				return `Enabled \`${command.name}\`.`;
-			}
-			return 'Invalid.';
+			if (!findCommandPath(commandPathIndex, path)) return "That's not a valid command path.";
+
+			const disabling = disable !== undefined;
+			const changed = await Cache.setCommandDisabled(path, disabling);
+			if (!changed) return `\`${path}\` is already ${disabling ? 'disabled' : 'enabled'}.`;
+			return `${disabling ? 'Disabled' : 'Enabled'} \`${path}\`.`;
 		}
 		if (options.set_price) {
 			const item = Items.getItem(options.set_price.item);

@@ -12,6 +12,7 @@ import {
 } from '@oldschoolgg/toolkit';
 import { convertLVLtoXP, Items } from 'oldschooljs';
 
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { ownedItemOption, skillOption } from '@/discord/index.js';
 import { bankImageTask } from '@/lib/canvas/bankImage.js';
 import { BitFieldData, MAX_LEVEL, PerkTier } from '@/lib/constants.js';
@@ -213,26 +214,30 @@ export const minionCommand = defineCommand({
 					type: 'String',
 					name: 'name',
 					description: 'The name of the bank background you want.',
-					autocomplete: async ({ value, user }: StringAutoComplete) => {
-						const allAccounts = await findGroupOfUser(user.id);
-						const bankImages = bankImageTask.backgroundImages;
-						const owned = bankImages
+					autocomplete: cachedAutocomplete({
+						async load({ getUser }) {
+							const user = await getUser();
+							const allAccounts = await findGroupOfUser(user.id);
+						const owned = bankImageTask.backgroundImages
 							.filter(
 								bg =>
 									(bg.storeBitField && user.user.store_bitfield.includes(bg.storeBitField)) ||
 									bg.owners?.some(i => allAccounts.includes(i))
 							)
 							.map(bg => bg.id);
-						return bankImages
-							.filter(bg => user.isModOrAdmin || bg.available || owned.includes(bg.id))
-							.filter(bg => (!value ? true : bg.name.toLowerCase().includes(value.toLowerCase())))
-							.map(i => {
-								const name = i.perkTierNeeded
-									? `${i.name} (Tier ${i.perkTierNeeded - 1} patrons)`
-									: i.name;
-								return { name, value: i.name };
-							});
-					}
+							return bankImageTask.backgroundImages.filter(
+								bg => user.isModOrAdmin || bg.available || owned.includes(bg.id)
+							);
+						},
+						match(candidates, { value }) {
+							return candidates
+								.filter(bg => !value || bg.name.toLowerCase().includes(value.toLowerCase()))
+								.map(bg => ({
+									name: bg.perkTierNeeded ? `${bg.name} (Tier ${bg.perkTierNeeded - 1} patrons)` : bg.name,
+									value: bg.name
+								}));
+						}
+					})
 				}
 			]
 		},
@@ -245,22 +250,23 @@ export const minionCommand = defineCommand({
 					type: 'String',
 					name: 'item',
 					description: 'The item you want to use.',
-					autocomplete: async ({ value, user }: StringAutoComplete) => {
-						const mappedLampables = Lampables.map(i => i.items)
-							.flat(2)
-							.map(id => Items.get(id))
-							.filter(notEmpty)
-							.map(i => ({ id: i.id, name: i.name }));
-
-						return user.bank
-							.items()
-							.filter(i => mappedLampables.map(l => l.id).includes(i[0].id))
-							.filter(i => {
-								if (!value) return true;
-								return i[0].name.toLowerCase().includes(value.toLowerCase());
-							})
-							.map(i => ({ name: `${i[0].name} (${i[1]}x Owned)`, value: i[0].name.toLowerCase() }));
-					},
+					autocomplete: cachedAutocomplete({
+						async load({ getUser }) {
+							const user = await getUser();
+							const lampableIDs = new Set(
+								Lampables.flatMap(i => i.items.flat(2)).map(id => Items.get(id)?.id).filter(notEmpty)
+							);
+							return user.bank.items().filter(([item]) => lampableIDs.has(item.id));
+						},
+						match(candidates, { value }) {
+							return candidates
+								.filter(([item]) => !value || item.name.toLowerCase().includes(value.toLowerCase()))
+								.map(([item, quantity]) => ({
+									name: `${item.name} (${quantity}x Owned)`,
+									value: item.name.toLowerCase()
+								}));
+						}
+					}),
 					required: true
 				},
 				{
