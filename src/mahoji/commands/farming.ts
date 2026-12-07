@@ -130,8 +130,8 @@ export const farmingCommand = defineCommand({
 				{
 					type: 'String',
 					name: 'plant_name',
-					description: 'The plant you want to plant.',
-					required: true,
+					description: 'What do you want to plant?',
+					required: false,
 					autocomplete: farmingPlantNameAutoComplete
 				},
 				{
@@ -493,6 +493,12 @@ export const farmingCommand = defineCommand({
 			}
 		}
 		if (options.plant) {
+			if (!options.plant.plant_name) {
+				return Farming.userGrowingProgressStr(patchesDetailed, user);
+			}
+			if (stringMatches('Auto Farm', options.plant.plant_name)) {
+				return autoFarm(user, patchesDetailed, patches, interaction);
+			}
 			return farmingPlantCommand({
 				user,
 				interaction,
