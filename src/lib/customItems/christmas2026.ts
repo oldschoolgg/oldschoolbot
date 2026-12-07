@@ -1,79 +1,77 @@
-import { BSOItem } from '@/lib/bso/BSOItem.js';
-
 import { setCustomItem } from '@/lib/customItems/util.js';
 
 setCustomItem(
-	BSOItem.CHRISTMAS_TREE_STAND,
+	74_100,
 	'Carved Christmas tree stand',
 	'Logs',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.CHRISTMAS_TREE_SKIRT,
+	74_101,
 	'Snowy tree base',
 	'Plant pot',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.CHRISTMAS_TREE,
+	74_102,
 	'Christmas tree',
 	'Yew logs',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.CHRISTMAS_TREE_ORNAMENTS,
+	74_103,
 	'Christmas tree ornaments',
 	'Red partyhat',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.SHATTERED_ORNAMENTS,
+	74_121,
 	'Shattered ornaments',
 	'Red partyhat',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.CHRISTMAS_TREE_TINSEL,
+	74_104,
 	'Golden tinsel',
 	'Gold necklace',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.TANGLED_TINSEL,
+	74_123,
 	'Tangled Tinsel',
 	'Gold necklace',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.CHRISTMAS_TREE_STAR,
+	74_105,
 	'Star tree-topper',
 	'Gold bar',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.STARLIGHT_ESSENCE,
+	74_106,
 	'Starlight essence',
 	'Vial of water',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.STARLIGHT_ESSENCE_INERT,
+	74_107,
 	'Starlight essence (inert)',
 	'Vial',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.HOLLY,
+	74_108,
 	'Holly',
 	'Herbi',
 	{
@@ -84,84 +82,84 @@ setCustomItem(
 	1_000_000
 );
 setCustomItem(
-	BSOItem.CHOCOLATE_ADVENT_CALENDAR,
+	74_109,
 	'Chocolate advent calendar',
 	'Chocolate bar',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.PACK_OF_TRADING_CARDS,
+	74_110,
 	'Pack of trading cards',
 	'Vial',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.GINGERBREAD_COOKIES,
+	74_111,
 	'Gingerbread cookies',
 	'Cake',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.RAINDEER_SNACK,
+	74_112,
 	'Raindeer snack',
 	'Carrot',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.SANTAS_COOKIE_PLATE,
+	74_113,
 	"Santa's cookie plate",
 	'Pie dish',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.ELF_ON_A_BENCH,
+	74_114,
 	'Elf on a bench',
 	'Logs',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.CHRISTMAS_MYSTERY_BOX,
+	74_115,
 	'Christmas mystery box',
 	'Mystery box',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.FINISHED_CHRISTMAS_TREE,
+	74_116,
 	'Winter Solstice tree',
 	'Yew logs',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.NORTH_WIND_IN_A_JAR,
+	74_117,
 	'North Wind in a Jar',
 	'Vial of water',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.SANTAS_UNPAID_INVOICE,
+	74_118,
 	"Santa's Unpaid Invoice",
 	'Scroll',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.BROKEN_TOY_SOLDIER,
+	74_119,
 	'Broken Toy Soldier',
 	'Toy soldier',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.SLAYBELLA,
+	74_120,
 	'Slaybella',
 	'Herbi',
 	{
@@ -172,14 +170,14 @@ setCustomItem(
 	1_000_000
 );
 setCustomItem(
-	BSOItem.SNOWY_MYSTERY_BOX,
+	74_122,
 	'Snowy mystery box',
 	'Mystery box',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
-	BSOItem.HOLLY_ASH,
+	74_124,
 	'Holly ash',
 	'Coal',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
