@@ -101,7 +101,7 @@ export const SnowyMysteryBoxTable = new LootTable()
 	.add("Santa's Unpaid Invoice", 1, 2)
 	.add('Broken toy soldier', 1, 2)
 	.oneIn(5, testerGiftTable)
-	.oneIn(10, 'Christmas mystery box')
+	.oneIn(75, 'Christmas mystery box')
 	.tertiary(10, 'Slaybella')
 	.tertiary(50, 'Shellock Holmes')
 	.tertiary(25, 'Gobbles');
