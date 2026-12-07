@@ -1,3 +1,4 @@
+import { BSOItem } from '@/lib/bso/BSOItem.js';
 import { EBSOMonster } from '@/lib/bso/EBSOMonster.js';
 import { handleSpecialCoxLoot } from '@/lib/bso/handleSpecialCoxLoot.js';
 import type { MTame } from '@/lib/bso/structures/MTame.js';
@@ -101,6 +102,12 @@ export const tameFeedableItems: FeedableItem[] = [
 		description: 'Allows your tame to complete elder clues and gives a chance of increased loot.',
 		tameSpeciesCanBeFedThis: [TameSpeciesID.Eagle],
 		announcementString: 'Your tame now has the ability to complete elder clues and a chance of increased loot.'
+	},
+	{
+		item: Items.getOrThrow(BSOItem.WINTERTOAD),
+		description: 'Allows your combat tame to find Snowy mystery boxes!',
+		tameSpeciesCanBeFedThis: [TameSpeciesID.Igne],
+		announcementString: 'Your combat tame can now find Snowy mystery boxes!'
 	}
 ];
 

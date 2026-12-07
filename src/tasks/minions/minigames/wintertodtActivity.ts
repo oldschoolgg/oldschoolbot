@@ -152,7 +152,7 @@ export const wintertodtTask: MinionTask = {
 				await chatBoxMessage({
 					itemID: BSOItem.SNOWY_MYSTERY_BOX,
 					quantity: snowyBoxQuantity,
-					content: `Your minion found ${snowyBoxQuantity} Snowy Mystery Box${snowyBoxQuantity === 1 ? '' : 'es'}!`
+					content: `Your minion found ${snowyBoxQuantity} Snowy mystery box${snowyBoxQuantity === 1 ? '' : 'es'}!`
 				})
 			);
 		}

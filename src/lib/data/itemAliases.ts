@@ -483,6 +483,7 @@ setItemAlias(48_211, ['indy box', 'indy'], false);
 setItemAlias(48_231, ['indy2 box', 'indy2'], false);
 setItemAlias(75_700, ['lmb', 'lazy', 'lazy box'], false);
 setItemAlias(75_699, ['fealty', 'fmb', 'fealty box'], false);
+setItemAlias(74_122, ['snowy box', 'snowy', 'smb'], false);
 /**
  * END BSO Supply Crates
  */

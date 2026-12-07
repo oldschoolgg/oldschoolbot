@@ -827,6 +827,18 @@ export async function useCommand(user: MUser, _firstItem: string, _secondItem?: 
 	const checkBank = new Bank();
 	for (const item of items) checkBank.add(item.id);
 	if (!user.bank.has(checkBank)) return `You don't own ${checkBank}.`;
+	if (items.some(item => item.id === BSOItem.HOLLY_ASH)) {
+		const { getUserChristmas, setUserChristmas } = await import('@/lib/bso/christmas2026.js');
+		const eventData = getUserChristmas(user);
+		await setUserChristmas(user, { ...eventData, examinedHollyAsh: true });
+		const { chatBoxMessage } = await import('@/lib/canvas/chatBoxMessage.js');
+		const file = await chatBoxMessage({
+			content:
+				'The ash of a beloved living Christmas tree named Holly. All that remains is a pile of ash with her distinctive Star tree-topper among them.',
+			itemID: BSOItem.HOLLY_ASH
+		});
+		return { content: '', files: [file] };
+	}
 
 	const usable = usables.find(
 		i => i.items.length === items.length && i.items.every(t => items.some(item => item.id === t.id))

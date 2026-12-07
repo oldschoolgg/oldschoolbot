@@ -175,7 +175,7 @@ export const mysteryBoxOpenables: UnifiedOpenable[] = [
 		name: 'Snowy mystery box',
 		id: BSOItem.SNOWY_MYSTERY_BOX,
 		openedItem: Items.getOrThrow(BSOItem.SNOWY_MYSTERY_BOX),
-		aliases: ['snowy mystery box', 'smb'],
+		aliases: ['Snowy mystery box', 'snowy', 'smb'],
 		output: SnowyMysteryBoxTable,
 		allItems: SnowyMysteryBoxTable.allItems,
 		smokeyApplies: true

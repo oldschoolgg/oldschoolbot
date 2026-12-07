@@ -14,8 +14,9 @@ const timestampPath = path.resolve('icon_cache/christmas-2026-goals.timestamp');
 const hour = 60 * 60_000;
 const minute = 60_000;
 const day = 24 * hour;
-const christmasStart = Date.parse('2026-12-03T00:00:00Z');
+export const christmasStart = Date.parse('2026-12-03T00:00:00Z');
 const christmasDeadline = Date.parse('2026-12-27T00:00:00Z');
+export const christmasEventEnd = Date.parse('2027-01-04T00:00:00Z');
 const dailySnowLimit = 10 * 60;
 let activeGeneration: Promise<Buffer> | undefined;
 let memoryCache: { timestamp: number; image: Buffer } | undefined;
@@ -27,11 +28,14 @@ export interface Christmas2026Data {
 	lastClaimDay?: number;
 	claimedGoals?: number[];
 	personalSnow?: number;
+	awardedPastSnowy?: boolean;
 	ornamentsClaimed?: boolean;
 	ornamentsBrokenAt?: number;
 	tinselClaimed?: boolean;
 	tinselTangledAt?: number;
 	holly_kills?: { count: number; last: number };
+	examinedHollyAsh?: boolean;
+	hollyAshHints?: number[];
 	snowMinutesByDay?: Record<string, number>;
 }
 
@@ -48,7 +52,16 @@ export const christmasDayRewards: TwelveDaysRewards[] = [
 	{ item: "Santa's cookie plate", message: 'A nice plate of cookies and warm milk for Santa!' },
 	{ item: 'Broken Toy Soldier', message: 'A battle-worn toy with plenty of holiday spirit left.' },
 	{ item: 'Pack of trading cards', message: 'A frosty little collection from the winter wilds.' },
-	{ item: 'Golden tree star', message: 'A bright star to top off the season.' }
+	{ item: 'Star tree-topper', message: 'A bright Star tree-topper to finish the season.' }
+] as const;
+
+export const winterSolsticeTreeParts = [
+	{ item: BSOItem.CHRISTMAS_TREE, name: 'Christmas tree' },
+	{ item: BSOItem.SHATTERED_ORNAMENTS, name: 'Shattered ornaments' },
+	{ item: BSOItem.TANGLED_TINSEL, name: 'Tangled Tinsel' },
+	{ item: BSOItem.CHRISTMAS_TREE_STAR, name: 'Star tree-topper' },
+	{ item: BSOItem.CHRISTMAS_TREE_SKIRT, name: 'Christmas tree skirt' },
+	{ item: BSOItem.CHRISTMAS_TREE_STAND, name: 'Christmas tree stand' }
 ] as const;
 
 export function getUserChristmas(user: MUser): Christmas2026Data {

@@ -1,12 +1,15 @@
+import { BSOItem } from '@/lib/bso/BSOItem.js';
 import {
 	christmasDayRewards,
+	christmasEventEnd,
 	christmasGoalRewards,
 	generateChristmasImage,
 	getCachedChristmasImage,
 	getChristmasSnow,
 	getUserChristmas,
 	getUserChristmasSnow,
-	setUserChristmas
+	setUserChristmas,
+	winterSolsticeTreeParts
 } from '@/lib/bso/christmas2026.js';
 import storyTree from '@/lib/bso/christmas2026Story.json' with { type: 'json' };
 
@@ -106,6 +109,15 @@ export const christmasCommand = defineCommand({
 		{ type: 'Subcommand', name: 'assemble', description: 'Inspect the Christmas assembly.' }
 	],
 	run: async ({ user, interaction, options }) => {
+		if (Date.now() >= christmasEventEnd) {
+			const file = await chatBoxMessage({
+				head: 'santa',
+				content:
+					'The last snowflake has settled, and the Christmas celebration has come to a close. Thank you for making this season so bright!'
+			});
+			return { content: '', files: [file] };
+		}
+
 		if (options.daily) {
 			const settings = getUserChristmas(user);
 			const claimed = settings.claimed!;
@@ -179,7 +191,25 @@ export const christmasCommand = defineCommand({
 		}
 
 		if (options.assemble) {
-			const file = await chatBoxMessage({ content: 'I wonder what this does?' });
+			const settings = getUserChristmas(user);
+			if ((settings.daysClaimed ?? 0) < christmasDayRewards.length)
+				return 'You must claim all 12 Days of Christmas rewards before assembling the Winter Solstice tree.';
+			const missing = winterSolsticeTreeParts.find(part => !user.bank.has(part.item));
+			if (missing) {
+				const file = await chatBoxMessage({ content: `The Winter Solstice tree is missing ${missing.name}.` });
+				return { content: '', files: [file] };
+			}
+			const parts = new Bank();
+			for (const part of winterSolsticeTreeParts) parts.add(part.item);
+			await user.transactItems({
+				itemsToRemove: parts,
+				itemsToAdd: new Bank().add(BSOItem.FINISHED_CHRISTMAS_TREE),
+				collectionLog: true
+			});
+			const file = await chatBoxMessage({
+				content: 'You assembled a completed Winter Solstice tree!',
+				itemID: BSOItem.FINISHED_CHRISTMAS_TREE
+			});
 			return { content: '', files: [file] };
 		}
 		if (!options.claim) return 'Choose a Christmas action.';

@@ -1,6 +1,12 @@
 import { BSOItem } from '@/lib/bso/BSOItem.js';
 import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
-import { awardChristmasSnow, getUserChristmas } from '@/lib/bso/christmas2026.js';
+import {
+	awardChristmasSnow,
+	christmasEventEnd,
+	christmasStart,
+	getUserChristmas,
+	setUserChristmas
+} from '@/lib/bso/christmas2026.js';
 import { ASSIGNMENT_TRIP_COSTS, ASSIGNMENT_TRIP_ITEM, getActiveAssignment } from '@/lib/bso/commands/islandUpgrades.js';
 import { tearsOfGuthixIronmanReqs, tearsOfGuthixSkillReqs } from '@/lib/bso/commands/tearsOfGuthixCommand.js';
 import { DISCO_EVENT_END_DATE, isDiscoEventActive } from '@/lib/bso/discoBloodbath.js';
@@ -96,6 +102,7 @@ type TripEffectReturn = {
 	itemsToAddWithCL?: Bank;
 	itemsToRemove?: Bank;
 	contentAppendix?: string;
+	files?: SendableFile[];
 };
 
 export interface TripFinishEffect {
@@ -105,32 +112,6 @@ export interface TripFinishEffect {
 }
 
 const tripFinishEffects: TripFinishEffect[] = [
-	{
-		name: 'Christmas tree search',
-		fn: async ({ data, messages, user, rng, embeds }) => {
-			if (data.type === 'Woodcutting' && data.christmasTreeSearch) {
-				const tree = new Bank().add(BSOItem.CHRISTMAS_TREE);
-				messages.push(
-					`After searching every normal tree in the forest, your minion found the perfect Christmas tree: ${tree}.`
-				);
-				return { itemsToAddWithCL: tree };
-			}
-			const eventData = getUserChristmas(user);
-			// The follow conditionals rule you OUT:
-			if (eventData.personalSnow ?? 0 < 250) return;
-			if (
-				user.cl.has(BSOItem.CHRISTMAS_TREE) ||
-				data.finishDate < Date.parse('2026-12-03T00:00:00Z') ||
-				data.finishDate >= Date.parse('2026-12-27T00:00:00Z') ||
-				!rng.roll(3)
-			) {
-				return;
-			}
-			const hint = `Your minion spots a tree with unusual holiday spirit. Go looking for it with ${mentionCommand('chop')}`;
-			if (embeds.length >= 10) messages.push(hint);
-			else embeds.push(new EmbedBuilder().setDescription(hint).setColor(0x87ceeb));
-		}
-	},
 	{
 		name: 'Track GP Analytics',
 		fn: async ({ data, loot }) => {
@@ -146,13 +127,84 @@ const tripFinishEffects: TripFinishEffect[] = [
 	{
 		name: 'Christmas 2026',
 		fn: async ({ data, user, rng, messages, embeds }) => {
+			const rewards = new Bank();
+			const files: SendableFile[] = [];
+			let foundTree = false;
+			if (data.type === 'Woodcutting' && data.christmasTreeSearch) {
+				const tree = new Bank().add(BSOItem.CHRISTMAS_TREE);
+				messages.push(
+					`After searching every normal tree in the forest, your minion found the perfect Christmas tree: ${tree}.`
+				);
+				rewards.add(tree);
+				foundTree = true;
+			}
+
+			const eventData = getUserChristmas(user);
+			const previousHollyAshHints = eventData.hollyAshHints ?? [];
+			if (user.cl.has(BSOItem.HOLLY_ASH) && !eventData.examinedHollyAsh && previousHollyAshHints.length < 3) {
+				const availableHints = [
+					'You have a feeling this ash is special.',
+					'The ashes seem to hold a trace of warmth, despite the cold.',
+					'The Holly ash seems to carry a faint scent of pine.'
+				]
+					.map((message, index) => ({ message, index }))
+					.filter(hint => !previousHollyAshHints.includes(hint.index));
+				let hollyAshHint: (typeof availableHints)[number] | undefined;
+				for (let minute = 0; minute < Math.floor(data.duration / Time.Minute); minute++) {
+					if (rng.roll(50)) {
+						hollyAshHint = randArrItem(availableHints);
+						break;
+					}
+				}
+				if (hollyAshHint) {
+					const { chatBoxMessage } = await import('@/lib/canvas/chatBoxMessage.js');
+					files.push(await chatBoxMessage({ content: hollyAshHint.message, itemID: BSOItem.HOLLY_ASH }));
+					await setUserChristmas(user, {
+						...eventData,
+						hollyAshHints: [...previousHollyAshHints, hollyAshHint.index]
+					});
+				}
+			}
+			if (
+				!(data.type === 'Woodcutting' && data.christmasTreeSearch) &&
+				(eventData.personalSnow ?? 0) >= 250 &&
+				!user.cl.has(BSOItem.CHRISTMAS_TREE) &&
+				data.finishDate >= Date.parse('2026-12-03T00:00:00Z') &&
+				data.finishDate < Date.parse('2026-12-27T00:00:00Z') &&
+				rng.roll(3)
+			) {
+				const hint = `Your minion spots a tree with unusual holiday spirit. Go looking for it with ${mentionCommand('chop')}`;
+				if (embeds.length >= 10) messages.push(hint);
+				else embeds.push(new EmbedBuilder().setDescription(hint).setColor(0x87ceeb));
+			}
+
+			let snowyBoxQuantity = 0;
+			const tripStart = data.finishDate - data.duration;
+			const eventMinutes = Math.max(
+				0,
+				Math.floor(
+					(Math.min(data.finishDate, christmasEventEnd) - Math.max(tripStart, christmasStart)) / Time.Minute
+				)
+			);
+			for (let x = 0; x < eventMinutes; x++) {
+				if (rng.roll(50 * 60)) snowyBoxQuantity++;
+			}
+			rewards.add(BSOItem.SNOWY_MYSTERY_BOX, snowyBoxQuantity);
+			if (snowyBoxQuantity > 0)
+				messages.push(
+					`Your minion found ${snowyBoxQuantity} Snowy mystery box${snowyBoxQuantity === 1 ? '' : 'es'}!`
+				);
+
 			const result = await awardChristmasSnow({
 				userId: user.id,
 				duration: data.duration,
 				finishDate: data.finishDate,
 				rng
 			});
-			if (!result) return;
+			if (!result)
+				return foundTree || snowyBoxQuantity > 0 || files.length
+					? { itemsToAddWithCL: rewards, files }
+					: undefined;
 			if (result.snow)
 				messages.push(
 					`\n\n❄️ Your minion gathered ${result.snow} snowflake${result.snow === 1 ? '' : 's'} for the counter-gale.`
@@ -189,6 +241,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 						.setColor(0x87ceeb)
 				);
 			}
+			if (foundTree || snowyBoxQuantity > 0 || files.length) return { itemsToAddWithCL: rewards, files };
 		}
 	},
 	{
@@ -896,6 +949,7 @@ export async function handleTripFinish(
 	const itemsToAddWithCL = new Bank();
 	const itemsToRemove = new Bank();
 	const contentAppendices: string[] = [];
+	const files: SendableFile[] = [];
 	for (const effect of tripFinishEffects) {
 		if (effect.requiredPerkTier && perkTier < effect.requiredPerkTier) continue;
 		const start = performance.now();
@@ -915,6 +969,7 @@ export async function handleTripFinish(
 		if (res?.itemsToAddWithCL) itemsToAddWithCL.add(res.itemsToAddWithCL);
 		if (res?.itemsToRemove) itemsToRemove.add(res.itemsToRemove);
 		if (res?.contentAppendix) contentAppendices.push(res.contentAppendix);
+		if (res?.files) files.push(...res.files);
 		const end = performance.now();
 		const duration = end - start;
 		Logging.logPerf({
@@ -925,6 +980,7 @@ export async function handleTripFinish(
 	if (itemsToAddWithCL.length > 0 || itemsToRemove.length > 0) {
 		await user.transactItems({ itemsToAdd: itemsToAddWithCL, collectionLog: true, itemsToRemove });
 	}
+	for (const file of files) message.addFile(file);
 
 	if (contentAppendices.length > 0) {
 		message.addContent(contentAppendices.join(''));

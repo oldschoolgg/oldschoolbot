@@ -29,7 +29,14 @@ import {
 import { BeachMysteryBoxTable, FestivePresentTable, RoyalMysteryBoxTable } from '@/lib/bso/openables/tables.js';
 import { getLydiaQuote } from '@/lib/bso/summerDays.js';
 
-import { ButtonBuilder, ButtonStyle, dateFm, EmbedBuilder, type SpecialResponse } from '@oldschoolgg/discord';
+import {
+	ButtonBuilder,
+	ButtonStyle,
+	dateFm,
+	EmbedBuilder,
+	type SpecialResponse,
+	userMention
+} from '@oldschoolgg/discord';
 import type { GearSetup } from '@oldschoolgg/gear';
 import {
 	calcPerHour,
@@ -254,6 +261,52 @@ function findDiscontinuedStaffBestowItems(schedule: StaffGrants) {
 }
 
 const adminRunnableCommands: AdminRunnableCommand[] = [
+	{
+		name: 'award_past_snowy_boxes',
+		description:
+			'Award Snowy mystery boxes from each user’s recorded Christmas snow and mark the one-time grant complete.',
+		args: [],
+		run: async ({ adminUser, rng }) => {
+			if (!adminUser.isAdmin) return 'You must be an admin to run this command.';
+
+			const users = await prisma.$queryRaw<
+				{ id: string; personalSnow: number; christmasData: Record<string, unknown> }[]
+			>`SELECT id,
+				COALESCE((christmas_2026->>'personalSnow')::numeric, 0)::float8 AS "personalSnow",
+				christmas_2026 AS "christmasData"
+			FROM users
+			WHERE COALESCE((christmas_2026->>'personalSnow')::numeric, 0) > 9`;
+			const winners: { user: MUser; qty: number }[] = [];
+			for (const row of users) {
+				const snow = Number(row.personalSnow);
+				const minutes = Math.ceil((snow * 60) / 7.2);
+				let boxQuantity = 0;
+				for (let i = 0; i < minutes; i++) if (rng.roll(50 * 60)) boxQuantity++;
+
+				if (boxQuantity > 0) {
+					const user = await mUserFetch(row.id);
+					await user.transactItems({
+						itemsToAdd: new Bank().add('Snowy mystery box', boxQuantity),
+						collectionLog: true
+					});
+					winners.push({ user, qty: boxQuantity });
+				}
+
+			}
+			if (winners.length === 0) return 'No users won a Snowy mystery box.';
+			const report = winners
+				.map(
+					({ user, qty }) => `Awarded ${userMention(user.id)} ${qty}x Snowy mystery box${qty > 1 ? 'es' : ''}`
+				)
+				.join('\n');
+			return report.length <= 1900
+				? report
+				: {
+						content: `Awarded ${winners.length.toLocaleString()} users; full winner list attached.`,
+						files: [{ name: 'snowy-mystery-box-winners.txt', buffer: Buffer.from(report) }]
+					};
+		}
+	},
 	{
 		name: 'tax_gp',
 		description: 'Tax eligible users by a percentage while preserving the configured GP floor.',

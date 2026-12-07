@@ -1,3 +1,4 @@
+import { BSOItem } from '@/lib/bso/BSOItem.js';
 import { handleCrateSpawns } from '@/lib/bso/handleCrateSpawns.js';
 import type { MTame } from '@/lib/bso/structures/MTame.js';
 import {
@@ -29,6 +30,7 @@ import { WintertodtCrate } from '@/lib/simulation/wintertodt.js';
 import type { ActivityTaskData } from '@/lib/types/minions.js';
 import { makeTameRepeatTripButton } from '@/lib/util/interactions.js';
 import { assert } from '@/lib/util/logError.js';
+import { perHourChance } from '@/lib/util/smallUtils.js';
 import { collectables } from '@/mahoji/lib/collectables.js';
 
 export async function handleFinish({
@@ -216,6 +218,23 @@ export async function runTameTask(activity: TameActivity, tame: MTame) {
 
 			const { doubleLootMsg } = tame.doubleLootCheck(loot);
 			str += doubleLootMsg;
+			if (tame.hasBeenFed(BSOItem.WINTERTOAD)) {
+				let snowyBoxesFound = 0;
+				perHourChance(
+					activity.duration,
+					60,
+					() => {
+						loot.add(BSOItem.SNOWY_MYSTERY_BOX);
+						snowyBoxesFound++;
+					},
+					cryptoRng
+				);
+				if (snowyBoxesFound > 0) {
+					messages.push(
+						`Found ${snowyBoxesFound} Snowy mystery box${snowyBoxesFound === 1 ? '' : 'es'} (1 per 60 hours, on average).`
+					);
+				}
+			}
 			await handleImplingLocator(user, tame, activity.duration, loot, messages);
 
 			if (messages.length > 0) {

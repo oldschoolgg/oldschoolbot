@@ -6,7 +6,7 @@ import { InventionID, inventionItemBoost } from '@/lib/bso/skills/invention/inve
 
 import { ButtonBuilder, ButtonStyle, collectSingleInteraction, SpecialResponse } from '@oldschoolgg/discord';
 import { formatDuration, increaseNumByPercent, reduceNumByPercent, stringMatches, Time } from '@oldschoolgg/toolkit';
-import { Items, itemID, resolveItems } from 'oldschooljs';
+import { Bank, Items, itemID, resolveItems } from 'oldschooljs';
 
 import { chatBoxMessage, christmasAshesImage, isAnimationFormat } from '@/lib/canvas/chatBoxMessage.js';
 import { determineWoodcuttingTime } from '@/lib/skilling/functions/determineWoodcuttingTime.js';
@@ -78,6 +78,7 @@ async function runInfernoAdzeTreeScene(interaction: MInteraction, user: MUser) {
 			'....but your fiery adze left her cremated in a pile of soul ash and dust. You definitely heard a faint, then a shrill scream... finally a soft cry as the flames enveloped her arms and limbs. 💀',
 		format: animationFormat
 	});
+	await user.transactItems({ itemsToAdd: new Bank().add(BSOItem.HOLLY_ASH), collectionLog: true });
 	await interaction.baseEditReply({
 		content: '',
 		files: [burnMessage, { name: 'ashes.png', buffer: ashes }],
@@ -263,7 +264,7 @@ export const chopCommand = defineCommand({
 		let forestRecoveryMessage = false;
 		if (log.id === itemID('Logs') && !user.cl.has(BSOItem.CHRISTMAS_TREE)) {
 			const personal = getUserChristmasSnow(user);
-			if (personal >= 240) {
+			if (personal >= 250) {
 				await fetchUserStats(user.id);
 				const settings = getUserChristmas(user);
 				const kills = settings.holly_kills as { count: number; last: number } | undefined;
