@@ -92,8 +92,8 @@ export const ChristmasStretchBoxTable = new LootTable()
 	.add('North Wind in a Jar')
 	.add("Santa's Unpaid Invoice")
 	.add('Broken toy soldier')
-	.tertiary(10, 'Slaybella')
-	.tertiary(50, 'Shellock Holmes');
+	.tertiary(5, 'Slaybella')
+	.tertiary(5, 'Shellock Holmes');
 
 export const SnowyMysteryBoxTable = new LootTable()
 	.add('Gingerbread cookies', 1, 2)
