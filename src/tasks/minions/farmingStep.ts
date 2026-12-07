@@ -287,20 +287,22 @@ function calculateAlivePlants(
 	patchType: PatchTypes.IPatchData,
 	survivalModifiers: PatchSurvivalModifiers
 ): number {
+	const scaled = Math.floor(plantToHarvest.chanceOfDeath * survivalModifiers.chanceOfDeathReduction);
+	const rollThreshold = Math.min(1, Math.max(0, scaled / 128));
+	const survivalChance = 1 - rollThreshold;
+	const stages = Math.max(0, plantToHarvest.numOfStages - 1);
 	let quantityDead = 0;
-	for (let i = 0; i < patchType.lastQuantity; i++) {
-		for (let j = 0; j < plantToHarvest.numOfStages - 1; j++) {
-			const deathRoll = rng.randFloat(0, 1);
-			const scaled = Math.floor(plantToHarvest.chanceOfDeath * survivalModifiers.chanceOfDeathReduction);
-			const rollThreshold = scaled / 128;
-			if (deathRoll < rollThreshold) {
-				quantityDead++;
-				break;
-			}
-		}
+	for (let plantIndex = 0; plantIndex < patchType.lastQuantity; plantIndex++) {
+		const survivedStages =
+			survivalChance >= 1
+				? stages
+				: survivalChance > 0
+					? Math.floor(Math.log(Math.max(Number.EPSILON, 1 - rng.randFloat(0, 1))) / Math.log(survivalChance))
+					: 0;
+		if (survivedStages < stages) quantityDead++;
 	}
 
-	return patchType.lastQuantity - quantityDead;
+	return Math.max(0, patchType.lastQuantity - quantityDead);
 }
 
 async function calculateHarvestLoot(options: {
@@ -367,21 +369,18 @@ async function calculateHarvestLoot(options: {
 		const chanceToSaveLife = (plantChanceFactor + 1) / 256;
 		if (plantToHarvest.seedType === 'bush') lives = 4;
 		cropYield = 0;
-		const livesHolder = lives;
 		for (let k = 0; k < alivePlants; k++) {
-			// Each roll either yields one crop and consumes a life, or yields one crop
-			// and preserves it. Sample the equivalent geometric distribution directly
-			// so high save chances do not require dozens of loop iterations or truncate
-			// the expected harvest at the safety limit.
+			// Replace the infinite loop-able code with natural log
 			let savedLives = 0;
 			if (chanceToSaveLife > 0) {
-				for (let life = 0; life < livesHolder; life++) {
+				for (let life = 0; life < lives; life++) {
 					savedLives += Math.floor(
-						Math.log(Math.max(Number.EPSILON, 1 - rng.randFloat(0, 1))) / Math.log(chanceToSaveLife)
+						Math.log(Math.max(Number.EPSILON, 1 - rng.randFloat(0, 1))) /
+							Math.log(chanceToSaveLife)
 					);
 				}
 			}
-			cropYield += livesHolder + savedLives;
+			cropYield += lives + savedLives;
 		}
 	}
 
@@ -502,14 +501,13 @@ function calculateWoodcuttingOutcome(options: {
 	let totalLogs = 0;
 	const cappedLogsPerTree = Math.max(1, logsPerTreeCap);
 
+	const chanceToContinue = Math.min(1, Math.max(0, 1 - depletionChance));
 	for (let treeIndex = 0; treeIndex < alivePlants; treeIndex++) {
-		let logsFromTree = 0;
-		while (logsFromTree < cappedLogsPerTree) {
-			logsFromTree += 1;
-			if (rng.randFloat(0, 1) < depletionChance) {
-				break;
-			}
-		}
+		const continuingLogs =
+			chanceToContinue > 0
+				? Math.floor(Math.log(Math.max(Number.EPSILON, 1 - rng.randFloat(0, 1))) / Math.log(chanceToContinue))
+				: 0;
+		const logsFromTree = Math.min(cappedLogsPerTree, continuingLogs + 1);
 		totalLogs += logsFromTree;
 	}
 
