@@ -369,15 +369,19 @@ async function calculateHarvestLoot(options: {
 		cropYield = 0;
 		const livesHolder = lives;
 		for (let k = 0; k < alivePlants; k++) {
-			lives = livesHolder;
-			for (let _n = 0; lives > 0; _n++) {
-				if (rng.randFloat(0, 1) > chanceToSaveLife) {
-					lives -= 1;
-					cropYield += 1;
-				} else {
-					cropYield += 1;
+			// Each roll either yields one crop and consumes a life, or yields one crop
+			// and preserves it. Sample the equivalent geometric distribution directly
+			// so high save chances do not require dozens of loop iterations or truncate
+			// the expected harvest at the safety limit.
+			let savedLives = 0;
+			if (chanceToSaveLife > 0) {
+				for (let life = 0; life < livesHolder; life++) {
+					savedLives += Math.floor(
+						Math.log(Math.max(Number.EPSILON, 1 - rng.randFloat(0, 1))) / Math.log(chanceToSaveLife)
+					);
 				}
 			}
+			cropYield += livesHolder + savedLives;
 		}
 	}
 
