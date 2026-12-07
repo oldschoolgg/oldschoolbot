@@ -843,11 +843,15 @@ function configOptions() {
 							autocomplete: cachedAutocomplete({
 								async load({ getUser }) {
 									const user = await getUser();
-									return birdhouseSeeds.filter(seed => user.user.favorite_bh_seeds.includes(seed.item.id));
+									return birdhouseSeeds.filter(seed =>
+										user.user.favorite_bh_seeds.includes(seed.item.id)
+									);
 								},
 								match(candidates, { value }) {
 									return candidates
-										.filter(seed => !value || cleanString(seed.item.name).includes(cleanString(value)))
+										.filter(
+											seed => !value || cleanString(seed.item.name).includes(cleanString(value))
+										)
 										.map(seed => ({ name: seed.item.name, value: String(seed.item.id) }));
 								}
 							})
@@ -998,24 +1002,26 @@ function configOptions() {
 							name: 'trip',
 							description: 'The trip you want to pin.',
 							required: false,
-			autocomplete: cachedAutocomplete({
-				cacheGroup: 'trips',
-				load({ userId }) {
-					return prisma.$queryRaw<{ type: activity_type_enum; id: number; finish_date: Date }[]>`
+							autocomplete: cachedAutocomplete({
+								cacheGroup: 'trips',
+								load({ userId }) {
+									return prisma.$queryRaw<
+										{ type: activity_type_enum; id: number; finish_date: Date }[]
+									>`
 SELECT DISTINCT ON (type) type, id, finish_date
 FROM activity
 WHERE finish_date > now() - INTERVAL '14 days'
 AND user_id = ${BigInt(userId)}
 ORDER BY type, finish_date DESC
 LIMIT 20;`;
-				},
-				match(trips) {
-					return trips.map(trip => ({
-						name: `${trip.type} (Finished ${formatDuration(Date.now() - trip.finish_date.getTime())} ago)`,
-						value: trip.id.toString()
-					}));
-				}
-			})
+								},
+								match(trips) {
+									return trips.map(trip => ({
+										name: `${trip.type} (Finished ${formatDuration(Date.now() - trip.finish_date.getTime())} ago)`,
+										value: trip.id.toString()
+									}));
+								}
+							})
 						},
 						{
 							type: 'String',
@@ -1028,18 +1034,18 @@ LIMIT 20;`;
 							name: 'unpin_trip',
 							description: 'The trip you want to unpin.',
 							required: false,
-			autocomplete: cachedAutocomplete({
-				cacheGroup: 'trips',
-				load({ userId }) {
-					return prisma.pinnedTrip.findMany({ where: { user_id: userId } });
-				},
-				match(trips) {
-					return trips.map(trip => ({
-						name: `${trip.activity_type}${trip.custom_name ? `- ${trip.custom_name}` : ''}`,
-						value: trip.id.toString()
-					}));
-				}
-			})
+							autocomplete: cachedAutocomplete({
+								cacheGroup: 'trips',
+								load({ userId }) {
+									return prisma.pinnedTrip.findMany({ where: { user_id: userId } });
+								},
+								match(trips) {
+									return trips.map(trip => ({
+										name: `${trip.activity_type}${trip.custom_name ? `- ${trip.custom_name}` : ''}`,
+										value: trip.id.toString()
+									}));
+								}
+							})
 						}
 					]
 				},

@@ -297,7 +297,6 @@ const adminRunnableCommands: AdminRunnableCommand[] = [
 					});
 					winners.push({ user, qty: boxQuantity });
 				}
-
 			}
 			if (winners.length === 0) return 'No users won a Snowy mystery box.';
 			const report = winners
