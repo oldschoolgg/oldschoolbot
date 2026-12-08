@@ -253,7 +253,6 @@ export function calculateUserGearPercents(user: MUser) {
 	// Adding amulet boost here for 2 reasons: 1. If you change max gear above, it's a nerf
 	// to everyone else, with no benefit. 2. The max of 102% ensures Rancour provides a boost.
 	const boostedMelee = Math.min(100, melee + avernicTreadsGearScoreBoost) + (hasAmuletOfRancour ? 2 : 0);
-	const boostedMelee = Math.min(100, melee + avernicTreadsGearScoreBoost);
 	const boostedRange = Math.min(100, range + avernicTreadsGearScoreBoost);
 	const boostedMage = Math.min(100, mage + avernicTreadsGearScoreBoost);
 	return {
