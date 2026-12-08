@@ -5,6 +5,7 @@ import { clamp } from 'remeda';
 import type { Prisma } from '@/prisma/main.js';
 import { filterOption } from '@/discord/index.js';
 import { CUSTOM_PRICE_CACHE } from '@/lib/cache.js';
+import Createables from '@/lib/data/createables.js';
 import { NestBoxesTable } from '@/lib/simulation/misc.js';
 import { Farming } from '@/lib/skilling/skills/farming/index.js';
 import { parseBank } from '@/lib/util/parseStringBank.js';
@@ -46,10 +47,28 @@ function itemsExcludedFromSell(user: MUser): number[] {
 	return [...user.user.favoriteItems, ...weightedItems.itemIDs];
 }
 
+/**
+ * Castle Wars rewards can be reverted back into Castle Wars tickets with `/create revert`,
+ * which is usually worth more than selling them.
+ */
+const castleWarsRevertibleItemIDs = new Set(
+	Createables.filter(
+		createable =>
+			createable.name.startsWith('Revert ') && new Bank(createable.outputItems).has('Castle wars ticket')
+	).flatMap(createable => new Bank(createable.inputItems).itemIDs)
+);
+
+function castleWarsSellWarning(bankToSell: Bank): string {
+	const hasCastleWarsItems = bankToSell.itemIDs.some(id => castleWarsRevertibleItemIDs.has(id));
+	if (!hasCastleWarsItems) return '';
+	return '\n\n**Warning:** Some of these items are Castle Wars rewards. To revert them into Castle Wars tickets, use `/create revert` instead.';
+}
+
 function sellConfirmationMessage(user: MUser, bankToSell: Bank, totalValue: string): string {
 	const bankToSellStr = bankToSell.toString();
+	const castleWarsWarning = castleWarsSellWarning(bankToSell);
 	if (bankToSellStr.length <= MAX_BANK_CONFIRMATION_LENGTH) {
-		return `${user}, please confirm you want to sell ${bankToSellStr} for **${totalValue}**.`;
+		return `${user}, please confirm you want to sell ${bankToSellStr} for **${totalValue}**.${castleWarsWarning}`;
 	}
 
 	return `${user}
@@ -57,7 +76,7 @@ function sellConfirmationMessage(user: MUser, bankToSell: Bank, totalValue: stri
 **You are about to sell ${totalDifferentItemsInBank(bankToSell).toLocaleString()} different items, for ${totalValue}, are you sure?**
 Use \`/sell preview:true\` to see the full list before selling.
 
-Selling: ${ellipsize(bankToSellStr, MAX_BANK_CONFIRMATION_LENGTH)}`;
+Selling: ${ellipsize(bankToSellStr, MAX_BANK_CONFIRMATION_LENGTH)}${castleWarsWarning}`;
 }
 
 export function sellPriceOfItem(item: Item, taxRate = 20): { price: number; basePrice: number } {
