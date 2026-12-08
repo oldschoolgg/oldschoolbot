@@ -42,4 +42,6 @@ export type FarmingSeedPreference =
 	| { type: 'highest_available'; quantity?: number }
 	| { type: 'empty'; quantity?: number };
 
-export type FarmingPreferredSeeds = Record<string, FarmingSeedPreference>;
+export type FarmingTripDetails = 'image' | 'text' | 'both';
+
+export type FarmingPreferredSeeds = Record<string, FarmingSeedPreference | FarmingTripDetails>;

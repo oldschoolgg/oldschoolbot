@@ -39,8 +39,8 @@ export const farmingPlantNameAutoComplete = cachedAutocomplete({
 		return [
 			{ name: 'Auto Farm', value: 'Auto Farm' },
 			...candidates
-			.filter(plant => !value || plant.name.toLowerCase().includes(value.toLowerCase()))
-			.map(plant => ({ name: plant.name, value: plant.name }))
+				.filter(plant => !value || plant.name.toLowerCase().includes(value.toLowerCase()))
+				.map(plant => ({ name: plant.name, value: plant.name }))
 		].filter(option => !value || option.name.toLowerCase().includes(value.toLowerCase()));
 	}
 });

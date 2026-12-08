@@ -12,6 +12,7 @@ import {
 	titheFarmBuyRewardAutoComplete
 } from '@/lib/skilling/skills/farming/autocompletes.js';
 import {
+	getFarmingTripDetails,
 	getPlantsForPatch,
 	getPrimarySeedForPlant,
 	parsePreferredSeeds,
@@ -58,11 +59,13 @@ function buildPreferencesEmbed(
 	patchesDetailed: ReturnType<typeof Farming.getFarmingInfoFromUser>['patchesDetailed'],
 	preferences: Map<FarmingPatchName, FarmingSeedPreference>,
 	preferContract: boolean,
-	autoFarmFilter: AutoFarmFilterEnum
+	autoFarmFilter: AutoFarmFilterEnum,
+	tripDetails: string
 ): EmbedBuilder {
 	const descriptionLines: string[] = [
 		`Filter: ${autoFarmFilter}.`,
-		`Contract priority: ${preferContract ? 'enabled' : 'disabled'}.`
+		`Contract priority: ${preferContract ? 'enabled' : 'disabled'}.`,
+		`Trip details: ${tripDetails}.`
 	];
 	for (const patch of patchesDetailed) {
 		descriptionLines.push(
@@ -205,6 +208,17 @@ export const farmingCommand = defineCommand({
 					name: 'prefer_contract',
 					description: 'Prioritize farming contracts when available.',
 					required: false
+				},
+				{
+					type: 'String',
+					name: 'trip_details',
+					description: 'How auto-farm trip results are displayed.',
+					required: false,
+					choices: [
+						{ name: 'Image only', value: 'image' },
+						{ name: 'Text only', value: 'text' },
+						{ name: 'Both', value: 'both' }
+					]
 				},
 				{
 					type: 'Boolean',
@@ -358,7 +372,9 @@ export const farmingCommand = defineCommand({
 			return `${autoFarmFilter} filter is now enabled when autofarming: ${autoFarmFilterTexts[autoFarmFilter]}.`;
 		}
 		if (options.set_preferred) {
-			const preferenceMap = parsePreferredSeeds(user.user.minion_farmingPreferredSeeds);
+			const rawPreferences = user.user.minion_farmingPreferredSeeds;
+			const preferenceMap = parsePreferredSeeds(rawPreferences);
+			let tripDetails = getFarmingTripDetails(rawPreferences);
 			let preferContractCurrent = Boolean(user.user.minion_farmingPreferredContract);
 			const autoFarmFilter = user.autoFarmFilter ?? AutoFarmFilterEnum.AllFarm;
 			const responses: string[] = [];
@@ -366,17 +382,28 @@ export const farmingCommand = defineCommand({
 			const seedInput = options.set_preferred.seed ?? undefined;
 			const quantityInput = options.set_preferred.quantity ?? undefined;
 			const preferContractInput = options.set_preferred.prefer_contract;
+			const tripDetailsInput = options.set_preferred.trip_details;
 			const resetAllInput = Boolean(options.set_preferred.reset_all);
 			const resetPatchInput = Boolean(options.set_preferred.reset_patch);
 
-			if (resetAllInput && (patchNameInput || seedInput || quantityInput !== undefined || resetPatchInput)) {
-				return 'You cannot use reset_all with patch, seed, quantity, or reset_patch options.';
+			if (
+				resetAllInput &&
+				(patchNameInput || seedInput || quantityInput !== undefined || resetPatchInput || tripDetailsInput)
+			) {
+				return 'You cannot use reset_all with patch, seed, quantity, reset_patch, or trip_details options.';
 			}
 			if (resetPatchInput && (seedInput || quantityInput !== undefined)) {
 				return 'You cannot use reset_patch with a seed or quantity option.';
 			}
 			if (resetPatchInput && !patchNameInput) {
 				return 'You must provide a patch when clearing one saved preference.';
+			}
+			if (tripDetailsInput === 'image' || tripDetailsInput === 'text' || tripDetailsInput === 'both') {
+				tripDetails = tripDetailsInput;
+				await user.update({
+					minion_farmingPreferredSeeds: serializePreferredSeeds(preferenceMap, tripDetails)
+				});
+				responses.push(`Auto-farm trip details are now ${tripDetails}.`);
 			}
 
 			if (typeof preferContractInput === 'boolean') {
@@ -392,7 +419,7 @@ export const farmingCommand = defineCommand({
 			if (resetAllInput) {
 				preferenceMap.clear();
 				await user.update({
-					minion_farmingPreferredSeeds: serializePreferredSeeds(preferenceMap)
+					minion_farmingPreferredSeeds: serializePreferredSeeds(preferenceMap, tripDetails)
 				});
 				responses.push('Cleared all saved per-patch seed preferences.');
 			}
@@ -402,7 +429,8 @@ export const farmingCommand = defineCommand({
 					patchesDetailed,
 					preferenceMap,
 					preferContractCurrent,
-					autoFarmFilter
+					autoFarmFilter,
+					tripDetails
 				);
 				if (responses.length > 0) {
 					return { content: responses.join('\n'), embeds: [embed] };
@@ -433,7 +461,7 @@ export const farmingCommand = defineCommand({
 				if (resetPatchInput) {
 					preferenceMap.delete(patchData.patchName);
 					await user.update({
-						minion_farmingPreferredSeeds: serializePreferredSeeds(preferenceMap)
+						minion_farmingPreferredSeeds: serializePreferredSeeds(preferenceMap, tripDetails)
 					});
 
 					responses.push(`Cleared saved preference for ${patchData.friendlyName}.`);
@@ -480,7 +508,7 @@ export const farmingCommand = defineCommand({
 
 				preferenceMap.set(patchData.patchName, resolvedPreference);
 				await user.update({
-					minion_farmingPreferredSeeds: serializePreferredSeeds(preferenceMap)
+					minion_farmingPreferredSeeds: serializePreferredSeeds(preferenceMap, tripDetails)
 				});
 
 				const summary = `${patchData.friendlyName} -> ${formatPreference(resolvedPreference, autoFarmFilter)}`;

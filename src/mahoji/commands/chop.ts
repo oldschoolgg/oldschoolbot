@@ -262,7 +262,7 @@ export const chopCommand = defineCommand({
 		}
 
 		let forestRecoveryMessage = false;
-		if (log.id === itemID('Logs') && !user.cl.has(BSOItem.CHRISTMAS_TREE)) {
+		if (log.id === itemID('Logs') && !user.cl.has(BSOItem.SOLSTICE_TREE)) {
 			const personal = getUserChristmasSnow(user);
 			if (personal >= 250) {
 				await fetchUserStats(user.id);

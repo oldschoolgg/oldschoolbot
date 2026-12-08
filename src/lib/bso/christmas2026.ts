@@ -41,12 +41,12 @@ export interface Christmas2026Data {
 
 type TwelveDaysRewards = { item: string; message: string; qty?: number };
 export const christmasDayRewards: TwelveDaysRewards[] = [
-	{ item: 'Carved Christmas tree stand', message: 'A sturdy little stand to keep your Christmas spirit upright.' },
+	{ item: 'Solstice tree stand', message: 'A sturdy little stand to keep your Christmas spirit upright.' },
 	{ item: 'Elf on a bench', message: 'Sorry if you wanted a mensch on a shelf!' },
 	{ item: 'Gobbles', message: 'A frosty clue for the grandmaster challenge.' },
 	{ item: 'Chocolate advent calendar', message: 'A sweet surprise for every remaining day.' },
 	{ item: 'Holiday mystery box', qty: 5, message: 'Good luck getting a Holiday rare item ❤️' },
-	{ item: 'Snowy tree base', message: 'A fresh blanket of snow for a very festive foundation.' },
+	{ item: 'Solstice tree skirt', message: 'A fresh blanket of snow for a very festive foundation.' },
 	{ item: 'Christmas mystery box', message: 'A crunchy treat for a hungry reindeer.' },
 	{ item: 'Raindeer snack', message: 'A tasty treat for your Deer friends when it rains!' },
 	{ item: "Santa's cookie plate", message: 'A nice plate of cookies and warm milk for Santa!' },
@@ -56,12 +56,12 @@ export const christmasDayRewards: TwelveDaysRewards[] = [
 ] as const;
 
 export const winterSolsticeTreeParts = [
-	{ item: BSOItem.CHRISTMAS_TREE, name: 'Christmas tree' },
+	{ item: BSOItem.SOLSTICE_TREE, name: 'Solstice tree' },
 	{ item: BSOItem.SHATTERED_ORNAMENTS, name: 'Shattered ornaments' },
 	{ item: BSOItem.TANGLED_TINSEL, name: 'Tangled Tinsel' },
 	{ item: BSOItem.CHRISTMAS_TREE_STAR, name: 'Star tree-topper' },
-	{ item: BSOItem.CHRISTMAS_TREE_SKIRT, name: 'Christmas tree skirt' },
-	{ item: BSOItem.CHRISTMAS_TREE_STAND, name: 'Christmas tree stand' }
+	{ item: BSOItem.SOLSTICE_TREE_SKIRT, name: 'Solstice tree skirt' },
+	{ item: BSOItem.SOLSTICE_TREE_STAND, name: 'Solstice tree stand' }
 ] as const;
 
 export function getUserChristmas(user: MUser): Christmas2026Data {
@@ -147,7 +147,7 @@ export async function claimChristmasFletchReward(user: MUser, interaction?: MInt
 	const snow = eventData.personalSnow ?? 0;
 	if (snow >= 750 && !user.cl.has(BSOItem.TANGLED_TINSEL)) {
 		const tangled = user.equippedPet?.name === 'Zippy';
-		const item = tangled ? BSOItem.TANGLED_TINSEL : BSOItem.CHRISTMAS_TREE_TINSEL;
+		const item = tangled ? BSOItem.TANGLED_TINSEL : BSOItem.GOLDEN_TINSEL;
 		if (tangled) {
 			void Logging.logNote({
 				event: 'twisted the shiny strands into Tangled Tinsel',
@@ -157,7 +157,7 @@ export async function claimChristmasFletchReward(user: MUser, interaction?: MInt
 				data: { item_id: item, pet: 'Zippy', reward_claim: 1 }
 			}).catch(error => Logging.logError(error));
 		}
-		if (!tangled && user.cl.has(BSOItem.CHRISTMAS_TREE_TINSEL)) return;
+		if (!tangled && user.cl.has(BSOItem.GOLDEN_TINSEL)) return;
 		await user.transactItems({ itemsToAdd: new Bank().add(item), collectionLog: true });
 		await setUserChristmas(user, { ...eventData, tinselClaimed: true, tinselTangledAt: tangled ? Date.now() : 0 });
 		return christmasFletchRewardAct(
@@ -174,7 +174,7 @@ export async function claimChristmasCraftReward(user: MUser, interaction?: MInte
 	const snow = getUserChristmasSnow(user);
 	if (snow >= 500 && (!settings.ornamentsClaimed || !settings.ornamentsBrokenAt)) {
 		const broken = user.usingPet('Zak');
-		const item = broken ? BSOItem.SHATTERED_ORNAMENTS : BSOItem.CHRISTMAS_TREE_ORNAMENTS;
+		const item = broken ? BSOItem.SHATTERED_ORNAMENTS : BSOItem.SPARKLING_ORNAMENTS;
 		await user.transactItems({ itemsToAdd: new Bank().add(item), collectionLog: true });
 		if (broken)
 			void Logging.logNote({
@@ -199,7 +199,7 @@ export async function claimChristmasCraftReward(user: MUser, interaction?: MInte
 	}
 	if (snow >= 500 && settings.ornamentsBrokenAt && Date.now() >= settings.ornamentsBrokenAt + 2 * day) {
 		const broken = user.usingPet('Zak');
-		const item = broken ? BSOItem.SHATTERED_ORNAMENTS : BSOItem.CHRISTMAS_TREE_ORNAMENTS;
+		const item = broken ? BSOItem.SHATTERED_ORNAMENTS : BSOItem.SPARKLING_ORNAMENTS;
 		await user.transactItems({ itemsToAdd: new Bank().add(item), collectionLog: true });
 		if (broken)
 			void Logging.logNote({

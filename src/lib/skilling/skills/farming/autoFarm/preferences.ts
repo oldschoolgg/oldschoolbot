@@ -4,6 +4,7 @@ import { isPatchName } from '@/lib/skilling/skills/farming/utils/farmingHelpers.
 import type {
 	FarmingPreferredSeeds,
 	FarmingSeedPreference,
+	FarmingTripDetails,
 	IPatchDataDetailed
 } from '@/lib/skilling/skills/farming/utils/types.js';
 import type { Plant } from '@/lib/skilling/types.js';
@@ -103,10 +104,17 @@ export function parsePreferredSeeds(raw: unknown): Map<FarmingPatchName, Farming
 	return result;
 }
 
+export function getFarmingTripDetails(raw: unknown): FarmingTripDetails {
+	if (!isRecord(raw)) return 'image';
+	const value = raw.trip_details;
+	return value === 'text' || value === 'both' ? value : 'image';
+}
+
 export function serializePreferredSeeds(
-	preferences: Map<FarmingPatchName, FarmingSeedPreference>
+	preferences: Map<FarmingPatchName, FarmingSeedPreference>,
+	tripDetails: FarmingTripDetails = 'image'
 ): FarmingPreferredSeeds {
-	const entries: [FarmingPatchName, FarmingSeedPreference][] = [];
+	const entries: [string, FarmingSeedPreference | FarmingTripDetails][] = [['trip_details', tripDetails]];
 	for (const [patchName, preference] of preferences) {
 		if (!validPatchNames.has(patchName)) {
 			continue;

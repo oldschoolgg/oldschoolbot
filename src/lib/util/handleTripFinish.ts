@@ -131,7 +131,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 			const files: SendableFile[] = [];
 			let foundTree = false;
 			if (data.type === 'Woodcutting' && data.christmasTreeSearch) {
-				const tree = new Bank().add(BSOItem.CHRISTMAS_TREE);
+				const tree = new Bank().add(BSOItem.SOLSTICE_TREE);
 				messages.push(
 					`After searching every normal tree in the forest, your minion found the perfect Christmas tree: ${tree}.`
 				);
@@ -168,7 +168,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 			if (
 				!(data.type === 'Woodcutting' && data.christmasTreeSearch) &&
 				(eventData.personalSnow ?? 0) >= 250 &&
-				!user.cl.has(BSOItem.CHRISTMAS_TREE) &&
+				!user.cl.has(BSOItem.SOLSTICE_TREE) &&
 				data.finishDate >= Date.parse('2026-12-03T00:00:00Z') &&
 				data.finishDate < Date.parse('2026-12-27T00:00:00Z') &&
 				rng.roll(3)

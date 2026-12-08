@@ -413,7 +413,7 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 				const totalRemaining = Math.max(0, durationRemaining);
 				const formattedCombinedDuration = `${formatTripDuration(user, totalRemaining)} remaining.`;
 				const currentStep = plants?.name ? ` Current step: ${plants.name} (${data.quantity}x).` : '';
-				return `${name} is currently auto-farming multiple patches. Estimated time remaining: ${formattedCombinedDuration}${currentStep} Your ${Emoji.Farming} Farming level is ${user.skillsAsLevels.farming}.`;
+				return `${name} is currently auto-farming patches. Estimated time remaining: ${formattedCombinedDuration}${currentStep} Your ${Emoji.Farming} Farming level is ${user.skillsAsLevels.farming}.`;
 			}
 
 			return `${name} is currently farming ${data.quantity}x ${plants?.name}. ${formattedDuration} Your ${

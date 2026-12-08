@@ -2,50 +2,50 @@ import { setCustomItem } from '@/lib/customItems/util.js';
 
 setCustomItem(
 	74_100,
-	'Carved Christmas tree stand',
+	'Solstice tree stand',
 	'Logs',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
 	74_101,
-	'Snowy tree base',
+	'Solstice tree skirt',
 	'Plant pot',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
 	74_102,
-	'Christmas tree',
+	'Solstice tree',
 	'Yew logs',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
 	74_103,
-	'Christmas tree ornaments',
-	'Red partyhat',
+	'Sparkling ornaments',
+	'Coal',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
 	74_121,
 	'Shattered ornaments',
-	'Red partyhat',
+	'Coal',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
 	74_104,
 	'Golden tinsel',
-	'Gold necklace',
+	'Coal',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
 	74_123,
-	'Tangled Tinsel',
-	'Gold necklace',
+	'Tangled tinsel',
+	'Coal',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
