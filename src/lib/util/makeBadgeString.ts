@@ -14,8 +14,5 @@ export function makeBadgeString(
 	if (isIronman) {
 		rawBadges.push(Emoji.Ironman);
 	}
-	if (isOriginalCyrSupporter) {
-		rawBadges.unshift(Emoji.Seer);
-	}
 	return rawBadges.join(' ').trim();
 }
