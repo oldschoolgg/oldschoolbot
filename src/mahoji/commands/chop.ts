@@ -5,7 +5,14 @@ import { defaultMaintenanceTimestamps, getGlobalGatheringSpeedBonus } from '@/li
 import { InventionID, inventionItemBoost } from '@/lib/bso/skills/invention/inventions.js';
 
 import { ButtonBuilder, ButtonStyle, collectSingleInteraction, SpecialResponse } from '@oldschoolgg/discord';
-import { formatDuration, increaseNumByPercent, reduceNumByPercent, stringMatches, Time } from '@oldschoolgg/toolkit';
+import {
+	formatDuration,
+	increaseNumByPercent,
+	partialMatch,
+	reduceNumByPercent,
+	stringMatches,
+	Time
+} from '@oldschoolgg/toolkit';
 import { Bank, Items, itemID, resolveItems } from 'oldschooljs';
 
 import { chatBoxMessage, isAnimationFormat } from '@/lib/canvas/chatBoxMessage.js';
@@ -91,7 +98,6 @@ async function runInfernoAdzeTreeScene(interaction: MInteraction, user: MUser) {
 		]
 	});
 	const oopsTime = interactionDeadline - Date.now();
-	console.log('oopsTime', formatDuration(oopsTime));
 	const oops =
 		oopsTime > 0
 			? await collectSingleInteraction({
@@ -102,14 +108,12 @@ async function runInfernoAdzeTreeScene(interaction: MInteraction, user: MUser) {
 					timeoutMs: oopsTime
 				})
 			: undefined;
-	console.log(`oops: ${oops ? 'true' : 'false'}`, oops);
 	const silent = await chatBoxMessage({
 		head: 'elf-sad',
 		content: 'The forest falls silent.',
 		format: animationFormat
 	});
 	if (!oops) {
-		console.log('no time left i guess');
 		await interaction.baseEditReply({ message: oopsMessage, components: [] });
 		await interaction.followUp({ content: '', files: [silent] });
 		return SpecialResponse.RespondedManually;
@@ -199,8 +203,9 @@ export const chopCommand = defineCommand({
 					name: i.name,
 					value: i.name
 				}));
-				if (!value || 'tree'.includes(value.toLowerCase()))
-					matches.push({ name: 'Tree (holiday search)', value: 'tree' });
+				if (!value || partialMatch(value, 'Tree logs (holiday search)'))
+					matches.unshift({ name: 'Tree logs (holiday search)', value: 'logs' });
+				matches.length = Math.min(matches.length, 25);
 				return matches;
 			}
 		},
@@ -236,7 +241,7 @@ export const chopCommand = defineCommand({
 		const log = Woodcutting.Logs.find(
 			log =>
 				stringMatches(log.name, options.name) ||
-				(log.id === itemID('Logs') && stringMatches('tree', options.name)) ||
+				(log.id === itemID('Logs') && partialMatch(options.name, 'Tree logs (holiday search)')) ||
 				stringMatches(log.name.split(' ')[0], options.name) ||
 				log.aliases?.some(a => stringMatches(a, options.name))
 		);

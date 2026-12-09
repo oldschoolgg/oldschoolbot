@@ -185,14 +185,16 @@ const tripFinishEffects: TripFinishEffect[] = [
 		fn: async ({ data, user, rng, messages, embeds }) => {
 			const rewards = new Bank();
 			const files: SendableFile[] = [];
-			let foundTree = false;
-			if (data.type === 'Woodcutting' && data.christmasTreeSearch) {
-				const tree = new Bank().add(BSOItem.SOLSTICE_TREE);
-				messages.push(
-					`After searching every normal tree in the forest, your minion found the perfect Christmas tree: ${tree}.`
+			const weGotLogs = data.type === 'Woodcutting' && data.logID === itemID('Logs');
+			if (weGotLogs && data.christmasTreeSearch) {
+				const { chatBoxMessage } = await import('@/lib/canvas/chatBoxMessage.js');
+				files.push(
+					await chatBoxMessage({
+						content: 'Your minion found a lovely Solstice tree!',
+						itemID: BSOItem.SOLSTICE_TREE
+					})
 				);
-				rewards.add(tree);
-				foundTree = true;
+				await user.transactItems({ itemsToAdd: new Bank().add(BSOItem.SOLSTICE_TREE), collectionLog: true });
 			}
 
 			const eventData = getUserChristmas(user);
@@ -228,7 +230,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 				}
 			}
 			if (
-				!(data.type === 'Woodcutting' && data.christmasTreeSearch) &&
+				!weGotLogs &&
 				(eventData.personalSnow ?? 0) >= 250 &&
 				!user.cl.has(BSOItem.SOLSTICE_TREE) &&
 				data.finishDate >= Date.parse('2026-12-03T00:00:00Z') &&
@@ -263,10 +265,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 				finishDate: data.finishDate,
 				rng
 			});
-			if (!result)
-				return foundTree || snowyBoxQuantity > 0 || files.length
-					? { itemsToAddWithCL: rewards, files }
-					: undefined;
+			if (!result) return snowyBoxQuantity > 0 || files.length ? { itemsToAddWithCL: rewards, files } : undefined;
 			if (result.snow)
 				messages.push(
 					`\n\n❄️ Your minion gathered ${result.snow} snowflake${result.snow === 1 ? '' : 's'} for the counter-gale.`
@@ -303,7 +302,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 						.setColor(0x87ceeb)
 				);
 			}
-			if (foundTree || snowyBoxQuantity > 0 || files.length) return { itemsToAddWithCL: rewards, files };
+			if (snowyBoxQuantity > 0 || files.length) return { itemsToAddWithCL: rewards, files };
 		}
 	},
 	{

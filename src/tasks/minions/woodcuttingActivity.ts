@@ -186,6 +186,10 @@ export const woodcuttingTask: MinionTask = {
 	async run(data: WoodcuttingActivityTaskOptions, { user, handleTripFinish, rng }) {
 		const { logID, quantity, channelId, duration, powerchopping, forestry, twitchers } = data;
 
+		if (data.christmasTreeSearch) {
+			return handleTripFinish({ user, channelId, message: 'The Great Solstice Tree Hunt!', data });
+		}
+
 		const userWcLevel = user.skillsAsLevels.woodcutting;
 		const log = Woodcutting.Logs.find(i => i.id === logID)!;
 		const forestersRations = user.bank.amount("Forester's ration");
