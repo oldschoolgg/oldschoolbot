@@ -1,3 +1,4 @@
+import { christmasDayRewards, getUserChristmas, setUserChristmas } from '@/lib/bso/christmas2026.js';
 import {
 	defaultIslandContributions,
 	defaultIslandUpgrades,
@@ -430,6 +431,17 @@ async function maxIslandAccount(user: MUser): Promise<string> {
 }
 
 const thingsToReset = [
+	{
+		name: 'Christmas',
+		run: async (user: MUser) => {
+			const collectionLog = user.cl.toJSON();
+			// The 2026 event items occupy this range in customItems/christmas2026.ts.
+			for (let id = 74_100; id <= 74_124; id++) delete collectionLog[id];
+			for (const reward of christmasDayRewards) delete collectionLog[itemID(reward.item)];
+			await user.rawUpdate({ data: { christmas_2026: {} as any, collectionLogBank: collectionLog } });
+			return 'Reset your Christmas 2026 data and collection log items.';
+		}
+	},
 	{
 		name: 'Everything/All',
 		run: async (user: MUser) => {
@@ -1404,6 +1416,7 @@ export const testPotatoCommand = globalConfig.isProduction
 							finished_quest_ids: quests.map(q => q.id)
 						}
 					});
+					await setUserChristmas(user, { ...getUserChristmas(user), personalSnow: 1_000 });
 					await giveMaxStats(user);
 					return 'Fully maxed your account, stocked your bank, charged all chargeable items.';
 				}
