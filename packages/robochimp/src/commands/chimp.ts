@@ -302,7 +302,7 @@ export const chimpCommand = defineCommand({
 			await patreonTask.syncGithub();
 			return `Set ${options.setgithubid.user.user.username}'s github ID to ${githubSetUser.githubId}, and synced their patron tier to: ${githubSetUser.perkTier}.`;
 		}
-		if (!user.isAdmin()) return 'Ook?';
+		if (!user.isAdmin() && !user.isMod()) return 'Ook?';
 		if (options.patreon?.add_time) {
 			const { tier: tierInput, time, user: targetUser } = options.patreon.add_time;
 			const tier = findTier(tierInput);
