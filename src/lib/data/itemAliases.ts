@@ -484,6 +484,13 @@ setItemAlias(48_231, ['indy2 box', 'indy2'], false);
 setItemAlias(75_700, ['lmb', 'lazy', 'lazy box'], false);
 setItemAlias(75_699, ['fealty', 'fmb', 'fealty box'], false);
 setItemAlias(74_122, ['snowy box', 'snowy', 'smb'], false);
+setItemAlias(74_100, ['carved christmas tree stand', 'christmas tree stand'], false);
+setItemAlias(74_101, ['snowy tree base', 'christmas tree base'], false);
+setItemAlias(74_102, ['christmas tree'], false);
+setItemAlias(74_103, ['christmas tree ornaments'], false);
+setItemAlias(74_104, ['christmas tree tinsel'], false);
+setItemAlias(74_105, ['starlight essence'], false);
+setItemAlias(74_106, ['starlight essence (inert)'], false);
 /**
  * END BSO Supply Crates
  */

@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { itemID } from 'oldschooljs';
 import { FontLibrary } from 'skia-canvas';
 
 import { createCanvas, loadImage } from '@/lib/canvas/canvasUtil.js';
@@ -111,12 +110,14 @@ function cacheKey(identifier: string, content: string, theme: ChatBoxTheme, form
 
 async function renderFlatMessage({
 	content,
+	title: titleOverride,
 	head,
 	itemID: rewardItem,
 	quantity,
 	theme
 }: {
 	content: string;
+	title?: string;
 	head?: ChristmasHead;
 	itemID?: number;
 	quantity?: number;
@@ -137,7 +138,7 @@ async function renderFlatMessage({
 	}
 	ctx.font = font;
 	ctx.fillStyle = themeStyle.titleColor;
-	const title = head ? displayName(head) : themeStyle.giftTitle;
+	const title = titleOverride ?? (head ? displayName(head) : themeStyle.giftTitle);
 	const titleWidth = Math.floor(ctx.measureText(title).width);
 	const textLeft = head || rewardItem !== undefined ? 155 : 12;
 	const textWidth = head || rewardItem !== undefined ? 352 : 495;
@@ -197,6 +198,7 @@ async function cachedAnimation({
 
 async function renderPrivateAnimation({
 	head,
+	title,
 	itemID: rewardItem,
 	quantity,
 	content,
@@ -204,6 +206,7 @@ async function renderPrivateAnimation({
 	format
 }: {
 	head?: ChristmasHead;
+	title?: string;
 	itemID?: number;
 	quantity?: number;
 	content: string;
@@ -222,7 +225,7 @@ async function renderPrivateAnimation({
 				fontPath: string;
 				portraitDirectory: string;
 				portraitPrefix?: string;
-				name: string;
+				title: string;
 			}): Promise<Buffer>;
 		};
 		let itemImage: Buffer | undefined;
@@ -237,7 +240,7 @@ async function renderPrivateAnimation({
 			fontPath: path.resolve('src/lib/resources/osrs-font-quill-8.ttf'),
 			portraitDirectory: headFramesPath,
 			portraitPrefix: head ? portraitPrefixes[head] : undefined,
-			name: head ? displayName(head) : 'Christmas Gift'
+			title: title ?? (head ? displayName(head) : 'Christmas Gift')
 		});
 	} catch {
 		return undefined;
@@ -246,6 +249,7 @@ async function renderPrivateAnimation({
 
 export async function chatBoxMessage({
 	content,
+	title,
 	head,
 	itemID: rewardItem,
 	quantity,
@@ -253,6 +257,7 @@ export async function chatBoxMessage({
 	format
 }: {
 	content: string;
+	title?: string;
 	head?: ChristmasHead;
 	itemID?: number;
 	quantity?: number;
@@ -277,6 +282,7 @@ export async function chatBoxMessage({
 		createAnimation: async () => {
 			const result = await renderPrivateAnimation({
 				head,
+				title,
 				itemID: rewardItem,
 				quantity,
 				content,
@@ -292,12 +298,4 @@ export async function chatBoxMessage({
 		name: 'chat-box-message.png',
 		buffer: await renderFlatMessage({ content, head, itemID: rewardItem, quantity, theme })
 	};
-}
-
-export async function christmasAshesImage() {
-	const { OSRSCanvas } = await import('@/lib/canvas/OSRSCanvas.js');
-	const ashes = await OSRSCanvas.getItemImage({ itemID: itemID('Ashes') });
-	const canvas = createCanvas(128, 128);
-	canvas.getContext('2d').drawImage(ashes, 0, 0, 128, 128);
-	return await canvas.toBuffer('png');
 }

@@ -23,7 +23,7 @@ let memoryCache: { timestamp: number; image: Buffer } | undefined;
 
 export interface Christmas2026Data {
 	[key: string]: any;
-	claimed?: Bank;
+	claimed: Bank;
 	daysClaimed?: number;
 	lastClaimDay?: number;
 	claimedGoals?: number[];
@@ -39,14 +39,18 @@ export interface Christmas2026Data {
 	snowMinutesByDay?: Record<string, number>;
 }
 
+export type StoredChristmas2026Data = Omit<Christmas2026Data, 'claimed'> & {
+	claimed?: ItemBank;
+};
+
 type TwelveDaysRewards = { item: string; message: string; qty?: number };
 export const christmasDayRewards: TwelveDaysRewards[] = [
-	{ item: 'Carved Christmas tree stand', message: 'A sturdy little stand to keep your Christmas spirit upright.' },
+	{ item: 'Solstice tree stand', message: 'A sturdy little stand to keep your Christmas spirit upright.' },
 	{ item: 'Elf on a bench', message: 'Sorry if you wanted a mensch on a shelf!' },
 	{ item: 'Gobbles', message: 'A frosty clue for the grandmaster challenge.' },
 	{ item: 'Chocolate advent calendar', message: 'A sweet surprise for every remaining day.' },
 	{ item: 'Holiday mystery box', qty: 5, message: 'Good luck getting a Holiday rare item ❤️' },
-	{ item: 'Snowy tree base', message: 'A fresh blanket of snow for a very festive foundation.' },
+	{ item: 'Solstice tree skirt', message: 'A fresh blanket of snow for a very festive foundation.' },
 	{ item: 'Christmas mystery box', message: 'A crunchy treat for a hungry reindeer.' },
 	{ item: 'Raindeer snack', message: 'A tasty treat for your Deer friends when it rains!' },
 	{ item: "Santa's cookie plate", message: 'A nice plate of cookies and warm milk for Santa!' },
@@ -55,29 +59,60 @@ export const christmasDayRewards: TwelveDaysRewards[] = [
 	{ item: 'Star tree-topper', message: 'A bright Star tree-topper to finish the season.' }
 ] as const;
 
-export const winterSolsticeTreeParts = [
-	{ item: BSOItem.CHRISTMAS_TREE, name: 'Christmas tree' },
-	{ item: BSOItem.SHATTERED_ORNAMENTS, name: 'Shattered ornaments' },
-	{ item: BSOItem.TANGLED_TINSEL, name: 'Tangled Tinsel' },
-	{ item: BSOItem.CHRISTMAS_TREE_STAR, name: 'Star tree-topper' },
-	{ item: BSOItem.CHRISTMAS_TREE_SKIRT, name: 'Christmas tree skirt' },
-	{ item: BSOItem.CHRISTMAS_TREE_STAND, name: 'Christmas tree stand' }
-] as const;
+type TreePartName = 'base' | 'skirt' | 'tree' | 'ornaments' | 'tinsel' | 'topper';
+type TreeItemChoice = { item: number | string; pairsWith?: number | string };
+type TreeRequirement = { referredAs: string; choices: TreeItemChoice[] };
+
+export const winterSolsticeTreePartOrder: TreePartName[] = ['base', 'skirt', 'tree', 'ornaments', 'tinsel', 'topper'];
+export const winterSolsticeTreeRequirements: Record<TreePartName, TreeRequirement> = {
+	base: { referredAs: 'a stand', choices: [{ item: BSOItem.SOLSTICE_TREE_STAND }] },
+	skirt: { referredAs: 'a skirt', choices: [{ item: BSOItem.SOLSTICE_TREE_SKIRT }] },
+	tree: { referredAs: 'a tree', choices: [{ item: BSOItem.SOLSTICE_TREE }] },
+	ornaments: {
+		referredAs: 'some ornaments',
+		choices: [
+			{ item: BSOItem.SPARKLING_ORNAMENTS, pairsWith: BSOItem.GOLDEN_TINSEL },
+			{ item: BSOItem.SHATTERED_ORNAMENTS, pairsWith: BSOItem.TANGLED_TINSEL }
+		]
+	},
+	tinsel: {
+		referredAs: 'a touch of tinsel',
+		choices: [
+			{ item: BSOItem.TANGLED_TINSEL, pairsWith: BSOItem.SHATTERED_ORNAMENTS },
+			{ item: BSOItem.GOLDEN_TINSEL, pairsWith: BSOItem.SPARKLING_ORNAMENTS }
+		]
+	},
+	topper: { referredAs: 'a topper', choices: [{ item: BSOItem.CHRISTMAS_TREE_STAR }] }
+};
+
+export function getClaimedDaysFromLoot(claimed: Bank) {
+	let claimedCount = 0;
+
+	const clonedClaimed = claimed.clone();
+	for (const daily of christmasDayRewards) {
+		const itemTest = new Bank().add(daily.item, daily.qty);
+		if (clonedClaimed.has(itemTest)) {
+			clonedClaimed.remove(itemTest);
+			claimedCount++;
+		}
+	}
+	return claimedCount;
+}
 
 export function getUserChristmas(user: MUser): Christmas2026Data {
-	const data = (user.user.christmas_2026 ?? {}) as any as Christmas2026Data;
-	data.claimed = new Bank(data.claimed as ItemBank | undefined);
-	return data;
+	const storedData = (user.user.christmas_2026 ?? {}) as StoredChristmas2026Data;
+	return { ...storedData, claimed: new Bank(storedData.claimed) };
 }
 
 export async function setUserChristmas(user: MUser, data: Christmas2026Data) {
-	await user.rawUpdate({ data: { christmas_2026: { ...data, claimed: data.claimed?.toJSON() } as any } });
+	const storedData: StoredChristmas2026Data = { ...data, claimed: data.claimed.toJSON() };
+	await user.rawUpdate({ data: { christmas_2026: storedData as any } });
 }
 
 export const christmasGoalRewards: { snow: number; name: string; item: number | string }[] = [
 	{ snow: 15_000, name: 'Grandmaster clue', item: BSOItem.CLUE_SCROLL_GRANDMASTER },
 	{ snow: 30_000, name: 'Pack of Trading Cards', item: BSOItem.PACK_OF_TRADING_CARDS },
-	{ snow: 50_000, name: 'Starlight essence', item: BSOItem.STARLIGHT_ESSENCE },
+	{ snow: 50_000, name: 'Starlight essence', item: BSOItem.SOLSTICE_SPARK_ESSENCE },
 	{ snow: 75_000, name: 'Christmas mystery box', item: BSOItem.CHRISTMAS_MYSTERY_BOX }
 ] as const;
 
@@ -147,7 +182,7 @@ export async function claimChristmasFletchReward(user: MUser, interaction?: MInt
 	const snow = eventData.personalSnow ?? 0;
 	if (snow >= 750 && !user.cl.has(BSOItem.TANGLED_TINSEL)) {
 		const tangled = user.equippedPet?.name === 'Zippy';
-		const item = tangled ? BSOItem.TANGLED_TINSEL : BSOItem.CHRISTMAS_TREE_TINSEL;
+		const item = tangled ? BSOItem.TANGLED_TINSEL : BSOItem.GOLDEN_TINSEL;
 		if (tangled) {
 			void Logging.logNote({
 				event: 'twisted the shiny strands into Tangled Tinsel',
@@ -157,7 +192,7 @@ export async function claimChristmasFletchReward(user: MUser, interaction?: MInt
 				data: { item_id: item, pet: 'Zippy', reward_claim: 1 }
 			}).catch(error => Logging.logError(error));
 		}
-		if (!tangled && user.cl.has(BSOItem.CHRISTMAS_TREE_TINSEL)) return;
+		if (!tangled && user.cl.has(BSOItem.GOLDEN_TINSEL)) return;
 		await user.transactItems({ itemsToAdd: new Bank().add(item), collectionLog: true });
 		await setUserChristmas(user, { ...eventData, tinselClaimed: true, tinselTangledAt: tangled ? Date.now() : 0 });
 		return christmasFletchRewardAct(
@@ -174,7 +209,7 @@ export async function claimChristmasCraftReward(user: MUser, interaction?: MInte
 	const snow = getUserChristmasSnow(user);
 	if (snow >= 500 && (!settings.ornamentsClaimed || !settings.ornamentsBrokenAt)) {
 		const broken = user.usingPet('Zak');
-		const item = broken ? BSOItem.SHATTERED_ORNAMENTS : BSOItem.CHRISTMAS_TREE_ORNAMENTS;
+		const item = broken ? BSOItem.SHATTERED_ORNAMENTS : BSOItem.SPARKLING_ORNAMENTS;
 		await user.transactItems({ itemsToAdd: new Bank().add(item), collectionLog: true });
 		if (broken)
 			void Logging.logNote({
@@ -199,7 +234,7 @@ export async function claimChristmasCraftReward(user: MUser, interaction?: MInte
 	}
 	if (snow >= 500 && settings.ornamentsBrokenAt && Date.now() >= settings.ornamentsBrokenAt + 2 * day) {
 		const broken = user.usingPet('Zak');
-		const item = broken ? BSOItem.SHATTERED_ORNAMENTS : BSOItem.CHRISTMAS_TREE_ORNAMENTS;
+		const item = broken ? BSOItem.SHATTERED_ORNAMENTS : BSOItem.SPARKLING_ORNAMENTS;
 		await user.transactItems({ itemsToAdd: new Bank().add(item), collectionLog: true });
 		if (broken)
 			void Logging.logNote({

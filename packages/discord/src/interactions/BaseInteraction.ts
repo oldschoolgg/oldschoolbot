@@ -15,7 +15,7 @@ import {
 import type { DiscordClient } from '../client/DiscordClient.js';
 import { type APISendableMessage, type SendableMessage, sendableMsgToApiCreate } from '../client/types.js';
 
-type EditMessageOptions = SendableMessage;
+type EditMessageOptions = SendableMessage & { message?: APIMessage };
 
 export class BaseInteraction {
 	public client: DiscordClient;
@@ -196,7 +196,7 @@ export class BaseInteraction {
 
 	async baseEditReply(options: EditMessageOptions): Promise<RESTPostAPIInteractionCallbackWithResponseResult> {
 		if (!this._deferred && !this._replied) throw new Error('InteractionNotReplied');
-		return this.sendWebhookEdit('@original', options);
+		return this.sendWebhookEdit(options.message ? options.message.id : '@original', options);
 	}
 
 	async editFollowUp(

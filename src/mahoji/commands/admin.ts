@@ -26,7 +26,7 @@ import {
 	SkrinkBoxTable,
 	SkrodBoxTable
 } from '@/lib/bso/openables/holidayOpenables.js';
-import { BeachMysteryBoxTable, FestivePresentTable, RoyalMysteryBoxTable } from '@/lib/bso/openables/tables.js';
+import { BeachMysteryBoxTable, RoyalMysteryBoxTable } from '@/lib/bso/openables/tables.js';
 import { getLydiaQuote } from '@/lib/bso/summerDays.js';
 
 import {
@@ -43,10 +43,10 @@ import {
 	calcWhatPercent,
 	cleanString,
 	formatDuration,
+	isModChannel,
 	noOp,
 	notEmpty,
 	sleep,
-	stringMatches,
 	sumArr,
 	Time,
 	uniqueArr
@@ -73,7 +73,16 @@ import {
 import { giveawayCache } from '@/lib/cache.js';
 import { canvasToBuffer, createCanvas } from '@/lib/canvas/canvasUtil.js';
 import { OSRSCanvas } from '@/lib/canvas/OSRSCanvas.js';
-import { BadgesEnum, BitField, BitFieldData, badges, Channel, globalConfig, META_CONSTANTS } from '@/lib/constants.js';
+import {
+	BadgesEnum,
+	BitField,
+	BitFieldData,
+	badges,
+	Channel,
+	globalConfig,
+	isAdmin as isAdminUser,
+	META_CONSTANTS
+} from '@/lib/constants.js';
 import { customItems } from '@/lib/customItems/util.js';
 import { allDcSet } from '@/lib/data/Collections.js';
 import { GrandExchange } from '@/lib/grandExchange.js';
@@ -124,7 +133,6 @@ function containsRestrictedSpawnItems(items: Bank) {
 }
 
 const leaguesTaskNameByID = new Map(allLeagueTasks.map(task => [task.id, task.name] as const));
-const adminGiveItemDestinations = ['Lottery Bank'] as const;
 
 function formatLeaguesTaskList(taskIDs: number[]) {
 	if (taskIDs.length === 0) return 'None';
@@ -297,7 +305,6 @@ const adminRunnableCommands: AdminRunnableCommand[] = [
 					});
 					winners.push({ user, qty: boxQuantity });
 				}
-
 			}
 			if (winners.length === 0) return 'No users won a Snowy mystery box.';
 			const report = winners
@@ -686,6 +693,7 @@ async function getAllTradedItems(giveUniques = false) {
 interface ViewableThing {
 	name: string;
 	choices?: string[];
+	requirements?: false | BitField[] | ((user: MUser) => boolean);
 	run: (
 		clientSettings: ClientStorage,
 		_choice?: String,
@@ -694,13 +702,6 @@ interface ViewableThing {
 		interaction?: MInteraction
 	) => Promise<Bank | SendableMessage | SpecialResponse>;
 }
-
-const bso757xxItemIDs = Array.from({ length: 37 }, (_, index) => 75_700 + index);
-const purpleBankRolls = [
-	{ pet: 'Corgi', table: RoyalMysteryBoxTable },
-	{ pet: 'Snappy the Turtle', table: BeachMysteryBoxTable },
-	{ pet: 'Seer', table: FestivePresentTable }
-];
 
 async function generateDiscoPreviewImage(): Promise<SendableFile> {
 	const sections = [
@@ -769,6 +770,8 @@ async function gpLb(interaction: MInteraction) {
 		)
 	).map(res => ({ id: res.id, score: Number(res.GP) }));
 	return doMenuWrapper({
+		limit: 100,
+		pageSize: 20,
 		ironmanOnly: false,
 		interaction,
 		users,
@@ -795,6 +798,7 @@ const viewableThings: ViewableThing[] = [
 	},
 	{
 		name: CUSTOM_PET_CHANCES_NAME,
+		requirements: false,
 		run: async (_clientSettings, choice) => {
 			const value = choice?.trim() ?? '';
 			const targetId = /^<@!?(\d+)>$/.exec(value)?.[1] ?? value;
@@ -833,6 +837,7 @@ const viewableThings: ViewableThing[] = [
 	},
 	{
 		name: 'GP Leaderboard',
+		requirements: false,
 		run: async (_clientSettings, _choice, _user, _rng, interaction) => {
 			if (!interaction) return 'Unable to find the interaction.';
 			return gpLb(interaction);
@@ -841,57 +846,6 @@ const viewableThings: ViewableThing[] = [
 	{
 		name: 'Disco Preview',
 		run: async () => ({ files: [await generateDiscoPreviewImage()] })
-	},
-	{
-		name: 'Purple Bank',
-		run: async (_clientSettings, _choice, user, rng) => {
-			if (!user || !rng) return 'Unable to find the user receiving the items.';
-
-			const { pet, table } = rng.pick(purpleBankRolls);
-			const loot = table.roll(5);
-			loot.add(pet);
-
-			return {
-				files: [await makeBankImage({ bank: loot, title: 'Purple Bank', user, previousCL: new Bank() })]
-			};
-		}
-	},
-	{
-		name: 'Beach Box Items',
-		run: async (_clientSettings, _choice, user) => {
-			if (!user) return 'Unable to find the user receiving the items.';
-
-			const loot = new Bank();
-			for (const itemID of BeachMysteryBoxTable.allItems) loot.add(itemID);
-			for (const itemID of RoyalMysteryBoxTable.allItems) loot.add(itemID);
-
-			return {
-				content: loot
-					.items()
-					.map(([item, quantity]) => `${item.name} x${quantity.toLocaleString()}`)
-					.join('\n'),
-				files: [await makeBankImage({ bank: loot, title: 'Patreon Box Items' })]
-			};
-		}
-	},
-	{
-		name: '757xx Lazy Box Items',
-		run: async (_clientSettings, _choice, user) => {
-			if (!user) return 'Unable to find the user receiving the items.';
-
-			const loot = new Bank();
-			for (const itemID of bso757xxItemIDs) loot.add(itemID);
-
-			return {
-				content: loot
-					.items()
-					.map(([item, quantity]) => `${item.name} x${quantity.toLocaleString()}`)
-					.join('\n'),
-				files: [
-					await makeBankImage({ bank: loot, title: '757xx Lazy Box Items', flags: { names: 'show_names' } })
-				]
-			};
-		}
 	},
 	{
 		name: 'Lydia Quote',
@@ -1010,6 +964,7 @@ AND ("gear.melee" IS NOT NULL OR
 	},
 	{
 		name: 'Economy Bank',
+		requirements: [BitField.Boring],
 		run: async () => {
 			const [blowpipeRes, totalGP, result] = await prisma.$transaction([
 				prisma.$queryRawUnsafe<
@@ -1057,6 +1012,7 @@ WHERE blowpipe iS NOT NULL and (blowpipe->>'dartQuantity')::int != 0;`),
 	},
 	{
 		name: 'Most Active',
+		requirements: false,
 		run: async () => {
 			const res = await prisma.$queryRawUnsafe<{ num: number; username: string }[]>(`
 SELECT sum(duration)::int as num, "users"."username", user_id
@@ -1514,23 +1470,16 @@ export const adminCommand = defineCommand({
 			description: 'Spawn items for a user',
 			options: [
 				{
+					type: 'User',
+					name: 'user',
+					description: 'The user',
+					required: true
+				},
+				{
 					type: 'String',
 					name: 'items',
 					description: 'The items to give',
 					required: true
-				},
-				{
-					type: 'User',
-					name: 'user',
-					description: 'The user',
-					required: false
-				},
-				{
-					type: 'String',
-					name: 'destination',
-					description: 'Where to send the items',
-					required: false,
-					choices: choicesOf(adminGiveItemDestinations)
 				},
 				{
 					type: 'String',
@@ -1554,6 +1503,31 @@ export const adminCommand = defineCommand({
 					type: 'Boolean',
 					name: 'spawn',
 					description: "If true, don't remove the items from your bank first"
+				}
+			]
+		},
+		{
+			type: 'SubcommandGroup',
+			name: 'lottery',
+			description: 'Admin lottery commands.',
+			options: [
+				{
+					type: 'Subcommand',
+					name: 'spawn',
+					description: 'Spawn items for the lottery.',
+					options: [
+						{
+							type: 'String',
+							name: 'items',
+							description: 'The items to give',
+							required: true
+						},
+						{
+							type: 'User',
+							name: 'user',
+							description: 'The user'
+						}
+					]
 				}
 			]
 		},
@@ -1646,6 +1620,9 @@ export const adminCommand = defineCommand({
 			return adminUser.isGameHacker
 				? { content: "We're trying not to devalue Patreon tiers :)", ephemeral: true }
 				: gifs[2];
+		}
+		if (options.leagues && !adminUser.isAdmin) {
+			return 'Leagues tools still need a lot of work, and I want to avoid making anything worse while we confirm their full impact. Thanks for understanding.';
 		}
 		if (!guildId || !isMod || (globalConfig.isProduction && guildId.toString() !== globalConfig.supportServerID)) {
 			return rng.pick(gifs);
@@ -1820,47 +1797,40 @@ ${META_CONSTANTS.RENDERED_STR}`
 			if (!isGameHacker) {
 				return rng.pick(gifs);
 			}
-			if (globalConfig.isProduction && !isAdmin && interaction.channelId !== Channel.CyrCommandsChannel) {
-				return `You can only use this command in <#${Channel.CyrCommandsChannel}>.`;
-			}
 			const items = parseBank({ inputStr: options.give_items.items, noDuplicateItems: true });
 			if (items.length === 0) return 'No items were given.';
 			const itemErrors = items.validate();
 			if (itemErrors.length > 0) return `Invalid items: ${itemErrors.join(', ')}`;
-			if (!isAdmin) {
-				if (containsRestrictedSpawnItems(items)) return 'You cannot give these restricted items.';
-			}
+			const targetUser = await mUserFetch(options.give_items.user.user.id);
+			await interaction.confirmation(
+				`Are you sure you want to give ${items} to ${targetUser.usernameOrMention}?`
+			);
+			const auditMessage = {
+				content: `${adminUser.logName} sent \`${items}\` to ${targetUser.logName} for ${
+					options.give_items.reason ?? 'No reason'
+				}`
+			};
+			await globalClient.sendMessage(Channel.BotLogs, auditMessage);
+			await dmCyrAudit(auditMessage.content);
 
-			const destination = options.give_items.destination;
-			const targetUser = options.give_items.user ? await mUserFetch(options.give_items.user.user.id) : null;
+			await targetUser.addItemsToBank({ items, collectionLog: false });
+			return `Gave ${items} to ${targetUser.mention}`;
+		}
 
-			if (!destination) {
-				if (!targetUser) return 'You need to specify a user or a destination.';
-				await interaction.confirmation(
-					`Are you sure you want to give ${items} to ${targetUser.usernameOrMention}?`
-				);
-				const auditMessage = {
-					content: `${adminUser.logName} sent \`${items}\` to ${targetUser.logName} for ${
-						options.give_items.reason ?? 'No reason'
-					}`
-				};
-				await globalClient.sendMessage(Channel.BotLogs, auditMessage);
-				await dmCyrAudit(auditMessage.content);
-
-				await targetUser.addItemsToBank({ items, collectionLog: false });
-				return `Gave ${items} to ${targetUser.mention}`;
-			}
-
-			if (destination !== 'Lottery Bank') return 'Invalid destination.';
+		if (options.lottery?.spawn) {
+			if (!isGameHacker) return rng.pick(gifs);
+			const items = parseBank({ inputStr: options.lottery.spawn.items, noDuplicateItems: true });
+			if (items.length === 0) return 'No items were given.';
+			const itemErrors = items.validate();
+			if (itemErrors.length > 0) return `Invalid items: ${itemErrors.join(', ')}`;
+			const targetUser = options.lottery.spawn.user ? await mUserFetch(options.lottery.spawn.user.user.id) : null;
 
 			const targetDescription = targetUser
 				? `${targetUser.usernameOrMention}'s lottery input`
 				: 'the lottery bank';
 			await interaction.confirmation(`Are you sure you want to add ${items} to ${targetDescription}?`);
 			const auditMessage = {
-				content: `${adminUser.logName} sent \`${items}\` to ${targetUser?.logName ?? 'the lottery bank'} for ${
-					options.give_items.reason ?? 'No reason'
-				}`
+				content: `${adminUser.logName} sent \`${items}\` to ${targetUser?.logName ?? 'the lottery bank'} for No reason`
 			};
 			await globalClient.sendMessage(Channel.BotLogs, auditMessage);
 			await dmCyrAudit(auditMessage.content);
@@ -1884,13 +1854,28 @@ ${META_CONSTANTS.RENDERED_STR}`
 		 * Admin Only Commands
 		 *
 		 */
-		if (!isGameHacker) {
-			return rng.pick(gifs);
-		}
-
 		if (options.view) {
+			const defaultRequirements: undefined | false | BitField[] | ((user: MUser) => boolean) = user =>
+				isAdminUser(user.id);
 			const thing = viewableThings.find(i => i.name === options.view?.thing);
 			if (!thing) return 'Invalid';
+			const requirements = thing.requirements ?? defaultRequirements;
+			if (
+				requirements &&
+				(Array.isArray(requirements)
+					? !requirements.every(bit => adminUser.bitfield.includes(bit))
+					: typeof requirements === 'function' && !requirements(adminUser))
+			) {
+				return 'You do not meet the requirements to view this.';
+			}
+			if (thing.name === 'GP Leaderboard') {
+				if (!isModChannel(interaction.channelId)) {
+					if (!isAdminUser(userId)) return 'Please only use this in moderator channels';
+					await interaction.confirmation(
+						'This is a protected command are you sure you want to view it here?'
+					);
+				}
+			}
 			if (!isAdmin) {
 				await dmCyrAudit(
 					`${adminUser.logName} ran /admin view ${thing.name} in channel ${interaction.channelId}. Choices: ${
@@ -1907,6 +1892,10 @@ ${META_CONSTANTS.RENDERED_STR}`
 				title: thing.name,
 				flags: thing.name === 'All Equipped Items' ? { sort: 'name' } : undefined
 			});
+		}
+
+		if (!isGameHacker) {
+			return rng.pick(gifs);
 		}
 
 		if (options.run) {

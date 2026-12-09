@@ -27,10 +27,10 @@ export const openCommand = defineCommand({
 						.filter(([item]) => {
 							if (!value) return true;
 							const openable = allOpenables.find(o => o.id === item.id);
-						if (!openable) return false;
-						return [item.name.toLowerCase(), ...openable.aliases].some(val =>
-							val.toLowerCase().includes(value.toLowerCase())
-						);
+							if (!openable) return false;
+							return [item.name.toLowerCase(), ...openable.aliases].some(val =>
+								val.toLowerCase().includes(value.toLowerCase())
+							);
 						})
 						.map(([item, quantity]) => ({
 							name: `${item.name} (${quantity}x Owned)`,
@@ -62,7 +62,9 @@ export const openCommand = defineCommand({
 					const name = options.name;
 					const selected = name
 						? allOpenables.find(openable =>
-								[openable.openedItem.name, ...openable.aliases].some(alias => stringMatches(alias, name))
+								[openable.openedItem.name, ...openable.aliases].some(alias =>
+									stringMatches(alias, name)
+								)
 							)
 						: undefined;
 					const candidates = selected ? userOpenUntilItems(user, selected) : allTargets;

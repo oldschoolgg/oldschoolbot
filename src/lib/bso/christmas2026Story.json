@@ -2,24 +2,51 @@
 	"start": "opening",
 	"nodes": {
 		"opening": {
-			"head": "santa-mad",
+			"head": "santa",
 			"text": "The North Wind has frozen the solstice village and taken the Solstice Spark. I need your help to bring warmth back to everyone.",
-			"choices": [{ "label": "Tell me what happened", "next": "plan" }]
+			"choices": [{ "label": "What do we do?", "next": "plan" }]
+		},
+		"opening_repeat": {
+			"head": "santa-mad",
+			"text": "Okay one more time... The North Wind has frozen the solstice village and taken the Solstice Spark.",
+			"choices": [{ "label": "Okay... ", "next": "opening_repeat2" }]
+		},
+		"opening_repeat2": {
+			"head": "santa",
+			"text": "I need your help to bring warmth back to everyone.",
+			"choices": [{ "label": "How can I help", "next": "plan" }]
 		},
 		"plan": {
-			"head": "santa-mad",
+			"head": "santa",
 			"text": "We can gather snow and build a wall to turn the gale away from the village. Ten thousand snow will get the wall started. Your minion can gather it on trips.",
 			"choices": [{ "label": "What should I do?", "next": "steps" }]
 		},
 		"steps": {
-			"head": "santa-mad",
-			"text": "Gather snow with your minion, then help with the tree. The elf can guide you to a tree and an Adze. The Wise Old Man can help untangle the tinsel. I can help you craft the missing pieces.",
-			"choices": [{ "label": "How do we finish?", "next": "finish" }]
+			"head": "santa",
+			"text": "Gather snow with your minion, then help with the tree. When you hear the forest calling you, that's when you look for the Solstice tree.",
+			"choices": [{ "label": "Is that all?", "next": "notyet" }]
+		},
+		"notyet": {
+			"head": "santa",
+			"text": "Nope! We still need to obtain all of the missing pieces! As long as you keep trying to will find clues guiding you. ",
+			"choices": [{ "label": "Got it!", "next": "finish" }]
 		},
 		"finish": {
+			"head": "santa",
+			"text": "When the wall is ready, we will turn the gale away and collectively we will recover the Solstice Spark. Check /christmas goals for our progress, and use /christmas claim when rewards unlock.",
+			"choices": [
+				{ "label": "I’ll help", "next": "ending" },
+				{ "label": "I can’t help", "next": "alone" },
+				{ "label": "What am I doing?", "next": "what" }
+			]
+		},
+		"what": {
 			"head": "santa-mad",
-			"text": "When the wall is ready, we will turn the gale away and recover the Solstice Spark. Check /christmas goals for our progress, and use /christmas claim when rewards unlock.",
-			"choices": [{ "label": "I’ll help", "next": "ending" }, { "label": "I can’t help", "next": "alone" }]
+			"text": "You aren't doing anything that's the problem! Do you need to hear it again or do you understand?",
+			"choices": [
+				{ "label": "Once more please", "next": "opening_repeat" },
+				{ "label": "I understand", "next": "ending" }
+			]
 		},
 		"alone": {
 			"head": "santa-mad",
@@ -27,7 +54,7 @@
 			"choices": []
 		},
 		"ending": {
-			"head": "santa-mad",
+			"head": "santa",
 			"text": "Thank you. Every snowflake brings us closer to warmth, and every helping hand brings the Solstice Spark closer to home.",
 			"choices": []
 		}

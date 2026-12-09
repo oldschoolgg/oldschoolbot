@@ -6,16 +6,18 @@ import {
 	generateChristmasImage,
 	getCachedChristmasImage,
 	getChristmasSnow,
+	getClaimedDaysFromLoot,
 	getUserChristmas,
 	getUserChristmasSnow,
 	setUserChristmas,
-	winterSolsticeTreeParts
+	winterSolsticeTreePartOrder,
+	winterSolsticeTreeRequirements
 } from '@/lib/bso/christmas2026.js';
 import storyTree from '@/lib/bso/christmas2026Story.json' with { type: 'json' };
 
 import { ButtonBuilder, ButtonStyle, collectSingleInteraction, SpecialResponse } from '@oldschoolgg/discord';
 import { getNextUTCReset, Time } from '@oldschoolgg/toolkit';
-import { Bank, itemID } from 'oldschooljs';
+import { Bank, Items, itemID } from 'oldschooljs';
 
 import {
 	type ChristmasHead,
@@ -120,9 +122,15 @@ export const christmasCommand = defineCommand({
 
 		if (options.daily) {
 			const settings = getUserChristmas(user);
-			const claimed = settings.claimed!;
-			const claimedCount =
-				settings.daysClaimed ?? Object.values(claimed.toJSON()).reduce((sum, qty) => sum + qty, 0);
+			const claimed = settings.claimed;
+
+			const claimedCount = getClaimedDaysFromLoot(claimed);
+			if (settings.daysClaimed && settings.daysClaimed !== claimedCount) {
+				Logging.logError(
+					`User ${user.username} has claimed ${claimedCount} days, but their settings.daysClaimed is ${settings.daysClaimed}`,
+					{ user_id: user.id, eventData: settings }
+				);
+			}
 			if (claimedCount >= christmasDayRewards.length) return 'You have claimed all 12 Days of Christmas rewards.';
 			const now = Date.now();
 			const day = Math.floor(now / Time.Day);
@@ -194,21 +202,76 @@ export const christmasCommand = defineCommand({
 			const settings = getUserChristmas(user);
 			if ((settings.daysClaimed ?? 0) < christmasDayRewards.length)
 				return 'You must claim all 12 Days of Christmas rewards before assembling the Winter Solstice tree.';
-			const missing = winterSolsticeTreeParts.find(part => !user.bank.has(part.item));
-			if (missing) {
-				const file = await chatBoxMessage({ content: `The Winter Solstice tree is missing ${missing.name}.` });
+			const availablePairs = winterSolsticeTreeRequirements.ornaments.choices.filter(
+				choice =>
+					user.bank.has(choice.item) && choice.pairsWith !== undefined && user.bank.has(choice.pairsWith)
+			);
+			const missingPart = winterSolsticeTreePartOrder.find(part => {
+				if (part === 'ornaments' || part === 'tinsel') return availablePairs.length === 0;
+				return !user.bank.has(winterSolsticeTreeRequirements[part].choices[0]!.item);
+			});
+			if (missingPart) {
+				const requirement = winterSolsticeTreeRequirements[missingPart];
+				const file = await chatBoxMessage({
+					content: `Hmm, it seems to be missing something... Maybe ${requirement.referredAs}?`
+				});
 				return { content: '', files: [file] };
 			}
+			let selectedPair = availablePairs[0]!;
+			if (availablePairs.length > 1) {
+				const file = await chatBoxMessage({
+					content:
+						"Hmm... you're not sure what to do. Use the Shattered ornaments and Tangled tinsel? Or The Sparkling ornaments and Golden tinsel?"
+				});
+				const prompt = await interaction.replyWithResponse({
+					content: '',
+					files: [file],
+					components: [
+						new ButtonBuilder().setCustomId('tangled').setLabel('Tangled!').setStyle(ButtonStyle.Primary),
+						new ButtonBuilder()
+							.setCustomId('sparkling')
+							.setLabel('Sparkling!')
+							.setStyle(ButtonStyle.Secondary)
+					],
+					withResponse: true
+				});
+				const selected = prompt?.message_id
+					? await collectSingleInteraction({
+							interaction,
+							messageId: prompt.message_id,
+							channelId: interaction.channelId,
+							users: [user.id],
+							timeoutMs: Time.Second * 15
+						})
+					: undefined;
+				if (!selected) {
+					await interaction.baseEditReply({ components: [] });
+					return SpecialResponse.RespondedManually;
+				}
+				await selected.silentButtonAck();
+				await interaction.baseEditReply({ components: [] });
+				selectedPair =
+					selected.customId === 'tangled'
+						? availablePairs.find(choice => choice.item === BSOItem.SHATTERED_ORNAMENTS)!
+						: availablePairs.find(choice => choice.item === BSOItem.SPARKLING_ORNAMENTS)!;
+			}
 			const parts = new Bank();
-			for (const part of winterSolsticeTreeParts) parts.add(part.item);
+			for (const part of winterSolsticeTreePartOrder) {
+				if (part === 'ornaments' || part === 'tinsel') continue;
+				parts.add(winterSolsticeTreeRequirements[part].choices[0]!.item);
+			}
+			parts.add(selectedPair.item).add(selectedPair.pairsWith!);
+
+			const rewardItem = Items.getOrThrow(BSOItem.WINTER_SOLSTICE_TREE);
 			await user.transactItems({
 				itemsToRemove: parts,
-				itemsToAdd: new Bank().add(BSOItem.FINISHED_CHRISTMAS_TREE),
+				itemsToAdd: new Bank().add(rewardItem),
 				collectionLog: true
 			});
+
 			const file = await chatBoxMessage({
-				content: 'You assembled a completed Winter Solstice tree!',
-				itemID: BSOItem.FINISHED_CHRISTMAS_TREE
+				content: `You did it! You have finished building the ${rewardItem.name}.`,
+				itemID: rewardItem.id
 			});
 			return { content: '', files: [file] };
 		}

@@ -675,6 +675,10 @@ export const globalConfig = globalConfigSchema.parse({
 	guildIdsToCache: [guildId.OldschoolGG, guildId.TestServer, TEST_SERVER_ID, ...emojiServers]
 });
 
+export function isAdmin(userID: string): boolean {
+	return globalConfig.adminUserIDs.includes(userID);
+}
+
 if ((process.env.NODE_ENV === 'production') !== globalConfig.isProduction) {
 	throw new Error('The NODE_ENV and isProduction variables must match');
 }

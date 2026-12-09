@@ -4,6 +4,7 @@ import { MaterialBank } from '@/lib/bso/skills/invention/MaterialBank.js';
 import { toTitleCase } from '@oldschoolgg/toolkit';
 import { Bank, toKMB } from 'oldschooljs';
 
+import { getFarmingTripDetails } from '@/lib/skilling/skills/farming/autoFarm/preferences.js';
 import { formatFarmingBoosts } from '@/lib/skilling/skills/farming/utils/farmingFormatters.js';
 import type { AutoFarmStepData, AutoFarmSummary, FarmingActivityTaskOptions } from '@/lib/types/minions.js';
 import { handleTripFinish as defaultHandleTripFinish } from '@/lib/util/handleTripFinish.js';
@@ -258,6 +259,31 @@ function buildCombinedAutoFarmMessage(user: MUser, summary: AutoFarmSummary): st
 	return lines.join('\n');
 }
 
+function buildAutoFarmLootText(summary: AutoFarmSummary): string[] {
+	const lootByPatch = new Map<string, Map<string, { name: string; quantity: number }>>();
+	for (const step of summary.steps) {
+		const patchNameTitle = toTitleCase(step.patchType.replace(/_/g, ' '));
+		const patchName = patchNameTitle === 'Herb' ? 'Herbs' : patchNameTitle;
+		const patchLoot = lootByPatch.get(patchName) ?? new Map();
+		for (const [item, quantity] of new Bank(step.loot ?? {}).items()) {
+			const previous = patchLoot.get(item.name);
+			patchLoot.set(item.name, { name: item.name, quantity: (previous?.quantity ?? 0) + quantity });
+		}
+		lootByPatch.set(patchName, patchLoot);
+	}
+
+	const lines = ['**Loot:**'];
+	for (const [patchName, items] of lootByPatch) {
+		if (items.size === 0) continue;
+		lines.push(
+			`${patchName}: ${[...items.values()]
+				.map(item => `${item.quantity.toLocaleString()} ${item.name}`)
+				.join(', ')}`
+		);
+	}
+	return lines.length > 1 ? lines : [];
+}
+
 function taskToAutoFarmStep(data: FarmingActivityTaskOptions): AutoFarmStepData {
 	return {
 		plantsName: data.plantsName,
@@ -383,8 +409,13 @@ export const farmingTask: MinionTask = {
 
 		const shouldRenderCombinedSummary = Boolean(combinedMode && updatedSummary && !result.stopChain);
 		const totalLoot = shouldRenderCombinedSummary ? new Bank(updatedSummary!.totalLoot ?? {}) : result.loot;
+		const tripDetails = getFarmingTripDetails(user.user.minion_farmingPreferredSeeds);
+		const textLoot =
+			shouldRenderCombinedSummary && (tripDetails === 'text' || tripDetails === 'both')
+				? buildAutoFarmLootText(updatedSummary!)
+				: [];
 		const content = shouldRenderCombinedSummary
-			? buildCombinedAutoFarmMessage(user, updatedSummary!)
+			? [buildCombinedAutoFarmMessage(user, updatedSummary!), ...textLoot].join('\n')
 			: result.message;
 		const finalContent =
 			shouldRenderCombinedSummary && updatedSummary!.attachmentMessages.length > 0
@@ -394,7 +425,12 @@ export const farmingTask: MinionTask = {
 		if (result.attachment) {
 			files.push(result.attachment);
 		}
-		if (shouldRenderCombinedSummary && totalLoot && totalLoot.length > 0) {
+		if (
+			shouldRenderCombinedSummary &&
+			(tripDetails === 'image' || tripDetails === 'both') &&
+			totalLoot &&
+			totalLoot.length > 0
+		) {
 			files.push(await makeBankImage({ bank: totalLoot, title: 'Loot From Auto Farming', user }));
 		}
 		const message = files.length > 0 ? { content: finalContent, files } : finalContent;

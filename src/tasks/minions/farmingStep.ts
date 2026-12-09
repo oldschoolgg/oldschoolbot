@@ -13,6 +13,7 @@ import type { CropUpgradeType } from '@/prisma/main/enums.js';
 import chatHeadImage from '@/lib/canvas/chatHeadImage.js';
 import { combatAchievementTripEffect } from '@/lib/combat_achievements/combatAchievements.js';
 import { BitField } from '@/lib/constants.js';
+import { sampleConsecutiveEvents } from '@/lib/skilling/functions/geometricRoll.js';
 import { Farming, type PatchTypes } from '@/lib/skilling/skills/farming/index.js';
 import {
 	farmingBoostMessages,
@@ -26,8 +27,6 @@ import { getFarmingKeyFromName } from '@/lib/skilling/skills/farming/utils/farmi
 import type { FarmingActivityTaskOptions, MonsterActivityTaskOptions } from '@/lib/types/minions.js';
 import { assert } from '@/lib/util/logError.js';
 import { skillingPetDropRate } from '@/lib/util.js';
-
-const MAX_DEATH_ROLLS = 50;
 
 export type FarmingStepAttachment = Awaited<ReturnType<typeof chatHeadImage>>;
 
@@ -356,38 +355,18 @@ function calculateAlivePlants(
 	patchType: PatchTypes.IPatchData,
 	survivalModifiers: PatchSurvivalModifiers
 ): number {
+	const scaled = Math.floor(plantToHarvest.chanceOfDeath * survivalModifiers.chanceOfDeathReduction);
+	const rollThreshold = Math.min(1, Math.max(0, scaled / 128));
+	const survivalChance = 1 - rollThreshold;
+	const stages = Math.max(0, plantToHarvest.numOfStages - 1);
 	let quantityDead = 0;
-	const deathRolls: { plant: number; stage: number; roll: number }[] = [];
-	let plantIndex = 0;
-	while (plantIndex < patchType.lastQuantity && deathRolls.length < MAX_DEATH_ROLLS) {
-		for (let j = 0; j < plantToHarvest.numOfStages - 1; j++) {
-			const roll = rng.randFloat(0, 1);
-			deathRolls.push({ plant: plantIndex + 1, stage: j + 1, roll });
-			const scaled = Math.floor(plantToHarvest.chanceOfDeath * survivalModifiers.chanceOfDeathReduction);
-			const rollThreshold = scaled / 128;
-			if (roll < rollThreshold) {
-				quantityDead++;
-				break;
-			}
-			if (deathRolls.length >= MAX_DEATH_ROLLS) break;
-		}
-		plantIndex++;
-		if (deathRolls.length >= MAX_DEATH_ROLLS) break;
-	}
-	if (plantIndex < patchType.lastQuantity || deathRolls.length >= MAX_DEATH_ROLLS) {
-		const scaled = Math.floor(plantToHarvest.chanceOfDeath * survivalModifiers.chanceOfDeathReduction);
-		const rollThreshold = scaled / 128;
-		Logging.logDebug(
-			[
-				`Farming survival-roll safety cap reached for ${plantToHarvest.name}.`,
-				`Recorded ${deathRolls.length} rolls with deathChance=${rollThreshold}.`,
-				'For each growth stage, roll < deathChance means the plant dies; roll >= deathChance survives that stage.',
-				`Rolls: ${JSON.stringify(deathRolls)}`
-			].join(' ')
-		);
+	for (let plantIndex = 0; plantIndex < patchType.lastQuantity; plantIndex++) {
+		// Survival rolls form a geometric streak; clamp its sampled length to this plant's finite stages.
+		const survivedStages = Math.min(stages, sampleConsecutiveEvents(survivalChance, rng));
+		if (survivedStages < stages) quantityDead++;
 	}
 
-	return Math.max(0, plantIndex - quantityDead);
+	return Math.max(0, patchType.lastQuantity - quantityDead);
 }
 
 async function calculateHarvestLoot(options: {
@@ -459,22 +438,15 @@ async function calculateHarvestLoot(options: {
 
 		if (plantToHarvest.seedType === 'bush') lives = 4;
 		cropYield = 0;
-		const livesHolder = lives;
 		for (let k = 0; k < alivePlants; k++) {
-			// Each roll either yields one crop and consumes a life, or yields one crop
-			// and preserves it. Sample the equivalent geometric distribution directly
-			// so high save chances do not require dozens of loop iterations or truncate
-			// the expected harvest at the safety limit.
 			let savedLives = 0;
 			if (chanceToSaveLife > 0) {
-				for (let life = 0; life < livesHolder; life++) {
-					savedLives += Math.floor(
-						Math.log(Math.max(Number.EPSILON, 1 - rng.randFloat(0, 1))) /
-							Math.log(chanceToSaveLife)
-					);
+				// Each life has an independent chance to be saved again, so count that geometric streak directly.
+				for (let life = 0; life < lives; life++) {
+					savedLives += sampleConsecutiveEvents(chanceToSaveLife, rng);
 				}
 			}
-			cropYield += livesHolder + savedLives;
+			cropYield += lives + savedLives;
 		}
 	}
 
@@ -595,28 +567,12 @@ function calculateWoodcuttingOutcome(options: {
 	let totalLogs = 0;
 	const cappedLogsPerTree = Math.max(1, logsPerTreeCap);
 
-	const depletionRolls: { tree: number; roll: number }[] = [];
-	for (let treeIndex = 0; treeIndex < alivePlants && depletionRolls.length < MAX_DEATH_ROLLS; treeIndex++) {
-		let logsFromTree = 0;
-		while (logsFromTree < cappedLogsPerTree && depletionRolls.length < MAX_DEATH_ROLLS) {
-			logsFromTree += 1;
-			const roll = rng.randFloat(0, 1);
-			depletionRolls.push({ tree: treeIndex + 1, roll });
-			if (roll < depletionChance) {
-				break;
-			}
-		}
+	const chanceToContinue = Math.min(1, Math.max(0, 1 - depletionChance));
+	for (let treeIndex = 0; treeIndex < alivePlants; treeIndex++) {
+		// Continuing rolls each add a log; depletion ends the geometric streak, then the tree cap applies.
+		const continuingLogs = sampleConsecutiveEvents(chanceToContinue, rng);
+		const logsFromTree = Math.min(cappedLogsPerTree, continuingLogs + 1);
 		totalLogs += logsFromTree;
-	}
-	if (depletionRolls.length >= MAX_DEATH_ROLLS) {
-		Logging.logDebug(
-			[
-				`Farming log-depletion safety cap reached for ${plantToHarvest.name}.`,
-				`Recorded ${depletionRolls.length} rolls with depletionChance=${depletionChance}.`,
-				'For each log, roll < depletionChance depletes the tree; roll >= depletionChance allows another log.',
-				`Rolls: ${JSON.stringify(depletionRolls)}`
-			].join(' ')
-		);
 	}
 
 	if (totalLogs <= 0) {

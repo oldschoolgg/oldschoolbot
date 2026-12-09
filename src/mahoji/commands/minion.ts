@@ -218,13 +218,13 @@ export const minionCommand = defineCommand({
 						async load({ getUser }) {
 							const user = await getUser();
 							const allAccounts = await findGroupOfUser(user.id);
-						const owned = bankImageTask.backgroundImages
-							.filter(
-								bg =>
-									(bg.storeBitField && user.user.store_bitfield.includes(bg.storeBitField)) ||
-									bg.owners?.some(i => allAccounts.includes(i))
-							)
-							.map(bg => bg.id);
+							const owned = bankImageTask.backgroundImages
+								.filter(
+									bg =>
+										(bg.storeBitField && user.user.store_bitfield.includes(bg.storeBitField)) ||
+										bg.owners?.some(i => allAccounts.includes(i))
+								)
+								.map(bg => bg.id);
 							return bankImageTask.backgroundImages.filter(
 								bg => user.isModOrAdmin || bg.available || owned.includes(bg.id)
 							);
@@ -233,7 +233,9 @@ export const minionCommand = defineCommand({
 							return candidates
 								.filter(bg => !value || bg.name.toLowerCase().includes(value.toLowerCase()))
 								.map(bg => ({
-									name: bg.perkTierNeeded ? `${bg.name} (Tier ${bg.perkTierNeeded - 1} patrons)` : bg.name,
+									name: bg.perkTierNeeded
+										? `${bg.name} (Tier ${bg.perkTierNeeded - 1} patrons)`
+										: bg.name,
 									value: bg.name
 								}));
 						}
@@ -254,7 +256,9 @@ export const minionCommand = defineCommand({
 						async load({ getUser }) {
 							const user = await getUser();
 							const lampableIDs = new Set(
-								Lampables.flatMap(i => i.items.flat(2)).map(id => Items.get(id)?.id).filter(notEmpty)
+								Lampables.flatMap(i => i.items.flat(2))
+									.map(id => Items.get(id)?.id)
+									.filter(notEmpty)
 							);
 							return user.bank.items().filter(([item]) => lampableIDs.has(item.id));
 						},

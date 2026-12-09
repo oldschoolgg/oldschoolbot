@@ -1,5 +1,6 @@
 import { Time } from '@oldschoolgg/toolkit';
 
+import { sampleFailedAttempts } from '@/lib/skilling/functions/geometricRoll.js';
 import type { Ore } from '@/lib/skilling/types.js';
 
 interface MiningTimeOptions {
@@ -72,9 +73,9 @@ export function determineMiningTime({
 	}
 
 	while (timeElapsed < userMaxTripTicks) {
-		while (!rng.percentChance(chanceOfSuccess)) {
-			timeElapsed += effectiveTicksBetween;
-		}
+		const failedAttempts = sampleFailedAttempts(chanceOfSuccess, rng);
+		if (!Number.isFinite(failedAttempts)) break;
+		timeElapsed += failedAttempts * effectiveTicksBetween;
 		if (!rng.percentChance(glovesRate)) {
 			timeElapsed += respawnTimeOrPick;
 		}

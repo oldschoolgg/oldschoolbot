@@ -8,7 +8,7 @@ import { ButtonBuilder, ButtonStyle, collectSingleInteraction, SpecialResponse }
 import { formatDuration, increaseNumByPercent, reduceNumByPercent, stringMatches, Time } from '@oldschoolgg/toolkit';
 import { Bank, Items, itemID, resolveItems } from 'oldschooljs';
 
-import { chatBoxMessage, christmasAshesImage, isAnimationFormat } from '@/lib/canvas/chatBoxMessage.js';
+import { chatBoxMessage, isAnimationFormat } from '@/lib/canvas/chatBoxMessage.js';
 import { determineWoodcuttingTime } from '@/lib/skilling/functions/determineWoodcuttingTime.js';
 import Woodcutting from '@/lib/skilling/skills/woodcutting/woodcutting.js';
 import type { WoodcuttingActivityTaskOptions } from '@/lib/types/minions.js';
@@ -64,24 +64,23 @@ async function runInfernoAdzeTreeScene(interaction: MInteraction, user: MUser) {
 	const last = Date.now();
 	await setUserChristmas(user, { ...eventData, holly_kills: { count, last } });
 	void Logging.logNote({
-		event: 'burned the Christmas tree',
+		event: 'burned Holly alive',
 		username: user.username ?? 'Unknown',
 		userId: user.id,
 		interaction,
 		messageId: firstMessage.message_id,
 		data: { tree_burn_count: count }
 	}).catch(error => Logging.logError(error));
-	const ashes = await christmasAshesImage();
 	const burnMessage = await chatBoxMessage({
-		head: 'elf',
+		head: 'elf-sad',
 		content:
 			'....but your fiery adze left her cremated in a pile of soul ash and dust. You definitely heard a faint, then a shrill scream... finally a soft cry as the flames enveloped her arms and limbs. 💀',
 		format: animationFormat
 	});
 	await user.transactItems({ itemsToAdd: new Bank().add(BSOItem.HOLLY_ASH), collectionLog: true });
-	await interaction.baseEditReply({
+	const oopsMessage = await interaction.followUp({
 		content: '',
-		files: [burnMessage, { name: 'ashes.png', buffer: ashes }],
+		files: [burnMessage],
 		clearAttachments: true,
 		components: [
 			new ButtonBuilder()
@@ -92,27 +91,32 @@ async function runInfernoAdzeTreeScene(interaction: MInteraction, user: MUser) {
 		]
 	});
 	const oopsTime = interactionDeadline - Date.now();
+	console.log('oopsTime', formatDuration(oopsTime));
 	const oops =
 		oopsTime > 0
 			? await collectSingleInteraction({
 					interaction,
-					messageId: firstMessage.message_id,
+					messageId: oopsMessage.id,
 					channelId: interaction.channelId,
 					users: [user.id],
 					timeoutMs: oopsTime
 				})
 			: undefined;
-	if (!oops) {
-		await interaction.baseEditReply({ components: [] });
-		return SpecialResponse.RespondedManually;
-	}
-	await oops.silentButtonAck();
+	console.log(`oops: ${oops ? 'true' : 'false'}`, oops);
 	const silent = await chatBoxMessage({
-		head: 'elf',
+		head: 'elf-sad',
 		content: 'The forest falls silent.',
 		format: animationFormat
 	});
-	await interaction.baseEditReply({ content: '', files: [silent], clearAttachments: true, components: [] });
+	if (!oops) {
+		console.log('no time left i guess');
+		await interaction.baseEditReply({ message: oopsMessage, components: [] });
+		await interaction.followUp({ content: '', files: [silent] });
+		return SpecialResponse.RespondedManually;
+	}
+	await oops.silentButtonAck();
+
+	await interaction.followUp({ content: '', files: [silent] });
 	return SpecialResponse.RespondedManually;
 }
 
@@ -262,7 +266,7 @@ export const chopCommand = defineCommand({
 		}
 
 		let forestRecoveryMessage = false;
-		if (log.id === itemID('Logs') && !user.cl.has(BSOItem.CHRISTMAS_TREE)) {
+		if (log.id === itemID('Logs') && !user.cl.has(BSOItem.SOLSTICE_TREE)) {
 			const personal = getUserChristmasSnow(user);
 			if (personal >= 250) {
 				await fetchUserStats(user.id);

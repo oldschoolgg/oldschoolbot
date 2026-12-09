@@ -1,6 +1,6 @@
 import { ButtonBuilder, ButtonStyle, codeBlock, dateFm, EmbedBuilder, InteractionID } from '@oldschoolgg/discord';
 import { type GearSetupType, GearSetupTypes } from '@oldschoolgg/gear';
-import { CHANNELS, sumArr, toTitleCase } from '@oldschoolgg/toolkit';
+import { sumArr, toTitleCase } from '@oldschoolgg/toolkit';
 import { isValidDiscordSnowflake } from '@oldschoolgg/util';
 import { DiscordSnowflake } from '@sapphire/snowflake';
 import { Bank, type Item, type ItemBank } from 'oldschooljs';
@@ -75,19 +75,6 @@ type StealItemsOptions = {
 	reason?: string;
 };
 
-function allowedChannel(channelId: string): { success: true } | { success: false; message: string } {
-	if (
-		globalConfig.isProduction &&
-		![Channel.CyrCommandsChannel, CHANNELS.MODERATORS, CHANNELS.MODERATORS_COMMANDS].includes(channelId)
-	) {
-		return {
-			success: false,
-			message: `You can only use this command in <#${CHANNELS.MODERATORS}> or <#${CHANNELS.MODERATORS_COMMANDS}>.`
-		};
-	}
-	return { success: true };
-}
-
 async function handleStealItems({
 	adminUser,
 	interaction,
@@ -101,10 +88,6 @@ async function handleStealItems({
 }): CommandResponse {
 	if (!adminUser.isModOrAdmin) {
 		return rng.pick(gifs);
-	}
-	if (!adminUser.isAdmin) {
-		const restricted = allowedChannel(interaction.channelId);
-		if (!restricted.success) return restricted.message;
 	}
 	const toDelete = stealItemsOptions.delete ?? false;
 	const actionMsg = toDelete ? 'delete' : 'steal';
@@ -714,12 +697,6 @@ export const rpCommand = defineCommand({
 			if (!canBestow) return rng.pick(gifs);
 
 			if (!isAdmin) {
-				if (globalConfig.isProduction && interaction.channelId !== Channel.GeneralChannel) {
-					return {
-						content: `You can only use this command in <#${Channel.GeneralChannel}>.`,
-						ephemeral: true
-					};
-				}
 				if (options.bestow.user.user.bot) {
 					return { content: "You can't bestow rewards to a bot.", ephemeral: true };
 				}
@@ -850,6 +827,17 @@ Date: ${dateFm(date)}`;
 		}
 
 		if (options.player?.viewbank) {
+			if (
+				globalConfig.isProduction &&
+				[
+					Channel.GeneralChannel,
+					Channel.ServerGeneral,
+					Channel.HelpAndSupport,
+					Channel.CyrCommandsChannel
+				].includes(interaction.channelId)
+			) {
+				return { content: 'Bank views are only available in less public channels.', ephemeral: true };
+			}
 			const userToCheck = await mUserFetch(options.player.viewbank.user.user.id);
 			const bank = userToCheck.allItemsOwned;
 			if (options.player?.viewbank.json) {

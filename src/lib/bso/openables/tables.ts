@@ -92,8 +92,7 @@ export const ChristmasStretchBoxTable = new LootTable()
 	.add('North Wind in a Jar')
 	.add("Santa's Unpaid Invoice")
 	.add('Broken toy soldier')
-	.tertiary(10, 'Slaybella')
-	.tertiary(50, 'Shellock Holmes');
+	.tertiary(5, new LootTable().add('Slaybella').add('Shellock Holmes'));
 
 export const SnowyMysteryBoxTable = new LootTable()
 	.add('Gingerbread cookies', 1, 2)
@@ -101,11 +100,8 @@ export const SnowyMysteryBoxTable = new LootTable()
 	.add("Santa's Unpaid Invoice", 1, 2)
 	.add('Broken toy soldier', 1, 2)
 	.oneIn(5, testerGiftTable)
-	.oneIn(10, 'Christmas mystery box')
-	.tertiary(10, 'Slaybella')
-	.tertiary(50, 'Shellock Holmes')
-	.tertiary(25, 'Gobbles');
-
+	.tertiary(50, 'Christmas mystery box')
+	.tertiary(25, new LootTable().add('Slaybella', 1, 2).add('Shellock Holmes', 1, 1).add('Gobbles', 1, 3));
 const spookyEpic = new LootTable().add('Spooky partyhat').add('Orange halloween mask');
 const spookyRare = new LootTable()
 	.add('Necronomicon')
