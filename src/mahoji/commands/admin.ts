@@ -46,7 +46,6 @@ import {
 	noOp,
 	notEmpty,
 	sleep,
-	stringMatches,
 	sumArr,
 	Time,
 	uniqueArr

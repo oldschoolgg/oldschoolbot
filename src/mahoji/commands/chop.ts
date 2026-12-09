@@ -8,7 +8,7 @@ import { ButtonBuilder, ButtonStyle, collectSingleInteraction, SpecialResponse }
 import { formatDuration, increaseNumByPercent, reduceNumByPercent, stringMatches, Time } from '@oldschoolgg/toolkit';
 import { Bank, Items, itemID, resolveItems } from 'oldschooljs';
 
-import { chatBoxMessage, christmasAshesImage, isAnimationFormat } from '@/lib/canvas/chatBoxMessage.js';
+import { chatBoxMessage, isAnimationFormat } from '@/lib/canvas/chatBoxMessage.js';
 import { determineWoodcuttingTime } from '@/lib/skilling/functions/determineWoodcuttingTime.js';
 import Woodcutting from '@/lib/skilling/skills/woodcutting/woodcutting.js';
 import type { WoodcuttingActivityTaskOptions } from '@/lib/types/minions.js';
@@ -71,9 +71,8 @@ async function runInfernoAdzeTreeScene(interaction: MInteraction, user: MUser) {
 		messageId: firstMessage.message_id,
 		data: { tree_burn_count: count }
 	}).catch(error => Logging.logError(error));
-	const ashes = await christmasAshesImage();
 	const burnMessage = await chatBoxMessage({
-		head: 'elf',
+		head: 'elf-sad',
 		content:
 			'....but your fiery adze left her cremated in a pile of soul ash and dust. You definitely heard a faint, then a shrill scream... finally a soft cry as the flames enveloped her arms and limbs. 💀',
 		format: animationFormat
@@ -81,7 +80,7 @@ async function runInfernoAdzeTreeScene(interaction: MInteraction, user: MUser) {
 	await user.transactItems({ itemsToAdd: new Bank().add(BSOItem.HOLLY_ASH), collectionLog: true });
 	await interaction.baseEditReply({
 		content: '',
-		files: [burnMessage, { name: 'ashes.png', buffer: ashes }],
+		files: [burnMessage],
 		clearAttachments: true,
 		components: [
 			new ButtonBuilder()

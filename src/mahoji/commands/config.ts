@@ -23,7 +23,7 @@ import { choicesOf, itemOption } from '@/discord/index.js';
 import { CanvasModule } from '@/lib/canvas/CanvasModule.js';
 import { gearImages } from '@/lib/canvas/gearImageData.js';
 import { ItemIconPacks } from '@/lib/canvas/iconPacks.js';
-import { BitField, BitFieldData } from '@/lib/constants.js';
+import { BitField, BitFieldData, isAdmin } from '@/lib/constants.js';
 import { Eatables } from '@/lib/data/eatables.js';
 import { CombatOptionsArray } from '@/lib/minions/data/combatConstants.js';
 import { birdhouseSeeds } from '@/lib/skilling/skills/hunter/birdHouseTrapping.js';
@@ -683,8 +683,7 @@ function configOptions() {
 									return candidates
 										.filter(
 											({ setting }) =>
-												(globalConfig.adminUserIDs.includes(userId) ||
-													(setting.userConfigurable && !setting.protected)) &&
+												(isAdmin(userId) || (setting.userConfigurable && !setting.protected)) &&
 												(!value || cleanString(setting.name).includes(cleanString(value)))
 										)
 										.map(({ setting, enabled }) => ({

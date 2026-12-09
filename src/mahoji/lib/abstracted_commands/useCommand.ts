@@ -212,9 +212,9 @@ export const genericUsables: {
 	addToCL?: boolean;
 }[] = [
 	{
-		items: [Items.getOrThrow(BSOItem.STARLIGHT_ESSENCE), Items.getOrThrow(BSOItem.FINISHED_CHRISTMAS_TREE)],
-		cost: new Bank().add(BSOItem.STARLIGHT_ESSENCE),
-		loot: new Bank().add(BSOItem.STARLIGHT_ESSENCE_INERT).add(BSOItem.HOLLY),
+		items: [Items.getOrThrow(BSOItem.SOLSTICE_SPARK_ESSENCE), Items.getOrThrow(BSOItem.WINTER_SOLSTICE_TREE)],
+		cost: new Bank().add(BSOItem.SOLSTICE_SPARK_ESSENCE),
+		loot: new Bank().add(BSOItem.SOLSTICE_SPARK_ESSENCE_INERT).add(BSOItem.HOLLY),
 		response: () =>
 			'A little branch sprouts from your tree and grows tiny roots. Its lights wink, it bounces in a red scarf, and Holly peeks up at you. The tree remains yours, and the vial is now inert.',
 		addToCL: true

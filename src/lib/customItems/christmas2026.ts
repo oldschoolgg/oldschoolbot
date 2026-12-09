@@ -58,14 +58,14 @@ setCustomItem(
 );
 setCustomItem(
 	74_106,
-	'Starlight essence',
+	'Solstice spark essence',
 	'Vial of water',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
 );
 setCustomItem(
 	74_107,
-	'Starlight essence (inert)',
+	'Solstice spark essence (inert)',
 	'Vial',
 	{ tradeable: true, tradeable_on_ge: false, customItemData: { cantDropFromMysteryBoxes: true } },
 	1_000_000
