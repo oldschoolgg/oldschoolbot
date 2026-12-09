@@ -105,9 +105,9 @@ export const tameFeedableItems: FeedableItem[] = [
 	},
 	{
 		item: Items.getOrThrow(BSOItem.WINTERTOAD),
-		description: 'Allows your combat tame to find Snowy mystery boxes!',
-		tameSpeciesCanBeFedThis: [TameSpeciesID.Igne],
-		announcementString: 'Your combat tame can now find Snowy mystery boxes!'
+		description: 'Allows your tame to find Snowy mystery boxes!',
+		tameSpeciesCanBeFedThis: [TameSpeciesID.Igne, TameSpeciesID.Monkey, TameSpeciesID.Eagle],
+		announcementString: 'Your tame can now find Snowy mystery boxes!'
 	}
 ];
 

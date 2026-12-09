@@ -47,6 +47,23 @@ export async function handleFinish({
 	activity: TameActivity;
 }) {
 	const results: string[] = [message];
+	if (tame.hasBeenFed(BSOItem.WINTERTOAD)) {
+		let snowyBoxesFound = 0;
+		perHourChance(
+			activity.duration,
+			60,
+			() => {
+				lootToAdd.add(BSOItem.SNOWY_MYSTERY_BOX);
+				snowyBoxesFound++;
+			},
+			cryptoRng
+		);
+		if (snowyBoxesFound > 0) {
+			results.push(
+				`Found ${snowyBoxesFound} Snowy mystery box${snowyBoxesFound === 1 ? '' : 'es'} (1 per 60 hours, on average).`
+			);
+		}
+	}
 	const previousTameCl = tame.totalLoot.clone();
 	const crateRes = handleCrateSpawns(user, activity.duration, 'tame');
 	if (crateRes !== null) lootToAdd.add(crateRes);
@@ -218,23 +235,6 @@ export async function runTameTask(activity: TameActivity, tame: MTame) {
 
 			const { doubleLootMsg } = tame.doubleLootCheck(loot);
 			str += doubleLootMsg;
-			if (tame.hasBeenFed(BSOItem.WINTERTOAD)) {
-				let snowyBoxesFound = 0;
-				perHourChance(
-					activity.duration,
-					60,
-					() => {
-						loot.add(BSOItem.SNOWY_MYSTERY_BOX);
-						snowyBoxesFound++;
-					},
-					cryptoRng
-				);
-				if (snowyBoxesFound > 0) {
-					messages.push(
-						`Found ${snowyBoxesFound} Snowy mystery box${snowyBoxesFound === 1 ? '' : 'es'} (1 per 60 hours, on average).`
-					);
-				}
-			}
 			await handleImplingLocator(user, tame, activity.duration, loot, messages);
 
 			if (messages.length > 0) {
