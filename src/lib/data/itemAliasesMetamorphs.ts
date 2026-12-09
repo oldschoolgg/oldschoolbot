@@ -71,7 +71,7 @@ export function registerMetamorphAliases(setItemAlias: (id: number, name: string
 	setItemAlias(20_689, 'Rift guardian (astral)');
 	setItemAlias(20_691, 'Rift guardian (blood)');
 	setItemAlias(21_990, 'Rift guardian (wrath)');
-	setItemAlias(20_667, 'Rift guardian', false);
+	setItemAlias(20_667, 'Rift guardian');
 
 	setItemAlias(25_842, 'Sraracha (orange)');
 	setItemAlias(25_843, 'Sraracha (blue)');
