@@ -5,10 +5,6 @@ import { leaderboardEligibility } from '@/lib/util/leaderboardEligibility.js';
 
 const LB_PAGE_SIZE = 10;
 
-function getPos(page: number, record: number) {
-	return `${page * LB_PAGE_SIZE + 1 + record}. `;
-}
-
 export type LeaderboardUser<M extends object = {}> = {
 	id: string;
 	score: number;
@@ -23,6 +19,7 @@ export async function doMenuWrapper<M extends object = {}>({
 	ironmanOnly,
 	formatter,
 	render,
+	pageSize = LB_PAGE_SIZE,
 	interaction
 }: {
 	ironmanOnly: boolean;
@@ -32,12 +29,10 @@ export async function doMenuWrapper<M extends object = {}>({
 	interaction: MInteraction;
 	formatter?: (val: number) => string;
 	render?: (user: LeaderboardUser<M>, username: string) => string;
+	pageSize?: number;
 }) {
 	const eligibility = await leaderboardEligibility();
-	const chunked = chunk(
-		users.filter(user => user.team || eligibility.includes(user.id)).slice(0, limit),
-		LB_PAGE_SIZE
-	);
+	const chunked = chunk(users.filter(user => user.team || eligibility.includes(user.id)).slice(0, limit), pageSize);
 	const pages: PaginatedPages = [];
 	for (let c = 0; c < chunked.length; c++) {
 		const makePage = async () => {
@@ -47,7 +42,7 @@ export async function doMenuWrapper<M extends object = {}>({
 				const body = render
 					? render(user, username)
 					: `**${username}:** ${formatter ? formatter(user.score) : user.score.toLocaleString()}`;
-				return `${getPos(c, i)}${body}`;
+				return `${c * pageSize + 1 + i}. ${body}`;
 			});
 			const pageText = (await Promise.all(linesPromises)).join('\n');
 			return {

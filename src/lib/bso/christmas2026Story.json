@@ -43,7 +43,10 @@
 		"what": {
 			"head": "santa-mad",
 			"text": "You aren't doing anything that's the problem! Do you need to hear it again or do you understand?",
-			"choices": [{ "label": "Once more please", "next": "what" }, { "label": "I understand", "next": "ending" }]
+			"choices": [
+				{ "label": "Once more please", "next": "opening_repeat" },
+				{ "label": "I understand", "next": "ending" }
+			]
 		},
 		"alone": {
 			"head": "santa-mad",

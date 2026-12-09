@@ -64,7 +64,7 @@ async function runInfernoAdzeTreeScene(interaction: MInteraction, user: MUser) {
 	const last = Date.now();
 	await setUserChristmas(user, { ...eventData, holly_kills: { count, last } });
 	void Logging.logNote({
-		event: 'burned the Christmas tree',
+		event: 'burned Holly alive',
 		username: user.username ?? 'Unknown',
 		userId: user.id,
 		interaction,
@@ -78,7 +78,7 @@ async function runInfernoAdzeTreeScene(interaction: MInteraction, user: MUser) {
 		format: animationFormat
 	});
 	await user.transactItems({ itemsToAdd: new Bank().add(BSOItem.HOLLY_ASH), collectionLog: true });
-	await interaction.baseEditReply({
+	const oopsMessage = await interaction.followUp({
 		content: '',
 		files: [burnMessage],
 		clearAttachments: true,
@@ -91,27 +91,32 @@ async function runInfernoAdzeTreeScene(interaction: MInteraction, user: MUser) {
 		]
 	});
 	const oopsTime = interactionDeadline - Date.now();
+	console.log('oopsTime', formatDuration(oopsTime));
 	const oops =
 		oopsTime > 0
 			? await collectSingleInteraction({
 					interaction,
-					messageId: firstMessage.message_id,
+					messageId: oopsMessage.id,
 					channelId: interaction.channelId,
 					users: [user.id],
 					timeoutMs: oopsTime
 				})
 			: undefined;
-	if (!oops) {
-		await interaction.baseEditReply({ components: [] });
-		return SpecialResponse.RespondedManually;
-	}
-	await oops.silentButtonAck();
+	console.log(`oops: ${oops ? 'true' : 'false'}`, oops);
 	const silent = await chatBoxMessage({
-		head: 'elf',
+		head: 'elf-sad',
 		content: 'The forest falls silent.',
 		format: animationFormat
 	});
-	await interaction.baseEditReply({ content: '', files: [silent], clearAttachments: true, components: [] });
+	if (!oops) {
+		console.log('no time left i guess');
+		await interaction.baseEditReply({ message: oopsMessage, components: [] });
+		await interaction.followUp({ content: '', files: [silent] });
+		return SpecialResponse.RespondedManually;
+	}
+	await oops.silentButtonAck();
+
+	await interaction.followUp({ content: '', files: [silent] });
 	return SpecialResponse.RespondedManually;
 }
 
