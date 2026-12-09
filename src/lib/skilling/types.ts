@@ -148,6 +148,10 @@ export interface Cookable {
 	// Burn level with hosidius/diary: [ noGauntletsHosidius, noGauntletsElite, gauntletsHosidius, gauntletsElite ]
 	burnKourendBonus?: number[];
 	burntCookable: number;
+	/** Amount of cooked items produced per input (default 1). */
+	outputQuantity?: number;
+	/** Amount of burnt items produced per failed input (default 1). */
+	burntQuantity?: number;
 	alias?: string[];
 }
 
