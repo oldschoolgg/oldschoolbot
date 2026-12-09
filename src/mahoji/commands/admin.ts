@@ -1645,6 +1645,9 @@ export const adminCommand = defineCommand({
 				? { content: "We're trying not to devalue Patreon tiers :)", ephemeral: true }
 				: gifs[2];
 		}
+		if (options.leagues && !adminUser.isAdmin) {
+			return 'Leagues tools still need a lot of work, and I want to avoid making anything worse while we confirm their full impact. Thanks for understanding.';
+		}
 		if (!guildId || !isMod || (globalConfig.isProduction && guildId.toString() !== globalConfig.supportServerID)) {
 			return rng.pick(gifs);
 		}
@@ -1818,17 +1821,10 @@ ${META_CONSTANTS.RENDERED_STR}`
 			if (!isGameHacker) {
 				return rng.pick(gifs);
 			}
-			if (globalConfig.isProduction && !isAdmin && interaction.channelId !== Channel.CyrCommandsChannel) {
-				return `You can only use this command in <#${Channel.CyrCommandsChannel}>.`;
-			}
 			const items = parseBank({ inputStr: options.give_items.items, noDuplicateItems: true });
 			if (items.length === 0) return 'No items were given.';
 			const itemErrors = items.validate();
 			if (itemErrors.length > 0) return `Invalid items: ${itemErrors.join(', ')}`;
-			if (!isAdmin) {
-				if (containsRestrictedSpawnItems(items)) return 'You cannot give these restricted items.';
-			}
-
 			const destination = options.give_items.destination;
 			const targetUser = options.give_items.user ? await mUserFetch(options.give_items.user.user.id) : null;
 

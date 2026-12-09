@@ -25,7 +25,7 @@ import { type ButtonBuilder, bold, EmbedBuilder } from '@oldschoolgg/discord';
 import { Emoji, getNextUTCReset, notEmpty, Time } from '@oldschoolgg/toolkit';
 import { MathRNG, randArrItem, randInt, roll } from 'node-rng';
 import { cryptoRng } from 'node-rng/crypto';
-import { Bank, EItem, itemID, toKMB } from 'oldschooljs';
+import { Bank, EItem, type ItemBank, itemID, SimpleTable, toKMB } from 'oldschooljs';
 
 import { activity_type_enum } from '@/prisma/main.js';
 import { MessageBuilder } from '@/discord/MessageBuilder.js';
@@ -33,7 +33,7 @@ import { mentionCommand, resolveSendable } from '@/discord/utils.js';
 import { ClueTiers } from '@/lib/clues/clueTiers.js';
 import { buildClueButtons } from '@/lib/clues/clueUtils.js';
 import { combatAchievementTripEffect } from '@/lib/combat_achievements/combatAchievements.js';
-import { BitField, CONSTANTS, PerkTier } from '@/lib/constants.js';
+import { BitField, CONSTANTS, globalConfig, PerkTier } from '@/lib/constants.js';
 import { handleGrowablePetGrowth } from '@/lib/growablePets.js';
 import { handlePassiveImplings } from '@/lib/implings.js';
 import { triggerRandomEvent } from '@/lib/randomEvents.js';
@@ -71,6 +71,32 @@ const activitiesToTrackAsPVMGPSource: activity_type_enum[] = [
 
 const BOOALA_BASE_DROPRATE = (Time.Hour / Time.Minute) * 25;
 const BOOALA_FINALE_DURATION = Time.Day * 3;
+
+async function rollBuriedTreasurePrize(userID: string, rng: RNGProvider) {
+	return prisma.$transaction(async tx => {
+		const storage = await tx.clientStorage.findFirst({
+			where: { id: globalConfig.clientID },
+			select: { buried_treasure_bank: true, buried_treasure_winners: true }
+		});
+		const buriedTreasureBank = (storage?.buried_treasure_bank ?? {}) as ItemBank;
+		if (Object.keys(buriedTreasureBank).length === 0) return null;
+		const winners = (storage?.buried_treasure_winners ?? {}) as Record<string, ItemBank>;
+		const table = new SimpleTable<number>();
+		for (const [id, quantity] of Object.entries(buriedTreasureBank)) table.add(Number(id), quantity);
+		const item = table.roll(rng);
+		if (item === null) return null;
+		const updatedBank = new Bank(buriedTreasureBank).remove(item, 1);
+		const updatedWinner = new Bank(winners[userID] ?? {}).add(item, 1);
+		await tx.clientStorage.update({
+			where: { id: globalConfig.clientID },
+			data: {
+				buried_treasure_bank: updatedBank.toJSON(),
+				buried_treasure_winners: { ...winners, [userID]: updatedWinner.toJSON() }
+			}
+		});
+		return item;
+	});
+}
 
 function booalaDroprate(user: MUser, date = new Date()) {
 	let droprate = BOOALA_BASE_DROPRATE;
@@ -112,6 +138,36 @@ export interface TripFinishEffect {
 }
 
 const tripFinishEffects: TripFinishEffect[] = [
+	{
+		name: 'Buried Treasure',
+		fn: async ({ data, user, messages, rng }) => {
+			const storage = await prisma.clientStorage.findFirst({
+				where: { id: globalConfig.clientID },
+				select: { buried_treasure_winners: true }
+			});
+			const winners = (storage?.buried_treasure_winners ?? {}) as Record<string, ItemBank>;
+			const total = Object.values(winners).reduce(
+				(sum, bank) => sum + Object.values(bank).reduce((a, b) => a + b, 0),
+				0
+			);
+			const mine = Object.values(winners[user.id] ?? {}).reduce((a, b) => a + b, 0);
+			let chance = 1000;
+			for (let i = 0; i < Math.max(1, total - 50) - mine; i++) chance *= 1.05;
+			chance *= 1.3 ** mine;
+			const found = new Bank();
+			for (let i = 0; i < Math.floor(data.duration / Time.Minute); i++) {
+				if (!rng.roll(Math.ceil(chance))) continue;
+				const item = await rollBuriedTreasurePrize(user.id, rng);
+				if (item === null) break;
+				found.add(item);
+			}
+			if (found.length === 0) return;
+			await user.transactItems({ itemsToAdd: found, dontAddToTempCL: true, collectionLog: false });
+			messages.push(
+				`# 🏴‍☠️🏴‍☠️🏴‍☠️\n🤯 A buried cache was pried loose... **You just found one of Cyr's Treasure Chests!!!** It contains ${found}.`
+			);
+		}
+	},
 	{
 		name: 'Track GP Analytics',
 		fn: async ({ data, loot }) => {
@@ -158,7 +214,13 @@ const tripFinishEffects: TripFinishEffect[] = [
 				}
 				if (hollyAshHint) {
 					const { chatBoxMessage } = await import('@/lib/canvas/chatBoxMessage.js');
-					files.push(await chatBoxMessage({ content: hollyAshHint.message, itemID: BSOItem.HOLLY_ASH }));
+					files.push(
+						await chatBoxMessage({
+							content: hollyAshHint.message,
+							title: 'Something has happened!',
+							itemID: BSOItem.HOLLY_ASH
+						})
+					);
 					await setUserChristmas(user, {
 						...eventData,
 						hollyAshHints: [...previousHollyAshHints, hollyAshHint.index]
@@ -294,15 +356,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 	{
 		name: 'Loot Doubling',
 		fn: async ({ data, messages, user, loot }) => {
-			const cantBeDoubled = [
-				'GroupMonsterKilling',
-				'KingGoldemar',
-				'Ignecarus',
-				'Inferno',
-				'Alching',
-				'Agility',
-				'BeachCombing'
-			];
+			const cantBeDoubled = ['GroupMonsterKilling', 'KingGoldemar', 'Ignecarus', 'Inferno', 'Alching', 'Agility'];
 			if (!loot || data.cantBeDoubled || cantBeDoubled.includes(data.type) || data.duration < Time.Minute * 20) {
 				return;
 			}
@@ -510,7 +564,6 @@ const tripFinishEffects: TripFinishEffect[] = [
 	{
 		name: 'Crate Spawns',
 		fn: async ({ data, messages, user }) => {
-			if (data.type === activity_type_enum.BeachCombing) return;
 			const crateRes = handleCrateSpawns(user, data.duration, 'trip', messages);
 			if (crateRes && crateRes.length > 0) {
 				messages.push(bold(`You found ${crateRes}!`));
