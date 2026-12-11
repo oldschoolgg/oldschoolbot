@@ -1297,8 +1297,6 @@ export const toolsCommand = defineCommand({
 		}
 	],
 	run: async ({ options, user, interaction, guildId }): CommandResponse => {
-		await interaction.defer();
-
 		if (options.patron) {
 			const { patron } = options;
 
@@ -1307,18 +1305,22 @@ export const toolsCommand = defineCommand({
 
 			if (patron.clue_gains) {
 				if ((await user.fetchPerkTier()) < PerkTier.Four) return patronMsg(PerkTier.Four);
+				await interaction.defer();
 				return clueGains(patron.clue_gains.time, patron.clue_gains.tier, Boolean(patron.clue_gains.ironman));
 			}
 			if (patron.kc_gains) {
 				if ((await user.fetchPerkTier()) < PerkTier.Four) return patronMsg(PerkTier.Four);
+				await interaction.defer();
 				return kcGains(patron.kc_gains.time, patron.kc_gains.monster, Boolean(patron.kc_gains.ironman));
 			}
 			if (patron.xp_gains) {
 				if ((await user.fetchPerkTier()) < PerkTier.Four) return patronMsg(PerkTier.Four);
+				await interaction.defer();
 				return xpGains(patron.xp_gains.time, patron.xp_gains.skill, patron.xp_gains.ironman);
 			}
 			if (patron.drystreak) {
 				if ((await user.fetchPerkTier()) < PerkTier.Four) return patronMsg(PerkTier.Four);
+				await interaction.defer();
 				return dryStreakCommand(
 					patron.drystreak.source,
 					patron.drystreak.item,
@@ -1328,10 +1330,12 @@ export const toolsCommand = defineCommand({
 			}
 			if (patron.mostdrops) {
 				if ((await user.fetchPerkTier()) < PerkTier.Four) return patronMsg(PerkTier.Four);
+				await interaction.defer();
 				return mostDrops(user, patron.mostdrops.item, String(patron.mostdrops.filter));
 			}
 			if (patron.sacrificed_bank) {
 				if ((await user.fetchPerkTier()) < PerkTier.Two) return patronMsg(PerkTier.Two);
+				await interaction.defer();
 				const sacBank = await user.fetchStats();
 				const image = await makeBankImage({
 					bank: new Bank(sacBank.sacrificed_bank as ItemBank),
@@ -1350,6 +1354,7 @@ export const toolsCommand = defineCommand({
 						files: [{ buffer: Buffer.from(json), name: 'clbank.json' }]
 					};
 				}
+				await interaction.defer();
 				const image = await makeBankImage({
 					bank: clBank,
 					title: 'Your Entire Collection Log'
@@ -1359,8 +1364,8 @@ export const toolsCommand = defineCommand({
 				};
 			}
 			if (patron.minion_stats) {
-				await interaction.defer();
 				if ((await user.fetchPerkTier()) < PerkTier.Four) return patronMsg(PerkTier.Four);
+				await interaction.defer();
 				return minionStats(user);
 			}
 			if (patron.give_box) {
@@ -1369,18 +1374,17 @@ export const toolsCommand = defineCommand({
 			}
 			if (patron.activity_export) {
 				if ((await user.fetchPerkTier()) < PerkTier.Four) return patronMsg(PerkTier.Four);
-				const promise = activityExport(user);
 				await interaction.confirmation(
 					'I will send a file containing ALL of your activities, intended for advanced users who want to use the data. Anyone in this channel will be able to see and download the file, are you sure you want to do this?'
 				);
-				const result = await promise;
-				return result;
+				return activityExport(user);
 			}
 			if (patron.spawnlamp) {
 				return spawnLampCommand(user, interaction);
 			}
 			if (patron.spawnbox) return spawnBoxCommand(user, interaction);
 			if (patron.stats) {
+				await interaction.defer();
 				return statsCommand(user, patron.stats.stat);
 			}
 			if (patron.doubleloot) {
@@ -1389,6 +1393,7 @@ export const toolsCommand = defineCommand({
 		}
 		if (options.user) {
 			if (options.user.mypets) {
+				await interaction.defer();
 				const { pets: usersRawPets } = await prisma.user.findFirstOrThrow({
 					where: { id: user.id },
 					select: { pets: true }
@@ -1406,11 +1411,14 @@ export const toolsCommand = defineCommand({
 		}
 
 		if (options.stash_units) {
+			await interaction.defer();
 			if (options.stash_units.view) {
 				return stashUnitViewCommand(user, options.stash_units.view.unit, options.stash_units.view.not_filled);
 			}
 			if (options.stash_units.build_all) return stashUnitBuildAllCommand(user);
-			if (options.stash_units.fill_all) return stashUnitFillAllCommand(user);
+			if (options.stash_units.fill_all) {
+				return stashUnitFillAllCommand(user);
+			}
 			if (options.stash_units.unfill) {
 				return stashUnitUnfillCommand(user, options.stash_units.unfill.unit);
 			}
@@ -1441,9 +1449,11 @@ You last reset your temporary CL: ${
 			}`;
 		}
 		if (options.user?.checkmasses) {
+			await interaction.defer();
 			return checkMassesCommand(guildId);
 		}
 		if (options.user?.fixbank) {
+			await interaction.defer();
 			return (await repairBrokenItemsFromUser(user))[0];
 		}
 		return 'Invalid command!';
