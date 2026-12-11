@@ -61,7 +61,7 @@ export async function spawnLampCommand(user: MUser, interaction: MInteraction): 
 					if (!confirmationInteraction) return false;
 					try {
 						await confirmationInteraction.confirmation({
-							content: `You have already sent ${config.max} commands in less than ${formatDuration(config.windowSeconds * Time.Second)}. Please confirm if you want to reset this limit.`,
+							content: `You have already spawned ${config.max} lamps in less than ${formatDuration(config.windowSeconds * Time.Second)}. Please confirm if you want to reset this limit.`,
 							ephemeral: true
 						});
 					} catch (error) {
