@@ -167,12 +167,13 @@ export async function minionStatusCommand(
 		const { tame, species, activity } = await user.getTame();
 		if (tame && !activity) {
 			const lastTameAct = await tameLastFinishedActivity(user);
-			if (lastTameAct) {
+			const description = lastTameAct ? shortTameTripDesc(lastTameAct) : undefined;
+			if (description && species) {
 				buttons.push(
 					new ButtonBuilder()
 						.setCustomId(InteractionID.Commands.RepeatTameTrip)
-						.setLabel(`Repeat ${shortTameTripDesc(lastTameAct)}`)
-						.setEmoji({ id: species!.emojiID })
+						.setLabel(`Repeat ${description}`)
+						.setEmoji({ id: species.emojiID })
 						.setStyle(ButtonStyle.Secondary)
 				);
 			}

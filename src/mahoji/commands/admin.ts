@@ -89,6 +89,7 @@ import { GrandExchange } from '@/lib/grandExchange.js';
 import { doMenuWrapper } from '@/lib/menuWrapper.js';
 import { syncCustomPrices } from '@/lib/preStartup.js';
 import { countUsersWithItemInCl } from '@/lib/rawSql.js';
+import { canShadow, shadowSessions } from '@/lib/shadow.js';
 import { sorts } from '@/lib/sorts.js';
 import {
 	runStaffBestowReplenishment,
@@ -278,7 +279,7 @@ const adminRunnableCommands: AdminRunnableCommand[] = [
 	{
 		name: 'award_past_snowy_boxes',
 		description:
-			'Award Snowy mystery boxes from each user’s recorded Christmas snow and mark the one-time grant complete.',
+			'Award Snowy mystery boxes from each userâ€™s recorded Christmas snow and mark the one-time grant complete.',
 		args: [],
 		run: async ({ adminUser, rng }) => {
 			if (!adminUser.isAdmin) return 'You must be an admin to run this command.';
@@ -791,7 +792,7 @@ const viewableThings: ViewableThing[] = [
 				.slice(0, 30);
 			if (!users.length) return { content: 'No Christmas snow contributions recorded yet.' };
 			return {
-				content: `**Top Christmas snow contributors**\n${users.map((entry, index) => `${index + 1}. <@${entry.id}> — ${entry.snow.toLocaleString()} snow`).join('\n')}`,
+				content: `**Top Christmas snow contributors**\n${users.map((entry, index) => `${index + 1}. <@${entry.id}> â€” ${entry.snow.toLocaleString()} snow`).join('\n')}`,
 				allowedMentions: { parse: [] }
 			};
 		}
@@ -1190,6 +1191,46 @@ export const adminCommand = defineCommand({
 	description: 'Allows you to trade items with other players.',
 	guildId: globalConfig.supportServerID,
 	options: [
+		{
+			type: 'SubcommandGroup',
+			name: 'shadow',
+			description: 'Manage staff shadow sessions.',
+			options: [
+				{
+					type: 'Subcommand',
+					name: 'shadow',
+					description: 'Shadow a user, or end your session.',
+					options: [
+						{ type: 'User', name: 'user', description: 'User to shadow.', required: false },
+						{
+							type: 'Boolean',
+							name: 'covert',
+							description: 'Make shadow notices ephemeral.',
+							required: false
+						},
+						{
+							type: 'Boolean',
+							name: 'staff_permissions',
+							description: 'Use your Discord server permissions.',
+							required: false
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'unshadow',
+					description: 'End a staff shadow session.',
+					options: [
+						{
+							type: 'User',
+							name: 'user',
+							description: 'Staff member whose session to end.',
+							required: false
+						}
+					]
+				}
+			]
+		},
 		{
 			type: 'Subcommand',
 			name: 'test_big_message',
@@ -1609,7 +1650,9 @@ export const adminCommand = defineCommand({
 	run: async ({ options, userId, interaction, guildId, rng }) => {
 		const viewingCustomPetChances = options.view?.thing === CUSTOM_PET_CHANCES_NAME;
 		if (!viewingCustomPetChances) {
-			await interaction.defer({ ephemeral: Boolean(options.test_big_message?.reply_ephemeral) });
+			await interaction.defer({
+				ephemeral: Boolean(options.shadow || options.test_big_message?.reply_ephemeral)
+			});
 		}
 
 		const adminUser = await mUserFetch(userId);
@@ -1626,6 +1669,26 @@ export const adminCommand = defineCommand({
 		}
 		if (!guildId || !isMod || (globalConfig.isProduction && guildId.toString() !== globalConfig.supportServerID)) {
 			return rng.pick(gifs);
+		}
+		if (options.shadow) {
+			const end = options.shadow.unshadow;
+			const start = options.shadow.shadow;
+			const targetId = end?.user?.user.id ?? (!start?.user ? userId : undefined);
+			if (targetId) {
+				const removed = shadowSessions.delete(targetId);
+				return { content: removed ? 'Shadow session ended.' : 'No active shadow session.', ephemeral: true };
+			}
+			if (start?.user) {
+				const target = await mUserFetch(start.user.user.id);
+				if (!canShadow(adminUser, target)) return { content: 'You cannot shadow this user.', ephemeral: true };
+				shadowSessions.set(userId, {
+					staffId: userId,
+					targetId: target.id,
+					covert: start.covert ?? false,
+					staffPermissions: start.staff_permissions ?? false
+				});
+				return { content: `Now shadowing ${start.user.user.username}.`, ephemeral: true };
+			}
 		}
 		if (viewingCustomPetChances) await interaction.defer({ ephemeral: true });
 

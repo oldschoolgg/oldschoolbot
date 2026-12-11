@@ -51,6 +51,19 @@ export class InteractionCollector extends AsyncEventEmitter<CollectorEvents> {
 		this.boundListener = async (i: APIInteraction) => {
 			const mitx = await this.client.apiInteractionParse(i);
 			if (!mitx?.isButton()) return;
+			// Admin commands always belong to the real staff member, including their collectors.
+			const isAdminOwner =
+				this.interaction.isChatInput() &&
+				this.interaction.interaction.command_name === 'admin' &&
+				mitx.userId === this.interaction.userId;
+			if (!isAdminOwner) {
+				const effectiveUserId = this.client.resolveInteractionUserId?.(mitx.userId) ?? mitx.userId;
+				if (effectiveUserId !== mitx.userId) {
+					mitx.actorUserId = mitx.userId;
+					mitx.userId = effectiveUserId;
+					mitx.interaction.user_id = effectiveUserId;
+				}
+			}
 			try {
 				await this.onInteraction(mitx);
 			} catch (err) {
@@ -71,10 +84,10 @@ export class InteractionCollector extends AsyncEventEmitter<CollectorEvents> {
 	}
 
 	private async doFilter(itx: InteractionTypeCollected): Promise<boolean | string> {
-		if (
-			!itx.rawInteraction.message?.interaction_metadata?.id ||
-			itx.rawInteraction.message.interaction_metadata.id !== this.interaction.id
-		) {
+		// An explicit message ID is authoritative, including for follow-up messages.
+		if (this.messageId) {
+			if (itx.messageId !== this.messageId) return false;
+		} else if (itx.rawInteraction.message?.interaction_metadata?.id !== this.interaction.id) {
 			return false;
 		}
 		if (itx.raw.kind !== this.interactionType) {

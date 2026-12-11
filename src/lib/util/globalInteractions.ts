@@ -14,6 +14,7 @@ import { BitField } from '@/lib/constants.js';
 import { InteractionID } from '@/lib/InteractionID.js';
 import { toggleAutoRummage } from '@/lib/minions/data/valeTotems.js';
 import { type RunCommandArgs, runCommand } from '@/lib/settings/settings.js';
+import { shadowSessions } from '@/lib/shadow.js';
 import { Farming } from '@/lib/skilling/skills/farming/index.js';
 import { getSlotsProvider } from '@/lib/slots-provider/provider.js';
 import { updateGiveawayMessage } from '@/lib/util/giveaway.js';
@@ -603,6 +604,19 @@ export async function globalButtonInteractionHandlerWrapper(
 ) {
 	const id = rawInteraction.data.custom_id;
 	if (!id) return;
+	if (id.startsWith('UNSHADOW_')) {
+		const staffId = id.slice('UNSHADOW_'.length);
+		if (interaction.userId !== staffId) {
+			await interaction.reply({ content: 'This button is not for you.', ephemeral: true });
+			return;
+		}
+		const removed = shadowSessions.delete(staffId);
+		await interaction.reply({
+			content: removed ? 'Shadow session ended.' : 'No active shadow session.',
+			ephemeral: true
+		});
+		return;
+	}
 	// These buttons are handled by the command's local interaction collectors.
 	// Letting the global handler process them can race the collector's button ack.
 	if (id.startsWith('CHRISTMAS_STORY_')) return;

@@ -42,6 +42,7 @@ export class MInteraction<T extends AnyInteraction = AnyInteraction> extends Bas
 	public interactionResponse: APIMessage | null = null;
 	public isPaginated = false;
 	public isConfirmation = false;
+	public actorUserId?: string;
 
 	constructor({ interaction, rawInteraction, client }: InputItx<T>) {
 		super({
