@@ -9,7 +9,7 @@ import { Emoji, formatDuration, PerkTier, Time } from '@oldschoolgg/toolkit';
 import { randInt, roll } from 'node-rng';
 import { Bank, convertLVLtoXP, itemID } from 'oldschooljs';
 
-import { RATELIMITS } from '@/lib/cache/redis.js';
+import { Ratelimit, type RatelimitConfig } from '@/lib/cache/Ratelimit.js';
 import { BitField, Channel, globalConfig } from '@/lib/constants.js';
 
 export async function spawnLampIsReady(user: MUser, channelId: string): Promise<[true] | [false, string]> {
@@ -46,35 +46,34 @@ function generateXPLevelQuestion() {
 	};
 }
 
+const ratelimitModSpawnlamp: RatelimitConfig = {
+	windowSeconds: Ratelimit.TTL.Minute * 15,
+	max: 20
+};
+
 export async function spawnLampCommand(user: MUser, interaction: MInteraction): CommandResponse {
 	if (globalConfig.isProduction && interaction.guildId !== globalConfig.supportServerID) {
 		return 'You can only use this command in the support server.';
 	}
 	let confirmedLimit = false;
 	if (!user.isAdmin && user.isMod) {
-		const limit = await Cache.tryRatelimitEx(
-			user,
-			'mod_spawnlamp',
-			{
-				...RATELIMITS.mod_spawnlamp,
-				limitHandler: async ({ config, interaction: confirmationInteraction }) => {
-					if (!confirmationInteraction) return false;
-					try {
-						await confirmationInteraction.confirmation({
-							content: `You have already spawned ${config.max} lamps in less than ${formatDuration(config.windowSeconds * Time.Second)}. Please confirm if you want to reset this limit.`,
-							ephemeral: true
-						});
-					} catch (error) {
-						if (error instanceof Error && error.message === 'SILENT_ERROR') return false;
-						throw error;
-					}
-					confirmedLimit = true;
-					return { bypass: true, reset: true };
-				}
-			},
-			interaction
-		);
-		if (!limit.success) return SpecialResponse.RespondedManually;
+		const key = Cache.Keys.User.Ratelimit(user.id, 'mod_spawnlamp');
+		const limit = await Cache.ratelimit.check(key, ratelimitModSpawnlamp);
+		if (!limit.success) {
+			try {
+				await interaction.confirmation({
+					content: `You have already spawned ${ratelimitModSpawnlamp.max} lamps in less than ${formatDuration(ratelimitModSpawnlamp.windowSeconds * Time.Second)}. Please confirm if you want to reset this limit.`,
+					ephemeral: true
+				});
+			} catch (error) {
+				if (error instanceof Error && error.message === 'SILENT_ERROR')
+					return SpecialResponse.RespondedManually;
+				throw error;
+			}
+			await Cache.ratelimit.reset(key);
+			await Cache.ratelimit.check(key, ratelimitModSpawnlamp);
+			confirmedLimit = true;
+		}
 	} else if (!user.isAdmin) {
 		const [lampIsReady, reason] = await spawnLampIsReady(user, interaction.channelId);
 		if (!lampIsReady) return reason;

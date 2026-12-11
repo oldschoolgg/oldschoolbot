@@ -16,7 +16,6 @@ import {
 } from '@oldschoolgg/schemas';
 import { cleanUsername } from '@oldschoolgg/toolkit';
 import { isValidDiscordSnowflake, MockedRedis, RedisKeys } from '@oldschoolgg/util';
-import { Mutex } from 'async-mutex';
 import { Redis } from 'ioredis';
 
 import type { Guild, Prisma } from '@/prisma/main.js';
@@ -26,14 +25,12 @@ import { type IExtraSettings, ZExtraSettings } from '@/lib/settings/extraSetting
 import { type StaffGrants, ZStaffGrants } from '@/lib/staffBestow.js';
 import { makeBadgeString } from '@/lib/util/makeBadgeString.js';
 import { Ratelimit } from './Ratelimit.js';
-import type { RatelimitEx, RatelimitExConfig } from './RatelimitEx.js';
-import type { RatelimitType } from './redis.js';
+import { RATELIMITS, type RatelimitType } from './redis.js';
 
 type LockStatus = 'locked' | 'unlocked';
 
 const TTL = Ratelimit.TTL;
 
-const BotKeys = RedisKeys[BOT_TYPE];
 const ROBOCHIMP_USER_CACHE_TTL_SECONDS = TTL.Minute * 5;
 const roboChimpBigIntFields = [
 	'id',
@@ -58,27 +55,22 @@ type GuildSettingsUpdate = Partial<{
 }>;
 
 export class CacheManager {
-	private ratelimit: RatelimitEx;
+	public readonly Keys = RedisKeys[BOT_TYPE];
+	public ratelimit: Ratelimit;
 	private client: Redis;
-	private disabledCommandsMutex = new Mutex();
 	private readyPromise = Promise.withResolvers<void>();
 
 	async waitTillReady() {
 		return this.readyPromise;
 	}
 	async getChristmasSnowTotal(): Promise<number | null> {
-		const value = await this.client.get(BotKeys.Global.ChristmasTotalSnow);
+		const value = await this.client.get(this.Keys.Global.ChristmasTotalSnow);
 		return value === null ? null : Number(value);
 	}
 	async addChristmasSnowTotal(qty: number): Promise<number> {
-		return this.client.incrby(BotKeys.Global.ChristmasTotalSnow, qty);
+		return this.client.incrby(this.Keys.Global.ChristmasTotalSnow, qty);
 	}
-	constructor(
-		private readonly ratelimits: Record<RatelimitType, RatelimitExConfig>,
-		private readonly ratelimitKey: (userId: string, type: RatelimitType) => string,
-		createRatelimit: (getClient: () => Redis) => RatelimitEx
-	) {
-		this.ratelimit = createRatelimit(() => this.client);
+	constructor() {
 		if (globalConfig.isProduction) {
 			this.client = new Redis();
 			this.client.on('ready', () => this.readyPromise.resolve());
@@ -90,6 +82,7 @@ export class CacheManager {
 				redis.on('error', () => {
 					redis.disconnect();
 					this.client = new MockedRedis() as unknown as Redis;
+					this.ratelimit = new Ratelimit(this.client);
 					this.readyPromise.resolve();
 				});
 				redis.on('ready', () => this.readyPromise.resolve());
@@ -99,6 +92,7 @@ export class CacheManager {
 				this.readyPromise.resolve();
 			}
 		}
+		this.ratelimit = new Ratelimit(this.client);
 	}
 
 	private async setString(key: string, value: string, ttlSeconds: number) {
@@ -154,11 +148,11 @@ export class CacheManager {
 	}
 
 	async getGuild(guildId: string): Promise<CachedGuild> {
-		const version = (await this.getString(`${BotKeys.GuildSettings(guildId)}:bingo_role_version`)) ?? '0';
+		const version = (await this.getString(`${this.Keys.GuildSettings(guildId)}:bingo_role_version`)) ?? '0';
 		const delayCheck = await this.tryRatelimit(guildId, 'delay_guild_fetch');
 		if (!delayCheck.success) {
 			// If we're under time out, it could be assumed to be cached, but...
-			const cacheGuild = await this.getJson<CachedGuild>(BotKeys.GuildSettings(guildId));
+			const cacheGuild = await this.getJson<CachedGuild>(this.Keys.GuildSettings(guildId));
 			if (cacheGuild && cacheGuild.bingo_admin_role !== undefined && cacheGuild.bingo_role_version === version) {
 				return cacheGuild;
 			}
@@ -183,12 +177,12 @@ export class CacheManager {
 					staff_only_channels: []
 				};
 
-		await this.setJson(BotKeys.GuildSettings(guild.id), guild);
+		await this.setJson(this.Keys.GuildSettings(guild.id), guild);
 		return guild;
 	}
 
 	public async updateGuild(guildId: string, updates: GuildSettingsUpdate) {
-		const versionKey = `${BotKeys.GuildSettings(guildId)}:bingo_role_version`;
+		const versionKey = `${this.Keys.GuildSettings(guildId)}:bingo_role_version`;
 		let version = (await this.getString(versionKey)) ?? '0';
 		const guildSettings = await prisma.guild.upsert({
 			where: { id: guildId },
@@ -220,7 +214,7 @@ export class CacheManager {
 			bingo_role_version: version,
 			staff_only_channels: guildSettings.staffOnlyChannels
 		};
-		return this.setJson(BotKeys.GuildSettings(guildId), newGuild);
+		return this.setJson(this.Keys.GuildSettings(guildId), newGuild);
 	}
 
 	async getMember({
@@ -241,7 +235,7 @@ export class CacheManager {
 		const cachedServer = globalConfig.guildIdsToCache.includes(guildId);
 		if (!cachedServer && !forceCheck && !externalServer) return null;
 		const version = forceCheck
-			? `${BOT_TYPE}:${(await this.getString(`${BotKeys.GuildSettings(guildId)}:bingo_role_version`)) ?? '0'}`
+			? `${BOT_TYPE}:${(await this.getString(`${this.Keys.GuildSettings(guildId)}:bingo_role_version`)) ?? '0'}`
 			: undefined;
 		if (!refreshCache) {
 			const key = RedisKeys.Discord.Member(guildId, userId);
@@ -407,7 +401,7 @@ export class CacheManager {
 
 	// Users
 	async getUserLockStatus(userId: string): Promise<LockStatus> {
-		const status = await this.getString(BotKeys.User.LockStatus(userId));
+		const status = await this.getString(this.Keys.User.LockStatus(userId));
 		return (status as LockStatus | null) ?? 'unlocked';
 	}
 
@@ -416,7 +410,7 @@ export class CacheManager {
 		if (current === newStatus) {
 			throw new Error(`User is already ${newStatus}`);
 		}
-		await this.setString(BotKeys.User.LockStatus(userId), newStatus, 25);
+		await this.setString(this.Keys.User.LockStatus(userId), newStatus, 25);
 	}
 
 	private async getExpiringString(fullKey: string): Promise<string | null> {
@@ -528,22 +522,22 @@ export class CacheManager {
 
 	async resetUsername(userId: string) {
 		await this.client.del(RedisKeys.Discord.Username(userId));
-		await this.client.del(BotKeys.User.BadgedUsername(userId));
+		await this.client.del(this.Keys.User.BadgedUsername(userId));
 	}
 
 	async _getBadgedUsernameRaw(userId: string): Promise<string | null> {
-		return this.getExpiringString(BotKeys.User.BadgedUsername(userId));
+		return this.getExpiringString(this.Keys.User.BadgedUsername(userId));
 	}
 
 	async setBadgedUsername(userId: string, username: string): Promise<void> {
-		await this.setExpiringString(BotKeys.User.BadgedUsername(userId), username);
+		await this.setExpiringString(this.Keys.User.BadgedUsername(userId), username);
 	}
 
 	async getBadgedUsername(userId: string): Promise<string> {
 		if (!isValidDiscordSnowflake(userId)) {
 			throw new Error(`Invalid userID: ${userId}`);
 		}
-		const key = BotKeys.User.BadgedUsername(userId);
+		const key = this.Keys.User.BadgedUsername(userId);
 		const cached = await this.getExpiringString(key);
 		if (cached) return cached;
 
@@ -585,76 +579,37 @@ export class CacheManager {
 	}
 
 	public async tryRatelimit(userId: string, type: RatelimitType) {
-		return this.ratelimit.check(this.ratelimitKey(userId, type), this.ratelimits[type]);
-	}
-
-	public async tryRatelimitEx(
-		user: MUser | string,
-		type: RatelimitType,
-		config: RatelimitExConfig,
-		interaction?: MInteraction
-	) {
-		const userId = typeof user === 'string' ? user : user.id;
-		return this.ratelimit.tryRatelimit(this.ratelimitKey(userId, type), config, user, interaction);
+		return this.ratelimit.check(this.Keys.User.Ratelimit(type, userId), RATELIMITS[type]);
 	}
 
 	public async getRatelimitTTL(userId: string, type: RatelimitType): Promise<number> {
-		return this.ratelimit.getTTL(this.ratelimitKey(userId, type));
+		return this.ratelimit.getTTL(this.Keys.User.Ratelimit(type, userId));
 	}
 
 	public async resetRatelimit(userId: string, type: RatelimitType): Promise<void> {
-		await this.ratelimit.reset(this.ratelimitKey(userId, type));
+		await this.ratelimit.reset(this.Keys.User.Ratelimit(type, userId));
 	}
 
 	// Client
 	async getDisabledCommands(): Promise<string[]> {
-		const res = (await this.getJson<string[]>(BotKeys.DisabledCommands)) ?? [];
+		const res = (await this.getJson<string[]>(this.Keys.DisabledCommands)) ?? [];
 		return res;
 	}
 
 	async setDisabledCommands(paths: string[]): Promise<void> {
-		await this.setJson(BotKeys.DisabledCommands, paths);
+		await this.setJson(this.Keys.DisabledCommands, paths);
 	}
 
 	async setCommandDisabled(path: string, disabled: boolean): Promise<boolean> {
-		if (this.client instanceof MockedRedis) {
-			return this.disabledCommandsMutex.runExclusive(async () => {
-				const paths = await this.getDisabledCommands();
-				if (paths.includes(path) === disabled) return false;
-				await this.setJson(
-					BotKeys.DisabledCommands,
-					disabled ? [...paths, path] : paths.filter(p => p !== path)
-				);
-				return true;
-			});
-		}
-
-		const changed = await this.client.eval(
-			`local paths = cjson.decode(redis.call('GET', KEYS[1]) or '[]')
-			local path = ARGV[1]
-			local disable = ARGV[2] == '1'
-			local found = false
-			for i = #paths, 1, -1 do
-				if paths[i] == path then
-					found = true
-					if not disable then table.remove(paths, i) end
-				end
-			end
-			if found == disable then return 0 end
-			if disable then table.insert(paths, path) end
-			redis.call('SET', KEYS[1], #paths == 0 and '[]' or cjson.encode(paths))
-			return 1`,
-			1,
-			BotKeys.DisabledCommands,
-			path,
-			disabled ? '1' : '0'
-		);
-		return changed === 1;
+		const paths = await this.getDisabledCommands();
+		if (paths.includes(path) === disabled) return false;
+		await this.setDisabledCommands(disabled ? [...paths, path] : paths.filter(p => p !== path));
+		return true;
 	}
 
 	async getExtraSettings({ forceRefresh = false }: { forceRefresh?: boolean } = {}): Promise<IExtraSettings> {
 		if (!forceRefresh) {
-			const cached = await this.getJson(BotKeys.Global.ExtraClientSettings);
+			const cached = await this.getJson(this.Keys.Global.ExtraClientSettings);
 			if (cached) return ZExtraSettings.parse(cached);
 		}
 
@@ -669,7 +624,7 @@ export class CacheManager {
 	}
 
 	async setExtraSettings(value: IExtraSettings): Promise<void> {
-		await this.setJsonWithTTL(BotKeys.Global.ExtraClientSettings, value, TTL.Hour);
+		await this.setJsonWithTTL(this.Keys.Global.ExtraClientSettings, value, TTL.Hour);
 	}
 
 	async refreshExtraSettingsCache(): Promise<IExtraSettings> {
@@ -678,12 +633,12 @@ export class CacheManager {
 	}
 
 	async resetExtraSettings(): Promise<void> {
-		await this.client.del(BotKeys.Global.ExtraClientSettings);
+		await this.client.del(this.Keys.Global.ExtraClientSettings);
 	}
 
 	async getStaffGrantsSchedule({ forceRefresh = false }: { forceRefresh?: boolean } = {}): Promise<StaffGrants> {
 		if (!forceRefresh) {
-			const cached = await this.getJson(BotKeys.Global.StaffGrantsSchedule);
+			const cached = await this.getJson(this.Keys.Global.StaffGrantsSchedule);
 			if (cached) return ZStaffGrants.parse(cached);
 		}
 
@@ -698,7 +653,7 @@ export class CacheManager {
 	}
 
 	async setStaffGrantsSchedule(value: StaffGrants): Promise<void> {
-		await this.setJsonWithTTL(BotKeys.Global.StaffGrantsSchedule, value, this.jitterTTL(TTL.Hour, 0.1));
+		await this.setJsonWithTTL(this.Keys.Global.StaffGrantsSchedule, value, this.jitterTTL(TTL.Hour, 0.1));
 	}
 
 	async refreshStaffGrants(): Promise<StaffGrants> {
@@ -707,7 +662,7 @@ export class CacheManager {
 	}
 
 	async resetStaffGrants(): Promise<void> {
-		await this.client.del(BotKeys.Global.StaffGrantsSchedule);
+		await this.client.del(this.Keys.Global.StaffGrantsSchedule);
 	}
 
 	async isUserBlacklisted(id: string): Promise<boolean> {
@@ -724,16 +679,16 @@ export class CacheManager {
 
 	// Webhooks
 	async clearWebhook(channelId: string): Promise<void> {
-		await this.client.del(BotKeys.Webhook(channelId));
+		await this.client.del(this.Keys.Webhook(channelId));
 	}
 
 	async setWebhook(webhook: IWebhook): Promise<void> {
 		ZWebhook.parse(webhook);
-		await this.setJson(BotKeys.Webhook(webhook.channel_id), webhook);
+		await this.setJson(this.Keys.Webhook(webhook.channel_id), webhook);
 	}
 
 	async getWebhook(channelId: string): Promise<IWebhook | null> {
-		const cached = await this.getJson<IWebhook>(BotKeys.Webhook(channelId));
+		const cached = await this.getJson<IWebhook>(this.Keys.Webhook(channelId));
 		if (cached) return ZWebhook.parse(cached);
 
 		const stored = await prisma.webhook.findUnique({
@@ -809,14 +764,14 @@ export class CacheManager {
 	async setWebhookPermissions(permissions: IWebhookPermissions): Promise<void> {
 		ZWebhookPermissions.parse(permissions);
 		await this.setJsonWithTTL(
-			BotKeys.WebhookPermissions(permissions.channel_id),
+			this.Keys.WebhookPermissions(permissions.channel_id),
 			permissions,
 			this.expiringDayTTL()
 		);
 	}
 
 	async getWebhookPermissions(channelId: string): Promise<IWebhookPermissions> {
-		const cached = await this.getJson<IWebhookPermissions>(BotKeys.WebhookPermissions(channelId));
+		const cached = await this.getJson<IWebhookPermissions>(this.Keys.WebhookPermissions(channelId));
 		if (cached) return ZWebhookPermissions.parse(cached);
 
 		const permissions = ZWebhookPermissions.parse({
