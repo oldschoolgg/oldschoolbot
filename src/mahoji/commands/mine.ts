@@ -107,12 +107,26 @@ export function calculateMiningInput({
 
 	if (ore.fixedRatePerHour && ore.outputMultiplier && ore.outputId) {
 		const rate = rng.randInt(...ore.fixedRatePerHour) * ore.outputMultiplier;
-		const maxQuantity = Math.max(1, Math.floor(maxTripLength / Time.Hour * rate));
+		const maxQuantity = Math.max(1, Math.floor((maxTripLength / Time.Hour) * rate));
 		const newQuantity = quantityInput ? Math.min(quantityInput, maxQuantity) : maxQuantity;
-		const duration = Math.ceil(newQuantity / rate * Time.Hour);
-		const fakeDurationMin = quantityInput && randomVariationEnabled ? rng.randomVariation(reduceNumByPercent(duration, 25), 20) : duration;
-		const fakeDurationMax = quantityInput && randomVariationEnabled ? rng.randomVariation(increaseNumByPercent(duration, 25), 20) : duration;
-		return { fakeDurationMin: Math.floor(fakeDurationMin), fakeDurationMax: Math.floor(fakeDurationMax), messages: [], newQuantity, ore, duration, isPowermining: false };
+		const duration = Math.ceil((newQuantity / rate) * Time.Hour);
+		const fakeDurationMin =
+			quantityInput && randomVariationEnabled
+				? rng.randomVariation(reduceNumByPercent(duration, 25), 20)
+				: duration;
+		const fakeDurationMax =
+			quantityInput && randomVariationEnabled
+				? rng.randomVariation(increaseNumByPercent(duration, 25), 20)
+				: duration;
+		return {
+			fakeDurationMin: Math.floor(fakeDurationMin),
+			fakeDurationMax: Math.floor(fakeDurationMax),
+			messages: [],
+			newQuantity,
+			ore,
+			duration,
+			isPowermining: false
+		};
 	}
 
 	const messages = [];
@@ -340,7 +354,9 @@ export const mineCommand = defineCommand({
 		});
 
 		let response = `${user.minionName} is now mining ${ore.name} until your minion ${
-			quantity ? `mined ${newQuantity}x ${ore.outputId ? Items.itemNameFromId(ore.outputId) : ore.name} or gets tired` : 'is satisfied'
+			quantity
+				? `mined ${newQuantity}x ${ore.outputId ? Items.itemNameFromId(ore.outputId) : ore.name} or gets tired`
+				: 'is satisfied'
 		}, it'll take ${
 			quantity
 				? `between ${formatTripDuration(user, fakeDurationMin)} **and** ${formatTripDuration(user, fakeDurationMax)}`

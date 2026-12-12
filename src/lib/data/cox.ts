@@ -532,7 +532,13 @@ export async function calcCoxDuration(
 		itemBoosts.forEach(set => {
 			for (const item of set) {
 				if (item.mustBeCharged && item.requiredCharges) {
-					if (item.mustBeEquipped ? (item.setup ? u.gear[item.setup].hasEquipped(item.item.id) : u.hasEquipped(item.item.id)) : u.hasEquippedOrInBank(item.item.id)) {
+					if (
+						item.mustBeEquipped
+							? item.setup
+								? u.gear[item.setup].hasEquipped(item.item.id)
+								: u.hasEquipped(item.item.id)
+							: u.hasEquippedOrInBank(item.item.id)
+					) {
 						const testItem = {
 							item: item.item,
 							user: u,

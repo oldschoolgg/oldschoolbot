@@ -7,7 +7,7 @@ import { type StoneSpirit, stoneSpirits } from '@/lib/bso/skills/mining/stoneSpi
 
 import { increaseNumByPercent, Time } from '@oldschoolgg/toolkit';
 import { randInt } from 'node-rng';
-import { Bank, itemID, Items, toKMB } from 'oldschooljs';
+import { Bank, Items, itemID, toKMB } from 'oldschooljs';
 
 import { upgradedDragonstoneOutfit } from '@/lib/data/CollectionsExport.js';
 import addSkillingClueToLoot from '@/lib/minions/functions/addSkillingClueToLoot.js';
