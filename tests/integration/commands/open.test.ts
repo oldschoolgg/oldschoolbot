@@ -1,4 +1,3 @@
-import { Emoji } from '@oldschoolgg/toolkit';
 import { Bank, Monsters } from 'oldschooljs';
 import { describe, expect, test } from 'vitest';
 
@@ -81,9 +80,7 @@ describe('Open Command', async () => {
 			result_quantity: 1000
 		});
 		expect(result).toMatchObject({
-			content: expect.stringContaining(
-				`${Emoji.Seer} You didn't specify a quantity, so Open Until is using your unlimited default`
-			)
+			content: expect.stringContaining('You opened 10x Reward casket (beginner)')
 		});
 	});
 
@@ -99,9 +96,7 @@ describe('Open Command', async () => {
 			result_quantity: 1000
 		});
 		expect(result).toMatchObject({
-			content: expect.stringContaining(
-				`${Emoji.Seer} You didn't specify a quantity, so Open Until is using your unlimited default`
-			)
+			content: expect.stringContaining('You opened 10x Reward casket (beginner)')
 		});
 	});
 
@@ -145,7 +140,7 @@ describe('Open Command', async () => {
 		for (const [num, expected] of [
 			['not a number', 'result_quantity must be a number.'],
 			[-1, 'result_quantity cannot be negative.'],
-			[0, 'result_quantity must be at least 1.']
+			[0, 'The result quantity must be a positive integer.']
 		] as const) {
 			const res = await user.runCommand(openCommand, {
 				name: 'reward casket (beginner)',

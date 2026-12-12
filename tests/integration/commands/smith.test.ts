@@ -1,3 +1,5 @@
+import { GLOBAL_BSO_XP_MULTIPLIER } from '@/lib/bso/bsoConstants.js';
+
 import { Bank, convertLVLtoXP } from 'oldschooljs';
 import { describe, expect, test } from 'vitest';
 
@@ -26,7 +28,7 @@ describe('Smith Command', async () => {
 		await user.bankAmountMatch('Infernal nugget', 2);
 		await user.bankAmountMatch('Crushed infernal shale', 0);
 		await user.bankAmountMatch('Oathplate shards', 0);
-		expect(user.skillsAsXP.smithing - beforeXP).toEqual(23);
+		expect(user.skillsAsXP.smithing - beforeXP).toEqual(23 * GLOBAL_BSO_XP_MULTIPLIER);
 	});
 
 	test('smiths Infernal chunks and plates', async () => {
@@ -44,7 +46,7 @@ describe('Smith Command', async () => {
 		expect(plateRes.activityResult?.duration).toEqual(242_650);
 		await user.bankAmountMatch('Infernal plate', 1);
 		await user.bankAmountMatch('Infernal chunk', 1);
-		expect(user.skillsAsXP.smithing - beforeXP).toEqual(2000);
+		expect(user.skillsAsXP.smithing - beforeXP).toEqual(2000 * GLOBAL_BSO_XP_MULTIPLIER);
 	});
 
 	test('smiths Oathplate armour from Infernal plates', async () => {
@@ -60,7 +62,7 @@ describe('Smith Command', async () => {
 			await user.bankAmountMatch('Infernal plate', 0);
 			await user.sync();
 			expect(user.cl.amount(armour)).toEqual(0);
-			expect(user.skillsAsXP.smithing - beforeXP).toEqual(2000);
+			expect(user.skillsAsXP.smithing - beforeXP).toEqual(2000 * GLOBAL_BSO_XP_MULTIPLIER);
 		}
 	});
 });

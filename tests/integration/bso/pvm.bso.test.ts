@@ -20,7 +20,7 @@ describe('BSO PVM', async () => {
 	it('cant barrage off task', async () => {
 		const user = await client.mockUser({
 			slayerLevel: 99,
-			bank: new Bank().add('Blood rune', 1000).add('Death rune', 1000).add('Water rune', 10000000),
+			bank: new Bank().add('Blood rune', 1000).add('Death rune', 1000).add('Water rune', 10000000).add('Shark', 10000),
 			mageLevel: 99,
 			mageGear: resolveItems(['Ancient staff'])
 		});
@@ -33,7 +33,7 @@ describe('BSO PVM', async () => {
 	it('can barrage on task', async () => {
 		const user = await client.mockUser({
 			slayerLevel: 99,
-			bank: new Bank().add('Blood rune', 1000).add('Death rune', 1000).add('Water rune', 10000000),
+			bank: new Bank().add('Blood rune', 1000).add('Death rune', 1000).add('Water rune', 10000000).add('Shark', 10000),
 			mageLevel: 99,
 			mageGear: resolveItems(['Ancient staff'])
 		});
@@ -47,7 +47,7 @@ describe('BSO PVM', async () => {
 	it('barrages abby demons if on task', async () => {
 		const user = await client.mockUser({
 			slayerLevel: 99,
-			bank: new Bank().add('Blood rune', 1000).add('Death rune', 1000).add('Water rune', 10000000),
+			bank: new Bank().add('Blood rune', 1000).add('Death rune', 1000).add('Water rune', 10000000).add('Shark', 10000),
 			mageLevel: 99,
 			mageGear: resolveItems(['Ancient staff'])
 		});
@@ -64,7 +64,7 @@ describe('BSO PVM', async () => {
 	it('should get kodai buff', async () => {
 		const user = await client.mockUser({
 			slayerLevel: 99,
-			bank: new Bank().add('Blood rune', 1000).add('Death rune', 1000).add('Water rune', 10000000),
+			bank: new Bank().add('Blood rune', 1000).add('Death rune', 1000).add('Water rune', 10000000).add('Shark', 10000),
 			mageLevel: 99,
 			mageGear: resolveItems(['Kodai wand'])
 		});
@@ -147,7 +147,7 @@ describe('BSO PVM', async () => {
 
 	it('should use portable tanner', async () => {
 		const user = await client.mockUser({
-			bank: new Bank().add('Portable tanner', 1).add('Anti-dragon shield'),
+			bank: new Bank().add('Portable tanner', 1).add('Anti-dragon shield').add('Shark', 10000),
 			rangeLevel: 99,
 			QP: 300,
 			maxed: true

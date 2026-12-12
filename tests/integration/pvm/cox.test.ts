@@ -44,14 +44,14 @@ test('CoX ', async () => {
 	const res = await user.runCmdAndTrip(raidCommand, {
 		cox: {
 			start: {
-				type: 'fakemass',
+				type: 'solo',
 				max_team_size: 5
 			}
 		}
 	});
-	expect(res.commandResult).toContain('Regular Chambers of Xeric');
+	expect(res.commandResult).toContain('doing a Chambers of Xeric raid');
 	expect(res.commandResult).toMatch(
-		/the total trip will return (?:in \d+ (?:seconds?|minutes?|hours?|days?)|<t:\d+:R>)/
+		/[Tt]he total trip will take (?:in \d+ (?:seconds?|minutes?|hours?|days?)|<t:\d+:R>)/
 	);
 	expect(user.bank.amount('Scythe of vitur (uncharged)')).toBe(1);
 	expect(user.bank.amount('Scythe of vitur')).toBe(0);
