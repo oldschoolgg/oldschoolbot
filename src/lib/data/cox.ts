@@ -27,6 +27,7 @@ const bareMinStats: Skills = {
 export const SANGUINESTI_CHARGES_PER_COX = 150;
 export const SHADOW_CHARGES_PER_COX = 130;
 export const TENTACLE_CHARGES_PER_COX = 200;
+export const SCYTHE_CHARGES_PER_COX = 100;
 export const VOID_STAFF_CHARGES_PER_COX = 15;
 
 export function hasMinRaidsRequirements(user: MUser) {
@@ -277,10 +278,18 @@ export async function checkCoxTeam(users: MUser[], cm: boolean, quantity = 1): P
 		if (await user.minionIsBusy()) {
 			return `${user.usernameOrMention}'s minion is already doing an activity and cannot join.`;
 		}
+		if (user.gear.melee.hasEquipped('Scythe of vitur')) {
+			const scytheResult = checkUserCanUseDegradeableItem({
+				item: Items.getOrThrow('Scythe of vitur'),
+				chargesToDegrade: SCYTHE_CHARGES_PER_COX * quantity,
+				user
+			});
+			if (!scytheResult.hasEnough) return scytheResult.userMessage;
+		}
 		if (user.gear.melee.hasEquipped('Abyssal tentacle')) {
 			const tentacleResult = checkUserCanUseDegradeableItem({
 				item: Items.getOrThrow('Abyssal tentacle'),
-				chargesToDegrade: TENTACLE_CHARGES_PER_COX,
+				chargesToDegrade: TENTACLE_CHARGES_PER_COX * quantity,
 				user
 			});
 			if (!tentacleResult.hasEnough) {
@@ -290,7 +299,7 @@ export async function checkCoxTeam(users: MUser[], cm: boolean, quantity = 1): P
 		if (user.gear.mage.hasEquipped('Sanguinesti staff')) {
 			const sangResult = checkUserCanUseDegradeableItem({
 				item: Items.getOrThrow('Sanguinesti staff'),
-				chargesToDegrade: SANGUINESTI_CHARGES_PER_COX,
+				chargesToDegrade: SANGUINESTI_CHARGES_PER_COX * quantity,
 				user
 			});
 			if (!sangResult.hasEnough) {
@@ -300,7 +309,7 @@ export async function checkCoxTeam(users: MUser[], cm: boolean, quantity = 1): P
 		if (user.gear.mage.hasEquipped('Void staff')) {
 			const voidStaffResult = checkUserCanUseDegradeableItem({
 				item: Items.getOrThrow('Void staff'),
-				chargesToDegrade: VOID_STAFF_CHARGES_PER_COX,
+				chargesToDegrade: VOID_STAFF_CHARGES_PER_COX * quantity,
 				user
 			});
 			if (!voidStaffResult.hasEnough) {
@@ -310,7 +319,7 @@ export async function checkCoxTeam(users: MUser[], cm: boolean, quantity = 1): P
 		if (user.gear.mage.hasEquipped("Tumeken's shadow")) {
 			const shadowResult = checkUserCanUseDegradeableItem({
 				item: Items.getOrThrow("Tumeken's shadow"),
-				chargesToDegrade: SHADOW_CHARGES_PER_COX,
+				chargesToDegrade: SHADOW_CHARGES_PER_COX * quantity,
 				user
 			});
 			if (!shadowResult.hasEnough) {
@@ -406,6 +415,14 @@ const itemBoosts: ItemBoost[][] = [
 		}
 	],
 	[
+		{
+			item: Items.getOrThrow('Scythe of vitur'),
+			boost: 8,
+			mustBeEquipped: true,
+			setup: 'melee',
+			mustBeCharged: true,
+			requiredCharges: SCYTHE_CHARGES_PER_COX
+		},
 		{
 			item: Items.getOrThrow('Drygore rapier'),
 			boost: 8,
@@ -515,7 +532,13 @@ export async function calcCoxDuration(
 		itemBoosts.forEach(set => {
 			for (const item of set) {
 				if (item.mustBeCharged && item.requiredCharges) {
-					if (u.hasEquippedOrInBank(item.item.id)) {
+					if (
+						item.mustBeEquipped
+							? item.setup
+								? u.gear[item.setup].hasEquipped(item.item.id)
+								: u.hasEquipped(item.item.id)
+							: u.hasEquippedOrInBank(item.item.id)
+					) {
 						const testItem = {
 							item: item.item,
 							user: u,

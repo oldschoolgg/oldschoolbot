@@ -1,6 +1,6 @@
 import { defaultMaintenanceTimestamps, getGlobalGatheringSpeedBonus } from '@/lib/bso/commands/islandUpgrades.js';
 
-import { increaseNumByPercent, reduceNumByPercent, stringMatches } from '@oldschoolgg/toolkit';
+import { increaseNumByPercent, reduceNumByPercent, stringMatches, Time } from '@oldschoolgg/toolkit';
 import { Items } from 'oldschooljs';
 
 import { QuestID } from '@/lib/minions/data/quests.js';
@@ -49,7 +49,8 @@ export function calculateMiningInput({
 		ore =>
 			stringMatches(ore.id, nameInput) ||
 			stringMatches(ore.name, nameInput) ||
-			stringMatches(ore.name.split(' ')[0], nameInput)
+			stringMatches(ore.name.split(' ')[0], nameInput) ||
+			ore.aliases?.some(alias => stringMatches(alias, nameInput))
 	);
 
 	if (!ore) {
@@ -60,6 +61,13 @@ export function calculateMiningInput({
 
 	if (miningLevel < ore.level) {
 		return `You need ${ore.level} Mining to mine ${ore.name}.`;
+	}
+
+	if (ore.prayerLevel && gearBank.skillsAsLevels.prayer < ore.prayerLevel) {
+		return `You need ${ore.prayerLevel} Prayer to mine ${ore.name}.`;
+	}
+	if (ore.fixedRatePerHour && !pickaxes.some(pickaxe => gearBank.hasEquippedOrInBank(pickaxe.id))) {
+		return `You need a pickaxe equipped or in your bank to mine ${ore.name}.`;
 	}
 
 	// Check for daeyalt shard requirements.
@@ -95,6 +103,30 @@ export function calculateMiningInput({
 		if (qp < 125) {
 			return `To mine ${ore.name}, you need atleast 125 Quest Points.`;
 		}
+	}
+
+	if (ore.fixedRatePerHour && ore.outputMultiplier && ore.outputId) {
+		const rate = rng.randInt(...ore.fixedRatePerHour) * ore.outputMultiplier;
+		const maxQuantity = Math.max(1, Math.floor((maxTripLength / Time.Hour) * rate));
+		const newQuantity = quantityInput ? Math.min(quantityInput, maxQuantity) : maxQuantity;
+		const duration = Math.ceil((newQuantity / rate) * Time.Hour);
+		const fakeDurationMin =
+			quantityInput && randomVariationEnabled
+				? rng.randomVariation(reduceNumByPercent(duration, 25), 20)
+				: duration;
+		const fakeDurationMax =
+			quantityInput && randomVariationEnabled
+				? rng.randomVariation(increaseNumByPercent(duration, 25), 20)
+				: duration;
+		return {
+			fakeDurationMin: Math.floor(fakeDurationMin),
+			fakeDurationMax: Math.floor(fakeDurationMax),
+			messages: [],
+			newQuantity,
+			ore,
+			duration,
+			isPowermining: false
+		};
 	}
 
 	const messages = [];
@@ -313,6 +345,7 @@ export const mineCommand = defineCommand({
 			userID: user.id,
 			channelId,
 			quantity: newQuantity,
+			minedQuantity: ore.outputMultiplier ? Math.ceil(newQuantity / ore.outputMultiplier) : undefined,
 			powermine: isPowermining,
 			duration,
 			fakeDurationMax,
@@ -321,7 +354,9 @@ export const mineCommand = defineCommand({
 		});
 
 		let response = `${user.minionName} is now mining ${ore.name} until your minion ${
-			quantity ? `mined ${newQuantity}x or gets tired` : 'is satisfied'
+			quantity
+				? `mined ${newQuantity}x ${ore.outputId ? Items.itemNameFromId(ore.outputId) : ore.name} or gets tired`
+				: 'is satisfied'
 		}, it'll take ${
 			quantity
 				? `between ${formatTripDuration(user, fakeDurationMin)} **and** ${formatTripDuration(user, fakeDurationMax)}`

@@ -64,6 +64,8 @@ export class DiscordClient extends AsyncEventEmitter<DiscordClientEventsMap> imp
 
 	public isReady = false;
 	public applicationCommands: APIApplicationCommand[] | null = null;
+	// Applications may resolve a button click to an effective game identity.
+	public resolveInteractionUserId?: (userId: string) => string;
 	public application: APIApplication | null = null;
 	public rest: REST;
 	public ws: WebSocketManager;

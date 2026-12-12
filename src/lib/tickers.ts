@@ -2,6 +2,7 @@ import { syncSlayerMaskLeaderboardCache } from '@/lib/bso/skills/slayer/slayerMa
 import { MTame } from '@/lib/bso/structures/MTame.js';
 import { runTameTask } from '@/lib/bso/tames/tameTasks.js';
 
+import { setTimeout as sleep } from 'node:timers/promises';
 import { ButtonBuilder, ButtonStyle } from '@oldschoolgg/discord';
 import { stringMatches, Time } from '@oldschoolgg/toolkit';
 import { TimerManager } from '@sapphire/timer-manager';
@@ -19,7 +20,6 @@ import { Farming } from '@/lib/skilling/skills/farming/index.js';
 import type { FarmingPatchName, FarmingPatchSettingsKey } from '@/lib/skilling/skills/farming/utils/farmingHelpers.js';
 import type { IPatchData } from '@/lib/skilling/skills/farming/utils/types.js';
 import { runStaffBestowReplenishment, type StaffBestowPeriod } from '@/lib/staffBestow.js';
-import { MUserClass } from '@/lib/user/MUser.js';
 import { handleGiveawayCompletion } from '@/lib/util/giveaway.js';
 
 /**
@@ -254,8 +254,15 @@ export const tickers: {
 					)}
 				`;
 
-				return tx.$queryRaw<User[]>`
-					SELECT u.*
+				return tx.$queryRaw<Pick<User, 'id' | FarmingPatchSettingsKey>[]>`
+					SELECT u.id, ${Prisma.raw(
+						keys
+							.map(
+								key =>
+									`u."${key}" AS "${key.replace('farmingPatches.', 'farmingPatches_').replace(' ', '_')}"`
+							)
+							.join(', ')
+					)}
 					FROM users u
 					INNER JOIN farming_reminder_entitlements entitlement ON entitlement.id = u.id
 					WHERE last_command_date > now() - INTERVAL '5 days'
@@ -275,18 +282,16 @@ export const tickers: {
 								.join(' OR ')
 						)}
 					)
-					ORDER BY random()
-					LIMIT 10
 				`;
 			});
 			const tempTableNs = process.hrtime.bigint() - tempTableStart;
 			const loopStart = process.hrtime.bigint();
-			for (const u of users) {
-				const user = new MUserClass(u);
-				const { patches } = Farming.getFarmingInfoFromUser(user);
+			const reminders: { userId: string; content: string; components: ButtonBuilder[] }[] = [];
+			const updates: Prisma.PrismaPromise<Prisma.BatchPayload>[] = [];
+			for (const user of users) {
 				const patchesReadyToHarvest: FarmingPatchName[] = [];
 				for (const patchType of Farming.farmingPatchNames) {
-					const patch = patches[patchType];
+					const patch = user[Farming.getFarmingKeyFromName(patchType)] as IPatchData | null;
 					if (!patch) continue;
 					if (patch.plantTime < basePlantTime) continue;
 
@@ -307,34 +312,64 @@ export const tickers: {
 				}
 
 				if (patchesReadyToHarvest.length === 0) continue;
-				const userUpdates: Partial<Record<FarmingPatchSettingsKey, IPatchData>> = {};
+				const userUpdates: Partial<Record<FarmingPatchSettingsKey, Prisma.InputJsonValue>> = {};
 				for (const patchType of patchesReadyToHarvest) {
 					userUpdates[Farming.getFarmingKeyFromName(patchType)] = {
-						...patches[patchType],
+						...(user[Farming.getFarmingKeyFromName(patchType)] as unknown as IPatchData),
 						wasReminded: true
 					};
 				}
 
-				const content = `The following farming patches are ready to be harvested: ${patchesReadyToHarvest.join(', ')}.`;
-				if (globalConfig.isProduction) {
-					await globalClient.sendDm(user.id, {
-						content,
-						components: [
+				updates.push(
+					prisma.user.updateMany({
+						where: {
+							id: user.id,
+							NOT: { bitfield: { has: BitField.DisabledFarmingReminders } },
+							AND: patchesReadyToHarvest.map(patchType => {
+								const key = Farming.getFarmingKeyFromName(patchType);
+								return { [key]: { equals: user[key] as Prisma.InputJsonValue } };
+							})
+						},
+						data: userUpdates
+					})
+				);
+				reminders.push({
+					userId: user.id,
+					content: `The following farming patches are ready to be harvested: ${patchesReadyToHarvest.join(', ')}.`,
+					components: [
+						new ButtonBuilder()
+							.setLabel('Disable Reminders')
+							.setStyle(ButtonStyle.Secondary)
+							.setCustomId('DISABLE'),
+						...patchesReadyToHarvest.map(patch =>
 							new ButtonBuilder()
-								.setLabel('Disable Reminders')
-								.setStyle(ButtonStyle.Secondary)
-								.setCustomId('DISABLE'),
-							...patchesReadyToHarvest.map(_p =>
-								new ButtonBuilder()
-									.setLabel(`Harvest ${_p}`)
-									.setStyle(ButtonStyle.Primary)
-									.setCustomId(`FARMING_PATRON_HARVEST_${_p}`)
-							)
-						]
-					});
-				}
+								.setLabel(`Harvest ${patch}`)
+								.setStyle(ButtonStyle.Primary)
+								.setCustomId(`FARMING_PATRON_HARVEST_${patch}`)
+						)
+					]
+				});
 			}
 			const loopNs = process.hrtime.bigint() - loopStart;
+			if (globalConfig.isProduction && reminders.length > 0) {
+				const updated = await prisma.$transaction(updates);
+				const pending = reminders.filter((_, index) => updated[index].count > 0);
+				const batchSize = 5;
+				for (let start = 0; start < pending.length; start += batchSize) {
+					const batch = pending.slice(start, start + batchSize);
+					for (const [index, reminder] of batch.entries()) {
+						try {
+							await globalClient.sendDm(reminder.userId, {
+								content: reminder.content,
+								components: reminder.components
+							});
+						} catch (error) {
+							Logging.logError(error as Error);
+						}
+						if (start + index + 1 < pending.length) await sleep(Time.Second);
+					}
+				}
+			}
 			const totalNs = process.hrtime.bigint() - totalStart;
 			Logging.logDebug(
 				`Queries: UsersOldBitField: ${usersOldBitFieldNs}\tUsersRobochimp: ${usersRobochimpNs}\tTempTableNs: ${tempTableNs}\tElligiblesNs: ${eligiblesNs} LoopNs: ${loopNs} TotalNs: ${totalNs}`

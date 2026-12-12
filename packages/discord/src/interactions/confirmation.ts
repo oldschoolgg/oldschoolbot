@@ -58,12 +58,12 @@ export async function interactionConfirmation(
 
 	// await interaction.defer({ ephemeral });
 
-	await interaction.reply({
+	const response = await interaction.replyWithResponse({
 		content: `${content}\n\nYou have ${Math.floor(timeout / 1000)} seconds to confirm.`,
 		components: confirmRow,
 		embeds,
 		ephemeral,
-		allowedMentions: { users }
+		allowedMentions: { users: interaction.actorUserId ? users.filter(id => id !== interaction.userId) : users }
 	});
 
 	const confirms = new Set();
@@ -71,6 +71,7 @@ export async function interactionConfirmation(
 	return new Promise<void>((resolve, reject) => {
 		const collector = createInteractionCollector({
 			interaction,
+			messageId: response?.message_id,
 			timeoutMs: timeout,
 			users,
 			maxCollected: Infinity
@@ -112,7 +113,9 @@ export async function interactionConfirmation(
 						content: `${content}\n\n${confirms.size}/${users.length} confirmed. Waiting for ${unconfirmedUsernames.join(', ')}...`,
 						components: confirmRow,
 						embeds,
-						allowedMentions: { users }
+						allowedMentions: {
+							users: interaction.actorUserId ? users.filter(id => id !== interaction.userId) : users
+						}
 					});
 				}
 			}

@@ -7,6 +7,7 @@ import { OldSchoolBotClient } from '@/discord/OldSchoolBotClient.js';
 import { OSBWorkerShardingStrategy } from '@/discord/OSBWorkerShardingStrategy.js';
 import { Channel, globalConfig } from '@/lib/constants.js';
 import { onMessage } from '@/lib/events.js';
+import { shadowSessions } from '@/lib/shadow.js';
 import { onStartup } from '@/mahoji/lib/events.js';
 
 const client = new OldSchoolBotClient({
@@ -36,6 +37,7 @@ declare global {
 	var globalClient: OldSchoolBotClient;
 }
 
+client.resolveInteractionUserId = userId => shadowSessions.get(userId)?.targetId ?? userId;
 global.globalClient = client;
 client.on('messageCreate', async msg => {
 	try {

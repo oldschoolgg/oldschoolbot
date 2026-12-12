@@ -4,7 +4,7 @@ import { clueUpgraderEffect } from '@/lib/bso/skills/invention/effects/clueUpgra
 import { forcefullyUnequipItem } from '@/lib/bso/util/forcefullyUnequipItem.js';
 
 import { Time } from '@oldschoolgg/toolkit';
-import { Items, resolveItems } from 'oldschooljs';
+import { Bank, Items, resolveItems } from 'oldschooljs';
 
 import { ClueTiers } from '@/lib/clues/clueTiers.js';
 import { Thieving } from '@/lib/skilling/skills/thieving/index.js';
@@ -155,7 +155,9 @@ export const pickpocketTask: MinionTask = {
 
 		updateBank.userStatsBankUpdates.steal_loot_bank = updateBank.itemLootBank;
 
-		const txResult = await updateBank.transactWithItemsOrThrow(user);
+		const previousCL = user.cl.clone();
+		const txResult = await updateBank.transact(user);
+		if (typeof txResult === 'string') throw new Error(txResult);
 		const xpRes = await user.addXP({ skillName: 'thieving', amount: xpReceived, duration });
 
 		let str = `${user}, ${user.minionName} finished ${
@@ -184,7 +186,8 @@ export const pickpocketTask: MinionTask = {
 		if (boosts.length > 0) {
 			str += `\n\n**Messages:** ${boosts.join(', ')}`;
 		}
-		const { itemsAdded, previousCL } = txResult.itemTransactionResult;
+		const itemsAdded = txResult.itemTransactionResult?.itemsAdded ?? new Bank();
+		const previousCollectionLog = txResult.itemTransactionResult?.previousCL ?? previousCL;
 
 		const message = new MessageBuilder().setContent(str);
 		if (itemsAdded.length > 0) {
@@ -192,7 +195,7 @@ export const pickpocketTask: MinionTask = {
 				bank: itemsAdded,
 				title: `Loot From ${successfulQuantity} ${obj.name}:`,
 				user,
-				previousCL
+				previousCL: previousCollectionLog
 			});
 		}
 

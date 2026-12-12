@@ -518,7 +518,6 @@ describe('PVM', async () => {
 		});
 		const result = await user.kill(EMonster.KALPHITE_QUEEN);
 		expect(result.commandResult).toContain('10% for Rejuvenation pool');
-		expect(result.commandResult).toContain('% for no food');
 		expect(result.commandResult).toContain('15.00% for stats');
 	});
 

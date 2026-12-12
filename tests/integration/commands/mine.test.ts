@@ -17,7 +17,7 @@ describe('Mine Command', async () => {
 		});
 
 		const res = await user.runCommand(mineCommand, { name: 'infernal shale', quantity: 100 });
-		expect(res).toEqual(`${user.minionName} needs 78 Mining to mine Infernal shale.`);
+		expect(res).toEqual(`You need 78 Mining to mine Infernal shale.`);
 	});
 
 	test('requires 43 Prayer for Infernal shale', async () => {
@@ -29,7 +29,7 @@ describe('Mine Command', async () => {
 		});
 
 		const res = await user.runCommand(mineCommand, { name: 'infernal shale', quantity: 100 });
-		expect(res).toEqual(`${user.minionName} needs 43 Prayer to mine Infernal shale.`);
+		expect(res).toEqual(`You need 43 Prayer to mine Infernal shale.`);
 	});
 
 	test('mines Infernal shale directly into crushed infernal shale', async () => {

@@ -7,7 +7,7 @@ import { type StoneSpirit, stoneSpirits } from '@/lib/bso/skills/mining/stoneSpi
 
 import { increaseNumByPercent, Time } from '@oldschoolgg/toolkit';
 import { randInt } from 'node-rng';
-import { Bank, itemID, toKMB } from 'oldschooljs';
+import { Bank, Items, itemID, toKMB } from 'oldschooljs';
 
 import { upgradedDragonstoneOutfit } from '@/lib/data/CollectionsExport.js';
 import addSkillingClueToLoot from '@/lib/minions/functions/addSkillingClueToLoot.js';
@@ -23,6 +23,7 @@ export function calculateMiningResult({
 	duration,
 	disabledInventions,
 	quantity,
+	minedQuantity,
 	isPowermining,
 	gearBank,
 	isUsingObsidianPickaxe,
@@ -40,6 +41,7 @@ export function calculateMiningResult({
 	gearBank: GearBank;
 	isUsingObsidianPickaxe: boolean;
 	quantity: number;
+	minedQuantity?: number;
 	hasMiningMasterCape: boolean;
 	portentResult: Awaited<ReturnType<typeof chargePortentIfHasCharges>> | null;
 	amountOfSpiritsToUse: number;
@@ -56,7 +58,7 @@ export function calculateMiningResult({
 	const numberOfMinutes = Math.ceil(duration / Time.Minute);
 
 	let spiritualMiningPortentXP = 0;
-	let totalMiningXPToAdd = quantity * ore.xp;
+	let totalMiningXPToAdd = (minedQuantity ?? quantity) * ore.xp;
 
 	let taintedQty = 0; // 6xp per chunk rolled
 	if (ore.name === 'Tainted essence chunk') {
@@ -176,6 +178,8 @@ export function calculateMiningResult({
 			}
 		} else if (ore.name === 'Tainted essence chunk') {
 			loot.add(ore.id, 5 * taintedQty);
+		} else if (ore.outputId) {
+			loot.add(ore.outputId, quantity);
 		} else {
 			loot.add(ore.id, quantity);
 		}
@@ -284,6 +288,7 @@ export const miningTask: MinionTask = {
 			isPowermining: powermine ?? false,
 			isUsingObsidianPickaxe: user.hasEquipped(['Offhand volcanic pickaxe'], false),
 			quantity,
+			minedQuantity: data.minedQuantity,
 			hasMiningMasterCape,
 			ore,
 			disabledInventions: user.user.disabled_inventions,
@@ -315,7 +320,7 @@ export const miningTask: MinionTask = {
 			})}`;
 		}
 
-		let str = `${user}, ${user.minionName} finished mining ${quantity} ${ore.name}. ${xpRes}`;
+		let str = `${user}, ${user.minionName} finished mining ${quantity} ${ore.outputId ? Items.itemNameFromId(ore.outputId) : ore.name}. ${xpRes}`;
 
 		if (barsFromKlikBank.length > 0) {
 			await user.statsBankUpdate('bars_from_klik_bank', barsFromKlikBank);
