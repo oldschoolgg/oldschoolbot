@@ -59,7 +59,7 @@ describe('minionStatus - Farming', () => {
 		const result = minionStatus(user, task);
 		const expectedRemaining = `${formatTripDuration(user, currentDuration)}`;
 
-		expect(result).toContain('auto-farming multiple patches');
+		expect(result).toContain('auto-farming patches');
 		expect(result).toContain(`Expected to finish ${expectedRemaining}`);
 		expect(result).toContain(`Current step: ${plantsName} (${task.quantity}x).`);
 
@@ -93,7 +93,7 @@ describe('minionStatus - Farming', () => {
 		const expectedRemaining = `${formatTripDuration(user, currentDuration)}`;
 		expect(result).toContain(`currently farming ${task.quantity}x ${plantsName}`);
 		expect(result).toContain(`Expected to finish ${expectedRemaining}`);
-		expect(result).not.toContain('auto-farming multiple patches');
+		expect(result).not.toContain('auto-farming patches');
 
 		vi.useRealTimers();
 	});

@@ -9,17 +9,13 @@ import { ApplicationCommandType, Routes } from '@oldschoolgg/discord';
 import { convertCommandOptionToAPIOption } from '@/discord/commands/commandOptionConversions.js';
 import { globalConfig } from '@/lib/constants.js';
 import { createDb } from '@/lib/globals.js';
-import { initializeSlotsProvider } from '@/lib/slots-provider/provider.js';
 import { allCommandsDONTIMPORT } from '@/mahoji/commands/allCommands.js';
 
 const clientId = process.env.CLIENT_ID;
 if (!clientId) throw new Error('CLIENT_ID is required.');
 let exitCode = 0;
 try {
-	// Load the configured slots provider before reading command options so the
-	// synced slash commands match the provider version used by the running bot.
 	await createDb();
-	await initializeSlotsProvider();
 
 	const rest = new REST({ version: '10' }).setToken(globalConfig.botToken);
 	const commands = allCommandsDONTIMPORT.map(command => ({
