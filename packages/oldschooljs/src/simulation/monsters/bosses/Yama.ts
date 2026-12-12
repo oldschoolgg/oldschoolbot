@@ -74,6 +74,7 @@ class YamaSingleton extends Monster {
 
 export const Yama: YamaSingleton = new YamaSingleton({
 	id: EMonster.YAMA,
+	dataID: 14157,
 	name: 'Yama',
 	aliases: ['yama'],
 	allItems: uniqueArr(
