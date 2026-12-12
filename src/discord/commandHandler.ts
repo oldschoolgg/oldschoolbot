@@ -94,14 +94,14 @@ export async function rawCommandHandlerInner({
 		return response;
 	} catch (err) {
 		if (err instanceof UserError) {
-			await interaction.reply({ content: err.message });
-			return SpecialResponse.RespondedManually;
+			Logging.logError(err, {
+				type: 'COMMAND_USER_ERROR',
+				user_id: interaction.userId,
+				command_name: command.name
+			});
+			return { content: err.message };
 		}
 		if ((err as Error).message === SILENT_ERROR) return SpecialResponse.SilentErrorResponse;
-		if (err instanceof UserError) {
-			await interaction.reply({ content: err.message });
-			return SpecialResponse.RespondedManually;
-		}
 		const date = new Date();
 		Logging.logError({
 			err: err as Error,

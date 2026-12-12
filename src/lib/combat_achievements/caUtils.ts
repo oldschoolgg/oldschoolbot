@@ -1,3 +1,5 @@
+import { Monsters } from 'oldschooljs';
+
 import type { CombatAchievement } from '@/lib/combat_achievements/combatAchievements.js';
 import { normalizeTOAUsers } from '@/lib/simulation/toaUtils.js';
 import type { ActivityTaskData, MonsterActivityTaskOptions, TOAOptions } from '@/lib/types/minions.js';
@@ -5,7 +7,8 @@ import type { CAViewType } from '@/mahoji/commands/ca.js';
 
 export function isCertainMonsterTrip(monsterID: number) {
 	return (data: ActivityTaskData) =>
-		data.type === 'MonsterKilling' && (data as MonsterActivityTaskOptions).mi === monsterID;
+		(data.type === 'MonsterKilling' && (data as MonsterActivityTaskOptions).mi === monsterID) ||
+		(data.type === 'Yama' && monsterID === Monsters.Yama.id);
 }
 
 interface CombatAchievementGroup {

@@ -1,14 +1,15 @@
 import { GLOBAL_BSO_XP_MULTIPLIER } from '@/lib/bso/bsoConstants.js';
 
-import { objectEntries, Time } from '@oldschoolgg/toolkit';
+import { objectEntries, PerkTier, Time, UserError } from '@oldschoolgg/toolkit';
 import { randArrItem, randInt } from 'node-rng';
 import { Bank, convertLVLtoXP, convertXPtoLVL } from 'oldschooljs';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import { activity_type_enum } from '@/prisma/main.js';
 import { ClueTiers } from '../../src/lib/clues/clueTiers.js';
 import { assert } from '../../src/lib/util/logError.js';
-import { createTestUser, mockedId } from './util.js';
+import { claimCommand } from '../../src/mahoji/commands/claim.js';
+import { createTestUser, mockClient, mockedId } from './util.js';
 
 async function stressTest(userID: string) {
 	const user = await mUserFetch(userID);
@@ -78,6 +79,25 @@ async function stressTest(userID: string) {
 }
 
 describe('MUser', () => {
+	test('queued user errors reach the command and are logged as debug', async () => {
+		await mockClient();
+		const user = await createTestUser();
+		await prisma.user.update({ where: { id: user.id }, data: { member_claimed_christmas_2026: true } });
+		vi.spyOn(user, 'fetchPerkTier').mockResolvedValue(PerkTier.Five);
+		const message = 'You need Cyr Tier 3+ or you already claimed it.';
+		expect(await user.runCommand(claimCommand, { name: 'Claim Patreon Bonus' })).toEqual({ content: message });
+		await vi.waitFor(async () => {
+			const logs = await prisma.systemLogs.findMany({ where: { msg: message } });
+			expect(logs).toHaveLength(1);
+			expect(logs[0].type).toBe('DEBUG');
+		});
+	});
+
+	test('missing items reject with a user error', async () => {
+		const user = await createTestUser();
+		await expect(user.removeItemsFromBank(new Bank().add('Raw tuna', 2))).rejects.toThrow(UserError);
+		await expect(user.removeItemsFromBank(new Bank().add('Raw tuna', 2))).rejects.toThrow('Missing: 2x Raw tuna');
+	});
 	test('mUserFetch applies updates when creating a user', async () => {
 		const user = await mUserFetch(mockedId(), { username: 'FreshUser' });
 		expect(user.username).toBe('FreshUser');

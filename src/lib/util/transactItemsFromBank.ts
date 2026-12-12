@@ -1,3 +1,4 @@
+import { UserError } from '@oldschoolgg/toolkit';
 import { Bank, type ItemBank } from 'oldschooljs';
 
 import type { Prisma } from '@/prisma/main.js';
@@ -39,17 +40,9 @@ export async function unqueuedTransactItems({
 
 	const gpToRemove = (itemsToRemove?.amount('Coins') ?? 0) - (itemsToAdd?.amount('Coins') ?? 0);
 	if (itemsToRemove && user.GP < gpToRemove) {
-		const errObj = new Error(
+		throw new UserError(
 			`${user.usernameOrMention} doesn't have enough coins! They need ${gpToRemove} GP, but only have ${user.GP} GP.`
 		);
-		Logging.logError(errObj, {
-			userID: user.id,
-			previousGP: user.GP.toString(),
-			gpToRemove: gpToRemove.toString(),
-			itemsToAdd: itemsToAdd?.toString() ?? '',
-			itemsToRemove: itemsToRemove.toString()
-		});
-		throw errObj;
 	}
 	const currentBank = new Bank(user.user.bank as ItemBank);
 	const previousCL = new Bank(user.user.collectionLogBank as ItemBank);
@@ -103,19 +96,7 @@ export async function unqueuedTransactItems({
 			itemsToRemove.remove('Coins', itemsToRemove.amount('Coins'));
 		}
 		if (!newBank.has(itemsToRemove)) {
-			const errObj = new Error(
-				`Tried to remove ${itemsToRemove} from ${user.id}. but they don't own them. Missing: ${itemsToRemove
-					.clone()
-					.remove(currentBank)}`
-			);
-			Logging.logError(errObj, {
-				userID: user.id,
-				previousGP: user.GP.toString(),
-				gpToRemove: gpToRemove.toString(),
-				itemsToAdd: itemsToAdd?.toString() ?? '',
-				itemsToRemove: itemsToRemove.toString()
-			});
-			throw errObj;
+			throw new UserError(`You don't have the required items. Missing: ${itemsToRemove.clone().remove(newBank)}`);
 		}
 		newBank.remove(itemsToRemove);
 	}

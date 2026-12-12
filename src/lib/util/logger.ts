@@ -168,7 +168,6 @@ function logError(args: string | Error | RichErrorLogArgs, ctx?: LogContext): vo
 		return;
 	}
 
-	const type: SystemLogsType = err instanceof UserError ? 'USER_ERROR' : 'ERROR';
 	let context = richArgs?.context ?? {};
 	if (interaction) {
 		context = {
@@ -181,6 +180,14 @@ function logError(args: string | Error | RichErrorLogArgs, ctx?: LogContext): vo
 	if (ctx) context = { ...context, ...ctx };
 	const message = richArgs?.message ?? err.message;
 	const stack = richArgs?.stack ?? err.stack;
+	if (err instanceof UserError) {
+		logDebug(message, context);
+		void prisma.systemLogs
+			.create({ data: { type: 'DEBUG', msg: message, data: context as any } })
+			.catch(console.error);
+		return;
+	}
+	const type: SystemLogsType = 'ERROR';
 
 	const unknownInteraction = 'code' in err && err.code === 10062;
 

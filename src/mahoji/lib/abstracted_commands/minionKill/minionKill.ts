@@ -15,10 +15,11 @@ import { colosseumCommand } from '@/lib/colosseum.js';
 import type { PvMMethod } from '@/lib/constants.js';
 import { trackLoot } from '@/lib/lootTrack.js';
 import { revenantMonsters } from '@/lib/minions/data/killableMonsters/revs.js';
-import type { MonsterActivityTaskOptions } from '@/lib/types/minions.js';
+import type { MonsterActivityTaskOptions, YamaActivityTaskOptions } from '@/lib/types/minions.js';
 import findMonster from '@/lib/util/findMonster.js';
 import { formatTripDuration } from '@/lib/util/minionUtils.js';
 import { generateDailyPeakIntervals } from '@/lib/util/peaks.js';
+import { calculateSimpleMonsterDeathChance } from '@/lib/util/smallUtils.js';
 import { newMinionKillCommand } from '@/mahoji/lib/abstracted_commands/minionKill/newMinionKill.js';
 import { nexCommand } from '@/mahoji/lib/abstracted_commands/nexCommand.js';
 import { nightmareCommand } from '@/mahoji/lib/abstracted_commands/nightmareCommand.js';
@@ -170,25 +171,51 @@ export async function minionKillCommand(
 	}
 
 	const { bob, usingCannon, cannonMulti, chinning, died, pkEncounters, hasWildySupplies } = result.currentTaskOptions;
-	await ActivityManager.startTrip<MonsterActivityTaskOptions>({
-		mi: monster.id,
-		userID: user.id,
-		channelId,
-		q: result.quantity,
-		iQty: inputQuantity,
-		duration: dtdResult ? Time.Second * 5 : result.duration,
-		type: 'MonsterKilling',
-		usingCannon: !usingCannon ? undefined : usingCannon,
-		cannonMulti: !cannonMulti ? undefined : cannonMulti,
-		chinning: !chinning ? undefined : chinning,
-		bob: !bob ? undefined : bob,
-		died,
-		pkEncounters,
-		hasWildySupplies,
-		isInWilderness: result.isInWilderness ? true : undefined,
-		attackStyles: result.attackStyles,
-		onTask: result.isOnTask
-	});
+	if (monster.id === Monsters.Yama.id) {
+		await ActivityManager.startTrip<YamaActivityTaskOptions>({
+			type: 'Yama',
+			userID: user.id,
+			channelId,
+			duration: dtdResult ? Time.Second * 5 : result.duration,
+			quantity: result.quantity,
+			iQty: inputQuantity,
+			leader: user.id,
+			users: [user.id],
+			solo: true,
+			perKillTime: result.duration / result.quantity,
+			teamMembers: [
+				{
+					id: user.id,
+					contribution: 100,
+					deathChance:
+						dtdResult || !monster.deathProps
+							? 0
+							: calculateSimpleMonsterDeathChance({ ...monster.deathProps, currentKC: kcForBonus }),
+					kc: kcForBonus ?? 0,
+					attackStyles: result.attackStyles
+				}
+			]
+		});
+	} else
+		await ActivityManager.startTrip<MonsterActivityTaskOptions>({
+			mi: monster.id,
+			userID: user.id,
+			channelId,
+			q: result.quantity,
+			iQty: inputQuantity,
+			duration: dtdResult ? Time.Second * 5 : result.duration,
+			type: 'MonsterKilling',
+			usingCannon: !usingCannon ? undefined : usingCannon,
+			cannonMulti: !cannonMulti ? undefined : cannonMulti,
+			chinning: !chinning ? undefined : chinning,
+			bob: !bob ? undefined : bob,
+			died,
+			pkEncounters,
+			hasWildySupplies,
+			isInWilderness: result.isInWilderness ? true : undefined,
+			attackStyles: result.attackStyles,
+			onTask: result.isOnTask
+		});
 
 	let response = `${minionName} is now killing ${result.quantity}x ${monster.name}, ${dtdResult ? `using a <:deathtouched_dart:822674661967265843> **Deathtouched dart**, it'll take around ${formatTripDuration(user, Time.Second * 5)}` : `It'll take around ${formatTripDuration(user, result.duration)} to finish`}. Attack styles used: ${result.attackStyles.join(', ')}.`;
 
