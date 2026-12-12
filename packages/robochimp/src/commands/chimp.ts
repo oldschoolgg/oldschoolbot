@@ -13,7 +13,11 @@ import {
 } from '@/lib/premiumTime.js';
 import type { RUser } from '@/structures/RUser.js';
 import { serviceManager } from '@/structures/ServiceManager.js';
-import { CHANNELS, paidTiers } from '@/util.js';
+import { Bits, bitsDescriptions, CHANNELS, paidTiers } from '@/util.js';
+
+const bitChoices = Object.values(Bits)
+	.filter(bit => bit !== Bits.Admin)
+	.map(bit => ({ name: bitsDescriptions[bit].description, value: bit }));
 
 const tierChoices = [...paidTiers].reverse().map(tier => ({
 	name: `${tier.source === 'cyr' ? 'Cyr' : 'Magna'} Tier ${tier.number} (perkTier ${tier.perkTier})`,
@@ -77,6 +81,31 @@ export const chimpCommand = defineCommand({
 	name: 'chimp',
 	description: 'RoboChimp tools.',
 	options: [
+		{
+			type: 'Subcommand',
+			name: 'bitfield',
+			description: 'Add or remove a RoboChimp bit for a user.',
+			options: [
+				{ type: 'User', name: 'user', description: 'The user.', required: true },
+				{
+					type: 'Integer',
+					name: 'bit',
+					description: 'The bit to change.',
+					required: true,
+					choices: bitChoices
+				},
+				{
+					type: 'String',
+					name: 'action',
+					description: 'Add or remove the bit.',
+					required: true,
+					choices: [
+						{ name: 'Add', value: 'add' },
+						{ name: 'Remove', value: 'remove' }
+					]
+				}
+			]
+		},
 		{
 			type: 'Subcommand',
 			name: 'setgithubid',
@@ -235,6 +264,20 @@ export const chimpCommand = defineCommand({
 
 		if (!user.isMod()) return 'Ook';
 		// Mod+ Commands:
+		if (options.bitfield) {
+			if (!user.isAdmin()) return 'Ook';
+			const { user: target, bit, action } = options.bitfield;
+			const choice = bitChoices.find(option => option.value === bit);
+			if (!choice || (action !== 'add' && action !== 'remove')) return 'Invalid bit or action.';
+			const targetUser = await globalClient.fetchRUser(target.user.id);
+			if (action === 'add') {
+				await roboChimpClient.$executeRaw`UPDATE public."user" SET bits = array_append(bits, ${bit}::integer) WHERE id = ${targetUser.id} AND NOT (${bit}::integer = ANY(bits))`;
+			} else {
+				await roboChimpClient.$executeRaw`UPDATE public."user" SET bits = array_remove(bits, ${bit}::integer) WHERE id = ${targetUser.id}`;
+			}
+			await globalClient.fetchRUser(targetUser.id);
+			return `${action === 'add' ? 'Added' : 'Removed'} ${choice.name} ${action === 'add' ? 'to' : 'from'} ${targetUser.mention}.`;
+		}
 
 		if (options.start_bot) {
 			const bot = options.start_bot.bot as BotService;
@@ -302,7 +345,7 @@ export const chimpCommand = defineCommand({
 			await patreonTask.syncGithub();
 			return `Set ${options.setgithubid.user.user.username}'s github ID to ${githubSetUser.githubId}, and synced their patron tier to: ${githubSetUser.perkTier}.`;
 		}
-		if (!user.isAdmin()) return 'Ook?';
+		if (!user.isAdmin() && !user.isMod()) return 'Ook?';
 		if (options.patreon?.add_time) {
 			const { tier: tierInput, time, user: targetUser } = options.patreon.add_time;
 			const tier = findTier(tierInput);

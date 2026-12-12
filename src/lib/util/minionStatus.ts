@@ -384,7 +384,7 @@ export function minionStatus(user: MUser, currentTask: ActivityTaskData | null, 
 			if (isCombinedAutoFarm) {
 				const formattedCombinedDuration = formattedDuration;
 				const currentStep = plants?.name ? ` Current step: ${plants.name} (${data.quantity}x).` : '';
-				return `${name} is currently auto-farming multiple patches. ${formattedCombinedDuration}${currentStep} Your ${Emoji.Farming} Farming level is ${user.skillsAsLevels.farming}.`;
+				return `${name} is currently auto-farming patches. ${formattedCombinedDuration}${currentStep} Your ${Emoji.Farming} Farming level is ${user.skillsAsLevels.farming}.`;
 			}
 
 			return `${name} is currently farming ${data.quantity}x ${plants?.name}. ${formattedDuration} Your ${

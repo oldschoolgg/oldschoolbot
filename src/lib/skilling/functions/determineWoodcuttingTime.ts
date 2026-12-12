@@ -1,6 +1,7 @@
 import { Time } from '@oldschoolgg/toolkit';
 import { EItem } from 'oldschooljs/EItem';
 
+import { sampleFailedAttempts } from '@/lib/skilling/functions/geometricRoll.js';
 import type { Log } from '@/lib/skilling/types.js';
 
 interface WoodcuttingTimeOptions {
@@ -56,9 +57,9 @@ export function determineWoodcuttingTime({
 
 	while (timeElapsed < userMaxTripTicks) {
 		// Keep rolling until log chopped
-		while (!rng.percentChance(chanceOfSuccess)) {
-			timeElapsed += teakTick ? 1.5 : 4;
-		}
+		const failedAttempts = sampleFailedAttempts(chanceOfSuccess, rng);
+		if (!Number.isFinite(failedAttempts)) break;
+		timeElapsed += failedAttempts * (teakTick ? 1.5 : 4);
 		// Delay for depleting a tree
 		if (rng.percentChance(log.depletionChance)) {
 			timeElapsed += findNewTreeTime;
