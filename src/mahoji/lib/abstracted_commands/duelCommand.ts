@@ -1,4 +1,4 @@
-import { SpecialResponse } from '@oldschoolgg/discord';
+import { ButtonBuilder, ButtonStyle, collectSingleInteraction, SpecialResponse } from '@oldschoolgg/discord';
 import { Emoji, Events, sleep } from '@oldschoolgg/toolkit';
 import { Bank, toKMB } from 'oldschooljs';
 
@@ -97,16 +97,34 @@ export async function duelCommand(
 		return "That person doesn't have enough GP to duel that much.";
 	}
 
-	// Ping as a new channel message: mentions in interaction replies/edits don't reliably notify (see #7157 follow-up).
-	await globalClient.sendMessage(interaction.channelId, {
-		content: `${duelTargetUser.mention} you've been challenged to a duel for ${toKMB(amount)} GP!`,
+	// Single challenge message via followUp: new webhook messages notify mentions, interaction replies/edits don't reliably.
+	const challenge = await interaction.followUp({
+		content: `${duelTargetUser.mention} do you accept the duel for ${toKMB(amount)} GP?\n\nYou have 15 seconds to confirm.`,
+		components: [
+			new ButtonBuilder().setCustomId('DUEL_CONFIRM').setLabel('Confirm').setStyle(ButtonStyle.Primary),
+			new ButtonBuilder().setCustomId('DUEL_CANCEL').setLabel('Cancel').setStyle(ButtonStyle.Secondary)
+		],
 		allowedMentions: { users: [duelTargetUser.id] }
 	});
 
-	await interaction.confirmation({
-		content: `${duelTargetUser.badgedUsername}, do you accept the duel for ${toKMB(amount)} GP?`,
-		users: [duelTargetUser.id]
+	const clicked = await collectSingleInteraction({
+		interaction,
+		messageId: challenge.id,
+		channelId: interaction.channelId,
+		users: [duelTargetUser.id],
+		timeoutMs: 15_000
 	});
+
+	if (!clicked || clicked.customId !== 'DUEL_CONFIRM') {
+		await interaction
+			.editFollowUp(challenge.id, {
+				content: clicked ? 'The duel was cancelled.' : 'You ran out of time to confirm.',
+				components: []
+			})
+			.catch(() => null);
+		return SpecialResponse.RespondedManually;
+	}
+	await clicked.silentButtonAck();
 	const [sourceUserUsername, targetUserUsername] = await Cache.getBadgedUsernames([
 		duelSourceUser.id,
 		duelTargetUser.id
@@ -122,13 +140,18 @@ export async function duelCommand(
 	await Promise.all([duelSourceUser.removeItemsFromBank(cost), duelTargetUser.removeItemsFromBank(cost)]);
 
 	try {
-		await interaction.reply(`${targetUserUsername} accepted the duel. You both enter the duel arena...`);
+		await interaction.editFollowUp(challenge.id, {
+			content: `${targetUserUsername} accepted the duel. You both enter the duel arena...`,
+			components: []
+		});
 		await sleep(2000);
 
-		await interaction.reply(`${sourceUserUsername} and ${targetUserUsername} begin fighting...`);
+		await interaction.editFollowUp(challenge.id, {
+			content: `${sourceUserUsername} and ${targetUserUsername} begin fighting...`
+		});
 		await sleep(2000);
 
-		await interaction.reply('The fight is almost over...');
+		await interaction.editFollowUp(challenge.id, { content: 'The fight is almost over...' });
 		await sleep(2000);
 	} catch (err) {
 		Logging.logError({
