@@ -16,6 +16,7 @@ import type { LootTableRollOptions } from './LootTable.js';
 const monsterData: Record<number, MonsterData> = _monsterData as Record<number, MonsterData>;
 export interface MonsterOptions {
 	id: number;
+	dataID?: number;
 	name: string;
 	combatLevel?: number;
 	hitpoints?: number;
@@ -63,7 +64,7 @@ export abstract class Monster {
 		this.id = options.id;
 		this.name = options.name;
 		this.aliases = options.aliases ?? [];
-		this.data = monsterData[this.id];
+		this.data = monsterData[options.dataID ?? this.id];
 		this.allItems = options.allItems ?? [];
 		const pluralName = `${this.name.toLowerCase()}s`;
 		if (!this.aliases.includes(pluralName)) {

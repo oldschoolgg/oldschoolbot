@@ -1,3 +1,5 @@
+import { isDoubleLootActive } from '@/lib/bso/doubleLoot.js';
+
 import { calcPerHour, Emoji, noOp } from '@oldschoolgg/toolkit';
 import { Bank, Monsters, resolveItems } from 'oldschooljs';
 
@@ -71,6 +73,7 @@ export const yamaTask: MinionTask = {
 
 			for (const member of aliveMembers) {
 				const loot = rollContributionScaledYamaLoot(rng, member.contribution / 100);
+				if (isDoubleLootActive(duration)) loot.multiply(2);
 				teamLoot[member.id].add(loot);
 				kcAmounts[member.id]++;
 			}
@@ -82,7 +85,7 @@ export const yamaTask: MinionTask = {
 		const resultLines: string[] = [];
 
 		for (const member of teamMembers) {
-			const user = await mUserFetch(member.id).catch(noOp);
+			const user = member.id === leaderUser.id ? leaderUser : await mUserFetch(member.id).catch(noOp);
 			if (!user) continue;
 			const loot = teamLoot[member.id] ?? new Bank();
 			const kc = kcAmounts[member.id] ?? 0;

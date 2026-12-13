@@ -806,7 +806,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 			const { currentTask } = await user.fetchSlayerInfo();
 			if (
 				(currentTask === null || currentTask.quantity_remaining <= 0) &&
-				['MonsterKilling', 'Inferno', 'FightCaves'].includes(data.type)
+				['MonsterKilling', 'Yama', 'Inferno', 'FightCaves'].includes(data.type)
 			) {
 				components.push(makeNewSlayerTaskButton());
 			} else if (!user.bitfield.includes(BitField.DisableAutoSlayButton)) {
@@ -870,6 +870,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 				active === 'boss' &&
 				[
 					'MonsterKilling',
+					'Yama',
 					'GroupMonsterKilling',
 					'BossEvent',
 					'BurningDominion',
