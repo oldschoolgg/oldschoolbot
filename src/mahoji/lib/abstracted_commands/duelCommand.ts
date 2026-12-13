@@ -85,6 +85,7 @@ export async function duelCommand(
 	if (duelTargetUser.isIronman) return "You can't duel someone who is an ironman.";
 	if (duelSourceUser.id === duelTargetUser.id) return 'You cant duel yourself.';
 	if (!(duelTargetUser instanceof MUserClass)) return "You didn't mention a user to duel.";
+	await interaction.defer();
 	if (await duelTargetUser.isBlacklisted()) return 'Target user is blacklisted.';
 	if (targetAPIUser.user.bot) return 'You cant duel a bot.';
 
@@ -96,7 +97,7 @@ export async function duelCommand(
 		return "That person doesn't have enough GP to duel that much.";
 	}
 
-	// Separate ping message: mentions in interaction replies that are edits (after a defer/reply) never notify, and #7157's defer removal alone still didn't ping live.
+	// Ping as a new channel message: mentions in interaction replies/edits don't reliably notify (see #7157 follow-up).
 	await globalClient.sendMessage(interaction.channelId, {
 		content: `${duelTargetUser.mention} you've been challenged to a duel for ${toKMB(amount)} GP!`,
 		allowedMentions: { users: [duelTargetUser.id] }
