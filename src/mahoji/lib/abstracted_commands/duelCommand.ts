@@ -99,7 +99,7 @@ export async function duelCommand(
 
 	// The question goes first, without a ping: Discord only notifies the newest message in a burst from the same webhook.
 	const challenge = await interaction.followUp({
-		content: `${duelTargetUser.mention} do you accept the duel for ${toKMB(amount)} GP?`
+		content: `${duelTargetUser.username} do you accept the duel for ${toKMB(amount)} GP?`
 	});
 
 	// The ping rides on the buttons reply so it actually notifies.
