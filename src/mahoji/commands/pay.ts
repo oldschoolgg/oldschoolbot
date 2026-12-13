@@ -1,3 +1,4 @@
+import { SpecialResponse } from '@oldschoolgg/discord';
 import { Events, sleep } from '@oldschoolgg/toolkit';
 import { Bank } from 'oldschooljs';
 
@@ -39,7 +40,7 @@ export const payCommand = defineCommand({
 
 		if (amount > 500_000_000) {
 			await interaction.confirmation(
-				`Are you sure you want to pay ${recipient.username} (ID: ${recipient.id}) ${amount.toLocaleString()}?`
+				`Are you sure you want to pay ${recipient.badgedUsername} ${amount.toLocaleString()}?`
 			);
 		}
 
@@ -102,6 +103,10 @@ export const payCommand = defineCommand({
 		globalClient.emit(Events.EconomyLog, `${user.mention} paid ${amount} GP to ${recipient.mention}.`);
 		await ClientSettings.addToGPTaxBalance(user, amount);
 
-		return `You sent ${amount.toLocaleString()} GP to ${recipient}.`;
+		await globalClient.sendMessage(interaction.channelId, {
+			content: `You sent ${amount.toLocaleString()} GP to ${recipient.mention}.`,
+			allowedMentions: { users: [recipient.id] }
+		});
+		return SpecialResponse.RespondedManually;
 	}
 });

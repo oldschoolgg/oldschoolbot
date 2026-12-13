@@ -1,3 +1,4 @@
+import { ButtonBuilder, ButtonStyle, collectSingleInteraction, SpecialResponse } from '@oldschoolgg/discord';
 import { Emoji, Events, sleep } from '@oldschoolgg/toolkit';
 import { Bank, toKMB } from 'oldschooljs';
 
@@ -84,6 +85,7 @@ export async function duelCommand(
 	if (duelTargetUser.isIronman) return "You can't duel someone who is an ironman.";
 	if (duelSourceUser.id === duelTargetUser.id) return 'You cant duel yourself.';
 	if (!(duelTargetUser instanceof MUserClass)) return "You didn't mention a user to duel.";
+	await interaction.defer();
 	if (await duelTargetUser.isBlacklisted()) return 'Target user is blacklisted.';
 	if (targetAPIUser.user.bot) return 'You cant duel a bot.';
 
@@ -95,10 +97,40 @@ export async function duelCommand(
 		return "That person doesn't have enough GP to duel that much.";
 	}
 
-	await interaction.confirmation({
-		content: `${duelTargetUser}, do you accept the duel for ${toKMB(amount)} GP?`,
-		users: [duelTargetUser.id]
+	const challenge = await interaction.followUp({
+		content: 'A challenger has stepped in the room ...'
 	});
+
+	const confirmation = await interaction.followUp({
+		content: `${duelTargetUser.mention}, you've been challenged to a duel for ${toKMB(
+			amount
+		)}.\nDo you accept?\nyou have 15 seconds to decide.`,
+		components: [
+			new ButtonBuilder().setCustomId('DUEL_CONFIRM').setLabel('Confirm').setStyle(ButtonStyle.Primary),
+			new ButtonBuilder().setCustomId('DUEL_CANCEL').setLabel('Cancel').setStyle(ButtonStyle.Secondary)
+		],
+		allowedMentions: { users: [duelTargetUser.id] },
+		messageReference: { message_id: challenge.id }
+	});
+
+	const clicked = await collectSingleInteraction({
+		interaction,
+		messageId: confirmation.id,
+		channelId: interaction.channelId,
+		users: [duelTargetUser.id],
+		timeoutMs: 15_000
+	});
+
+	if (!clicked || clicked.customId !== 'DUEL_CONFIRM') {
+		await interaction
+			.editFollowUp(confirmation.id, {
+				content: clicked ? 'The duel was cancelled.' : 'You ran out of time to confirm.',
+				components: []
+			})
+			.catch(() => null);
+		return SpecialResponse.RespondedManually;
+	}
+	await clicked.silentButtonAck();
 	const [sourceUserUsername, targetUserUsername] = await Cache.getBadgedUsernames([
 		duelSourceUser.id,
 		duelTargetUser.id
@@ -114,13 +146,19 @@ export async function duelCommand(
 	await Promise.all([duelSourceUser.removeItemsFromBank(cost), duelTargetUser.removeItemsFromBank(cost)]);
 
 	try {
-		await interaction.reply(`${targetUserUsername} accepted the duel. You both enter the duel arena...`);
+		// The challenge reply is the single duel message; update it through each step.
+		await interaction.editFollowUp(confirmation.id, {
+			content: `${targetUserUsername} accepted the duel. You both enter the duel arena...`,
+			components: []
+		});
 		await sleep(2000);
 
-		await interaction.reply(`${sourceUserUsername} and ${targetUserUsername} begin fighting...`);
+		await interaction.editFollowUp(confirmation.id, {
+			content: `${sourceUserUsername} and ${targetUserUsername} begin fighting...`
+		});
 		await sleep(2000);
 
-		await interaction.reply('The fight is almost over...');
+		await interaction.editFollowUp(confirmation.id, { content: 'The fight is almost over...' });
 		await sleep(2000);
 	} catch (err) {
 		Logging.logError({
@@ -151,5 +189,12 @@ export async function duelCommand(
 		`${winner.mention} won ${amountGPWinnerReceives} GP in a duel with ${loser.mention}.`
 	);
 
-	return `Congratulations ${winner.badgedUsername}! You won ${toKMB(amountGPWinnerReceives)}, and paid ${toKMB(taxPaid)} tax.`;
+	await interaction.editFollowUp(confirmation.id, {
+		content: `Congratulations ${winner.mention}! You won ${toKMB(
+			amountGPWinnerReceives
+		)}, and paid ${toKMB(taxPaid)} tax.`,
+		components: [],
+		allowedMentions: { users: [winner.id, loser.id] }
+	});
+	return SpecialResponse.RespondedManually;
 }
