@@ -101,10 +101,11 @@ export async function duelCommand(
 		content: 'A challenger has stepped in the room ...'
 	});
 
+	const duelExpiresAt = Math.round(Date.now() / 1000) + 15;
 	const confirmation = await interaction.followUp({
 		content: `${duelTargetUser.mention}, you've been challenged to a duel for ${toKMB(
 			amount
-		)}.\nDo you accept?\nyou have 15 seconds to decide.`,
+		)}.\nDo you accept?\nyou must decide <t:${duelExpiresAt}:R>.`,
 		components: [
 			new ButtonBuilder().setCustomId('DUEL_CONFIRM').setLabel('Confirm').setStyle(ButtonStyle.Primary),
 			new ButtonBuilder().setCustomId('DUEL_CANCEL').setLabel('Cancel').setStyle(ButtonStyle.Secondary)
