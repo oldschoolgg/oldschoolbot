@@ -618,15 +618,6 @@ const backgroundImages: BankBackground[] = [
 		owners: ['343104695209951255']
 	},
 	{
-		id: 1011,
-		name: 'Turbo CustomBG',
-		image: null,
-		available: false,
-		owners: ['288054683161853952'],
-		purpleImage: null,
-		hasPurple: true
-	},
-	{
 		id: 1012,
 		name: 'Fishy CustomBG',
 		image: null,
