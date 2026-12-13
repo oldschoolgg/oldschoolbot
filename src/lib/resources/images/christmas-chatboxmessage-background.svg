@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="519" height="142" viewBox="0 0 519 142" shape-rendering="crispEdges">
+	<defs>
+		<pattern id="candy-cane" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+			<rect width="28" height="28" fill="#d53543" />
+			<rect width="10" height="28" fill="#fff4df" />
+		</pattern>
+	</defs>
+	<rect width="519" height="142" fill="url(#candy-cane)" />
+	<rect x="8" y="8" width="503" height="126" rx="2" fill="#a9def2" stroke="#f5f3e6" stroke-width="2" />
+	<path d="M10 11H509" stroke="#d8f1fa" stroke-width="3" />
+</svg>

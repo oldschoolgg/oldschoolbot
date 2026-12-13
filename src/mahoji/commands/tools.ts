@@ -1,29 +1,43 @@
 import { giveBox, spawnBoxCommand, spawnLampCommand } from '@/lib/bso/commands/spawnBoxLampCommand.js';
 import { addToDoubleLootTimer, hasUsedDoubleLootThisMonth } from '@/lib/bso/doubleLoot.js';
 import { keyCrates } from '@/lib/bso/keyCrates.js';
+import { checkEntitlements } from '@/lib/bso/util/entitlementChecker.js';
 import { findGroupOfUser } from '@/lib/bso/util/findGroupOfUser.js';
 import { repairBrokenItemsFromUser } from '@/lib/bso/util/repairBrokenItems.js';
 
-import { EmbedBuilder, userMention } from '@oldschoolgg/discord';
-import { formatDuration, PerkTier, stringMatches, stringSearch, Time } from '@oldschoolgg/toolkit';
+import { EmbedBuilder, type SpecialResponse, userMention } from '@oldschoolgg/discord';
+import {
+	formatDuration,
+	isValidHexColor,
+	PerkTier,
+	RoboChimpBit,
+	stringMatches,
+	stringSearch,
+	Time
+} from '@oldschoolgg/toolkit';
 import { Bank, type Item, type ItemBank, ItemGroups, Items, resolveItems, ToBUniqueTable } from 'oldschooljs';
 
 import type { Activity } from '@/prisma/main.js';
-import { choicesOf, itemOption, monsterOption, skillOption } from '@/discord/index.js';
+import { Prisma } from '@/prisma/main.js';
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
+import { choicesOf, itemArr, itemOption, monsterOption, skillOption } from '@/discord/index.js';
 import { ClueTiers } from '@/lib/clues/clueTiers.js';
 import { allStashUnitsFlat } from '@/lib/clues/stashUnits.js';
 import { allCLItemsFiltered, allDroppedItems } from '@/lib/data/Collections.js';
 import { gnomeRestaurantCL, guardiansOfTheRiftCL, shadesOfMorttonCL } from '@/lib/data/CollectionsExport.js';
 import pets from '@/lib/data/pets.js';
+import { doMenuWrapper } from '@/lib/menuWrapper.js';
 import killableMonsters, { effectiveMonsters, NightmareMonster } from '@/lib/minions/data/killableMonsters/index.js';
 import { allOpenables, type UnifiedOpenable } from '@/lib/openables.js';
 import type { MinigameName } from '@/lib/settings/minigames.js';
 import { Minigames } from '@/lib/settings/minigames.js';
 import { Skills } from '@/lib/skilling/skills/index.js';
 import { isGroupActivity, isNexActivity, isRaidsActivity, isTOBOrTOAActivity } from '@/lib/util/activityTypeCheck.js';
+import { LEADERBOARD_OVERFETCH } from '@/lib/util/leaderboardEligibility.js';
 import { makeBankImage } from '@/lib/util/makeBankImage.js';
 import { asyncGzip, parseStaticTimeInterval, patronMsg, staticTimeIntervals } from '@/lib/util/smallUtils.js';
 import {
+	getParsedStashUnits,
 	stashUnitBuildAllCommand,
 	stashUnitFillAllCommand,
 	stashUnitUnfillCommand,
@@ -345,7 +359,13 @@ const dryStreakMinigames: DrystreakMinigame[] = [
 interface DrystreakEntity {
 	name: string;
 	items: number[];
-	run: (args: { item: Item; ironmanOnly: boolean }) => Promise<string | { id: string; val: number | string }[]>;
+	run: (args: {
+		item: Item;
+		ironmanOnly: boolean;
+		interaction: MInteraction;
+	}) => Promise<
+		string | CommandResponse | SpecialResponse.PaginatedMessageResponse | { id: string; val: number | string }[]
+	>;
 	format: (num: number | string) => string;
 }
 
@@ -393,6 +413,70 @@ ORDER BY val DESC LIMIT 10`);
 			return result;
 		},
 		format: num => `${num} Mini-Minigames`
+	},
+	{
+		name: 'Baby chinchompa',
+		items: resolveItems(['Baby chinchompa (gold)']),
+		run: ({ item, ironmanOnly }) => {
+			const petId = item.id.toString();
+			return prisma.$queryRaw<{ id: string; val: number }[]>`
+				SELECT users.id, (metamorph_tracking->>${petId}::text)::int AS val
+				FROM user_stats
+				INNER JOIN users ON users.id = user_stats.user_id::text
+				WHERE (metamorph_tracking->>${petId}::text)::int > 0
+					AND COALESCE((users."collectionLogBank"->>${petId}::text)::int, 0) = 0
+					${ironmanOnly ? Prisma.sql`AND "minion.ironman" = true` : Prisma.empty}
+				ORDER BY val DESC, user_stats.user_id
+				LIMIT 10
+			`;
+		},
+		format: num => `${num.toLocaleString()} rolls`
+	},
+	{
+		name: 'Gold Chinchompa',
+		items: resolveItems(['Baby chinchompa (gold)']),
+		run: async ({ item, ironmanOnly, interaction }) => {
+			const petId = item.id.toString();
+			const limit = 50;
+			const users = await prisma.$queryRaw<{ id: string; score: number }[]>`
+				SELECT users.id, (metamorph_tracking->>${petId}::text)::int AS score
+				FROM user_stats
+				INNER JOIN users ON users.id = user_stats.user_id::text
+				WHERE (metamorph_tracking->>${petId}::text)::int > 0
+					AND (users."collectionLogBank"->>${petId}::text)::int > 0
+					${ironmanOnly ? Prisma.sql`AND "minion.ironman" = true` : Prisma.empty}
+				ORDER BY score DESC, user_stats.user_id
+				LIMIT ${limit * LEADERBOARD_OVERFETCH}
+			`;
+			return doMenuWrapper({
+				limit,
+				interaction,
+				ironmanOnly,
+				users,
+				title: `${item.name} Metamorph Leaderboard`,
+				formatter: score => `${score.toLocaleString()} rolls`
+			});
+		},
+		format: num => `${num.toLocaleString()} rolls`
+	},
+	{
+		name: 'Herbiboar',
+		items: resolveItems(['Herbi']),
+		run: async ({ item, ironmanOnly }) => {
+			const creatureId = 'Herbiboar';
+			const itemId = item.id.toString();
+			const result = await prisma.$queryRaw<{ id: string; val: number }[]>(Prisma.sql`
+SELECT "users"."id", ("creature_scores"->>${creatureId})::int AS val
+FROM users
+INNER JOIN "user_stats" ON "user_stats"."user_id"::text = "users"."id"
+WHERE "collectionLogBank"->>${itemId} IS NULL
+AND "creature_scores"->>${creatureId} IS NOT NULL
+${ironmanOnly ? Prisma.sql`AND "minion.ironman" = true` : Prisma.empty}
+ORDER BY ("creature_scores"->>${creatureId})::int DESC
+LIMIT 10;`);
+			return result;
+		},
+		format: num => `${num.toLocaleString()} Catches`
 	},
 	{
 		name: 'Chambers of Xeric (CoX)',
@@ -614,14 +698,18 @@ for (const openable of allOpenables) {
 	}
 }
 
-async function dryStreakCommand(sourceName: string, itemName: string, ironmanOnly: boolean) {
-	const item = Items.getItem(itemName);
-	if (!item) return 'Invalid item.';
-	const entity = dryStreakEntities.find(
+function findDryStreakEntity(sourceName: string) {
+	return dryStreakEntities.find(
 		e =>
 			stringMatches(e.name, sourceName) ||
 			allOpenables.some(o => o.name === e.name && o.aliases.some(alias => stringMatches(alias, sourceName)))
 	);
+}
+
+async function dryStreakCommand(sourceName: string, itemName: string, ironmanOnly: boolean, interaction: MInteraction) {
+	const item = Items.getItem(itemName);
+	if (!item) return 'Invalid item.';
+	const entity = findDryStreakEntity(sourceName);
 
 	if (entity) {
 		if (!entity.items.includes(item.id)) {
@@ -630,9 +718,10 @@ async function dryStreakCommand(sourceName: string, itemName: string, ironmanOnl
 				.join(', ')}.`;
 		}
 
-		const result = await entity.run({ item, ironmanOnly });
-		if (result.length === 0) return 'No results found.';
+		const result = await entity.run({ item, ironmanOnly, interaction });
 		if (typeof result === 'string') return result;
+		if (!Array.isArray(result)) return result;
+		if (result.length === 0) return 'No results found.';
 
 		return `**Dry Streaks for ${item.name} from ${entity.name}:**\n${(
 			await Promise.all(
@@ -803,6 +892,41 @@ async function patronTriggerDoubleLoot(user: MUser) {
 	return `Added ${formatDuration(time)} of double loot.`;
 }
 
+async function purpleColorConfig(user: MUser, color?: string) {
+	if (!(await checkEntitlements(user, [{ bitfield: RoboChimpBit.CyrTier5 }])).success) {
+		return 'You need Cyr Tier 5 or higher to change this setting.';
+	}
+	if (color === 'reset') {
+		await user.update({ bank_bg_purple_color: null });
+		return 'Reset your collection log highlight color.';
+	}
+	if (!color) {
+		return user.user.bank_bg_purple_color
+			? `Your collection log highlight color is \`${user.user.bank_bg_purple_color}\`.`
+			: 'Your collection log highlight color is the default purple.';
+	}
+
+	color = color.toUpperCase();
+	if (!isValidHexColor(color)) {
+		return "That's not a valid hex color. It needs to be 7 characters long, starting with '#', for example: #4E42F5.";
+	}
+	await user.update({ bank_bg_purple_color: color });
+	return `Your collection log highlight color is now \`${color}\`.`;
+}
+
+async function purpleGlowConfig(user: MUser, enabled?: boolean) {
+	if (!(await checkEntitlements(user, [{ bitfield: RoboChimpBit.CyrTier5 }])).success) {
+		return 'You need Cyr Tier 5 or higher to change this setting.';
+	}
+	if (enabled === undefined) {
+		return user.user.bank_bg_purple_glow
+			? 'Your collection log highlight glow is enabled.'
+			: 'Your collection log highlight glow is disabled.';
+	}
+	await user.update({ bank_bg_purple_glow: enabled || null });
+	return `Your collection log highlight glow is ${enabled ? 'enabled' : 'disabled'}.`;
+}
+
 export const toolsCommand = defineCommand({
 	name: 'tools',
 	description: 'Various tools and miscellaneous commands.',
@@ -812,6 +936,32 @@ export const toolsCommand = defineCommand({
 			description: 'Tools that only patrons can use.',
 			type: 'SubcommandGroup',
 			options: [
+				{
+					type: 'Subcommand',
+					name: 'purple_color',
+					description: 'Set your new collection log item highlight color.',
+					options: [
+						{
+							type: 'String',
+							name: 'color',
+							description: 'A hex color, or reset for the default purple.',
+							required: false
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'purple_glow',
+					description: 'Toggle the glow around new collection log items.',
+					options: [
+						{
+							type: 'Boolean',
+							name: 'enabled',
+							description: 'Enable or disable the glow.',
+							required: false
+						}
+					]
+				},
 				{
 					type: 'Subcommand',
 					name: 'clue_gains',
@@ -888,7 +1038,8 @@ export const toolsCommand = defineCommand({
 				{
 					type: 'Subcommand',
 					name: 'drystreak',
-					description: "Show's the biggest drystreaks for certain drops from a certain monster.",
+					description:
+						'Show the longest dry streaks for a drop from a boss, minigame, clue scroll, or other source.',
 					options: [
 						{
 							type: 'String',
@@ -905,8 +1056,33 @@ export const toolsCommand = defineCommand({
 							}
 						},
 						{
-							...itemOption(item => allCLItemsFiltered.has(item.id)),
-							required: true
+							...itemOption(),
+							required: true,
+							autocomplete: async ({ value, options }: StringAutoComplete) => {
+								const source = options.source ?? '';
+								const entity = findDryStreakEntity(source);
+								const monster = entity
+									? undefined
+									: killableMonsters.find(m =>
+											[m.name, ...m.aliases].some(alias => stringMatches(alias, source))
+										);
+								const table = monster?.table;
+								const drops = entity
+									? new Set(entity.items)
+									: table && 'allItems' in table && Array.isArray(table.allItems)
+										? new Set([...table.allItems, ...(monster?.uniques ?? []).flat()])
+										: undefined;
+								const query = value.toLowerCase();
+								return itemArr
+									.filter(
+										item =>
+											item.key.includes(query) &&
+											(entity || allCLItemsFiltered.has(item.id)) &&
+											(!drops || drops.has(item.id))
+									)
+									.slice(0, 25)
+									.map(item => ({ name: item.name, value: String(item.id) }));
+							}
 						},
 						{
 							type: 'Boolean',
@@ -1100,14 +1276,20 @@ export const toolsCommand = defineCommand({
 							name: 'unit',
 							description: 'The specific unit you want to unfill.',
 							required: true,
-							autocomplete: async ({ value, user }: StringAutoComplete) => {
-								return (await user.fetchStashUnits())
-									.filter(i => i.builtUnit !== undefined && i.builtUnit.items_contained.length > 0)
-									.filter(i =>
-										!value ? true : i.unit.desc.toLowerCase().includes(value.toLowerCase())
-									)
-									.map(i => ({ name: i.unit.desc, value: i.unit.id.toString() }));
-							}
+							autocomplete: cachedAutocomplete({
+								async load({ userId }) {
+									return (await getParsedStashUnits(userId))
+										.filter(
+											i => i.builtUnit !== undefined && i.builtUnit.items_contained.length > 0
+										)
+										.map(i => i.unit);
+								},
+								match(candidates, { value }) {
+									return candidates
+										.filter(i => !value || i.desc.toLowerCase().includes(value.toLowerCase()))
+										.map(i => ({ name: i.desc, value: i.id.toString() }));
+								}
+							})
 						}
 					]
 				}
@@ -1115,37 +1297,45 @@ export const toolsCommand = defineCommand({
 		}
 	],
 	run: async ({ options, user, interaction, guildId }): CommandResponse => {
-		await interaction.defer();
-
 		if (options.patron) {
 			const { patron } = options;
 
+			if (patron.purple_color) return purpleColorConfig(user, patron.purple_color.color);
+			if (patron.purple_glow) return purpleGlowConfig(user, patron.purple_glow.enabled);
+
 			if (patron.clue_gains) {
 				if ((await user.fetchPerkTier()) < PerkTier.Four) return patronMsg(PerkTier.Four);
+				await interaction.defer();
 				return clueGains(patron.clue_gains.time, patron.clue_gains.tier, Boolean(patron.clue_gains.ironman));
 			}
 			if (patron.kc_gains) {
 				if ((await user.fetchPerkTier()) < PerkTier.Four) return patronMsg(PerkTier.Four);
+				await interaction.defer();
 				return kcGains(patron.kc_gains.time, patron.kc_gains.monster, Boolean(patron.kc_gains.ironman));
 			}
 			if (patron.xp_gains) {
 				if ((await user.fetchPerkTier()) < PerkTier.Four) return patronMsg(PerkTier.Four);
+				await interaction.defer();
 				return xpGains(patron.xp_gains.time, patron.xp_gains.skill, patron.xp_gains.ironman);
 			}
 			if (patron.drystreak) {
 				if ((await user.fetchPerkTier()) < PerkTier.Four) return patronMsg(PerkTier.Four);
+				await interaction.defer();
 				return dryStreakCommand(
 					patron.drystreak.source,
 					patron.drystreak.item,
-					Boolean(patron.drystreak.ironman)
+					Boolean(patron.drystreak.ironman),
+					interaction
 				);
 			}
 			if (patron.mostdrops) {
 				if ((await user.fetchPerkTier()) < PerkTier.Four) return patronMsg(PerkTier.Four);
+				await interaction.defer();
 				return mostDrops(user, patron.mostdrops.item, String(patron.mostdrops.filter));
 			}
 			if (patron.sacrificed_bank) {
 				if ((await user.fetchPerkTier()) < PerkTier.Two) return patronMsg(PerkTier.Two);
+				await interaction.defer();
 				const sacBank = await user.fetchStats();
 				const image = await makeBankImage({
 					bank: new Bank(sacBank.sacrificed_bank as ItemBank),
@@ -1164,6 +1354,7 @@ export const toolsCommand = defineCommand({
 						files: [{ buffer: Buffer.from(json), name: 'clbank.json' }]
 					};
 				}
+				await interaction.defer();
 				const image = await makeBankImage({
 					bank: clBank,
 					title: 'Your Entire Collection Log'
@@ -1173,8 +1364,8 @@ export const toolsCommand = defineCommand({
 				};
 			}
 			if (patron.minion_stats) {
-				await interaction.defer();
 				if ((await user.fetchPerkTier()) < PerkTier.Four) return patronMsg(PerkTier.Four);
+				await interaction.defer();
 				return minionStats(user);
 			}
 			if (patron.give_box) {
@@ -1183,18 +1374,17 @@ export const toolsCommand = defineCommand({
 			}
 			if (patron.activity_export) {
 				if ((await user.fetchPerkTier()) < PerkTier.Four) return patronMsg(PerkTier.Four);
-				const promise = activityExport(user);
 				await interaction.confirmation(
 					'I will send a file containing ALL of your activities, intended for advanced users who want to use the data. Anyone in this channel will be able to see and download the file, are you sure you want to do this?'
 				);
-				const result = await promise;
-				return result;
+				return activityExport(user);
 			}
 			if (patron.spawnlamp) {
 				return spawnLampCommand(user, interaction);
 			}
 			if (patron.spawnbox) return spawnBoxCommand(user, interaction);
 			if (patron.stats) {
+				await interaction.defer();
 				return statsCommand(user, patron.stats.stat);
 			}
 			if (patron.doubleloot) {
@@ -1203,6 +1393,7 @@ export const toolsCommand = defineCommand({
 		}
 		if (options.user) {
 			if (options.user.mypets) {
+				await interaction.defer();
 				const { pets: usersRawPets } = await prisma.user.findFirstOrThrow({
 					where: { id: user.id },
 					select: { pets: true }
@@ -1220,11 +1411,14 @@ export const toolsCommand = defineCommand({
 		}
 
 		if (options.stash_units) {
+			await interaction.defer();
 			if (options.stash_units.view) {
 				return stashUnitViewCommand(user, options.stash_units.view.unit, options.stash_units.view.not_filled);
 			}
 			if (options.stash_units.build_all) return stashUnitBuildAllCommand(user);
-			if (options.stash_units.fill_all) return stashUnitFillAllCommand(user);
+			if (options.stash_units.fill_all) {
+				return stashUnitFillAllCommand(user);
+			}
 			if (options.stash_units.unfill) {
 				return stashUnitUnfillCommand(user, options.stash_units.unfill.unit);
 			}
@@ -1255,9 +1449,11 @@ You last reset your temporary CL: ${
 			}`;
 		}
 		if (options.user?.checkmasses) {
+			await interaction.defer();
 			return checkMassesCommand(guildId);
 		}
 		if (options.user?.fixbank) {
+			await interaction.defer();
 			return (await repairBrokenItemsFromUser(user))[0];
 		}
 		return 'Invalid command!';

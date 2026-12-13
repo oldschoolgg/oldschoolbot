@@ -1,10 +1,10 @@
 import { checkElderClueRequirements } from '@/lib/bso/elderClueRequirements.js';
-import { _itemId } from '@/lib/bso/util/bfcrit.js';
 
 import { formatDuration, increaseNumByPercent, isWeekend, notEmpty, stringMatches, Time } from '@oldschoolgg/toolkit';
 import { Bank, type Item, type ItemBank, Items } from 'oldschooljs';
 import { clamp } from 'remeda';
 
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { MessageBuilderClass } from '@/discord/MessageBuilder.js';
 import { type ClueTier, ClueTiers } from '@/lib/clues/clueTiers.js';
 import { clueHunterOutfit } from '@/lib/data/CollectionsExport.js';
@@ -90,16 +90,18 @@ export const clueCommand = defineCommand({
 			name: 'tier',
 			description: 'The clue you want to do.',
 			required: true,
-			autocomplete: async ({ user }: StringAutoComplete) => {
-				const res: { name: string; value: string }[] = [
-					{ name: 'Elder (Info)', value: 'Elder (Info)' },
-					...ClueTiers.map(i => ({
+			autocomplete: cachedAutocomplete({
+				async load({ getUser }) {
+					const user = await getUser();
+					return ClueTiers.map(i => ({
 						name: `${i.name} (${user.bank.amount(i.scrollID)}x Owned)`,
 						value: i.name
-					}))
-				];
-				return res;
-			}
+					}));
+				},
+				match(candidates, { value }) {
+					return candidates.filter(i => !value || i.value.toLowerCase().includes(value.toLowerCase()));
+				}
+			})
 		},
 		{
 			type: 'Integer',
@@ -107,6 +109,32 @@ export const clueCommand = defineCommand({
 			description: 'The quantity you want to do.',
 			required: false,
 			min_value: 1
+		},
+		{
+			type: 'String',
+			name: 'implings',
+			description: 'Implings to use for multiple clues per trip.',
+			required: false,
+			autocomplete: cachedAutocomplete({
+				async load({ getUser }) {
+					const user = await getUser();
+					return ClueTiers.filter(t => t.name !== 'Beginner')
+						.flatMap(t => t.implings ?? [])
+						.map(id => Items.get(id))
+						.filter(notEmpty)
+						.filter(imp => user.bank.has(imp.id))
+						.map(imp => ({ id: imp.id, name: imp.name, quantity: user.bank.amount(imp.id) }));
+				},
+				match(candidates, { value, options }) {
+					const tier = ClueTiers.find(
+						t => stringMatches(t.name, options.tier ?? '') || t.id.toString() === options.tier
+					);
+					return candidates
+						.filter(i => !tier || tier.implings?.includes(i.id))
+						.filter(i => !value || i.name.toLowerCase().includes(value.toLowerCase()))
+						.map(i => ({ name: `${i.name} (${i.quantity}x Owned)`, value: i.name }));
+				}
+			})
 		}
 	],
 	run: async ({ options, user, channelId, rng }) => {
@@ -362,13 +390,10 @@ ${reqs.unmetRequirements.map(str => `- ${str}`).join('\n')}`;
 
 		timeToFinish = result.duration;
 
-		const _fid = _itemId();
-		const _fEquipped = Object.values(user.gear).some(setup =>
-			Object.values(setup.raw()).some(slot => slot?.item === _fid)
-		);
-		if (_fEquipped) {
-			timeToFinish *= 0.5;
-			boosts.push('2x speed boost');
+		const firmament = user.whichEquipped('Buried firmament');
+		if (firmament) {
+			timeToFinish *= 0.666;
+			boosts.push(`2/3rds faster clue speed for ${firmament.name}`);
 		}
 
 		let { quantity } = options;

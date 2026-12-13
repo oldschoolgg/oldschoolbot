@@ -8,6 +8,7 @@ describe('Datapoints', async () => {
 
 	test('Data points', async () => {
 		const user = await createTestUser();
+		await user.fetchPerkTier();
 		const stats = await global.prisma!.userStats.upsert({
 			where: { user_id: BigInt(user.id) },
 			create: { user_id: BigInt(user.id) },

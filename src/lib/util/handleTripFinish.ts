@@ -1,5 +1,16 @@
+import { BSOItem } from '@/lib/bso/BSOItem.js';
+import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
+import {
+	awardChristmasSnow,
+	christmasEventEnd,
+	christmasStart,
+	getUserChristmas,
+	setUserChristmas
+} from '@/lib/bso/christmas2026.js';
 import { ASSIGNMENT_TRIP_COSTS, ASSIGNMENT_TRIP_ITEM, getActiveAssignment } from '@/lib/bso/commands/islandUpgrades.js';
 import { tearsOfGuthixIronmanReqs, tearsOfGuthixSkillReqs } from '@/lib/bso/commands/tearsOfGuthixCommand.js';
+import { DISCO_EVENT_END_DATE, isDiscoEventActive } from '@/lib/bso/discoBloodbath.js';
+import { discoHandler } from '@/lib/bso/discoHandler.js';
 import { handleCrateSpawns } from '@/lib/bso/handleCrateSpawns.js';
 import { gods } from '@/lib/bso/minigames/divineDominion.js';
 import { mysteriousStepData } from '@/lib/bso/mysteryTrail.js';
@@ -10,25 +21,28 @@ import { InventionID, inventionBoosts, inventionItemBoost } from '@/lib/bso/skil
 import { RuneTable, WilvusTable, WoodTable } from '@/lib/bso/tables/seedTable.js';
 import { DougTable, PekyTable } from '@/lib/bso/tables/sharedTables.js';
 
-import { type ButtonBuilder, bold } from '@oldschoolgg/discord';
-import { getNextUTCReset, notEmpty, Time } from '@oldschoolgg/toolkit';
+import { type ButtonBuilder, bold, EmbedBuilder } from '@oldschoolgg/discord';
+import { Emoji, getNextUTCReset, notEmpty, Time } from '@oldschoolgg/toolkit';
 import { MathRNG, randArrItem, randInt, roll } from 'node-rng';
 import { cryptoRng } from 'node-rng/crypto';
-import { Bank, EItem, itemID, toKMB } from 'oldschooljs';
+import { Bank, EItem, type ItemBank, itemID, SimpleTable, toKMB } from 'oldschooljs';
 
 import { activity_type_enum } from '@/prisma/main.js';
-import type { MessageBuilderClass } from '@/discord/MessageBuilder.js';
+import { MessageBuilder } from '@/discord/MessageBuilder.js';
+import { mentionCommand, resolveSendable } from '@/discord/utils.js';
 import { ClueTiers } from '@/lib/clues/clueTiers.js';
 import { buildClueButtons } from '@/lib/clues/clueUtils.js';
 import { combatAchievementTripEffect } from '@/lib/combat_achievements/combatAchievements.js';
-import { BitField, CONSTANTS, PerkTier } from '@/lib/constants.js';
+import { BitField, CONSTANTS, globalConfig, PerkTier } from '@/lib/constants.js';
 import { handleGrowablePetGrowth } from '@/lib/growablePets.js';
 import { handlePassiveImplings } from '@/lib/implings.js';
 import { triggerRandomEvent } from '@/lib/randomEvents.js';
+import { canShowAutoFarmButton } from '@/lib/skilling/skills/farming/utils/farmingHelpers.js';
 import type { ActivityTaskData } from '@/lib/types/minions.js';
 import { MUserClass } from '@/lib/user/MUser.js';
 import {
 	makeAutoContractButton,
+	makeAutoFarmButton,
 	makeAutoRummageToggleButton,
 	makeAutoSlayButton,
 	makeBirdHouseTripButton,
@@ -40,26 +54,67 @@ import {
 	makeTearsOfGuthixButton
 } from '@/lib/util/interactions.js';
 import { hasSkillReqs, perHourChance } from '@/lib/util/smallUtils.js';
-import { readState } from '@/mahoji/commands/islandupgrade.js';
 import { alching } from '@/mahoji/commands/laps.js';
 import { handleTriggerArchon } from '@/mahoji/lib/abstracted_commands/archonCommand.js';
 import { isUsersDailyReady } from '@/mahoji/lib/abstracted_commands/dailyCommand.js';
 import { canRunAutoContract } from '@/mahoji/lib/abstracted_commands/farmingContractCommand.js';
+import { readState } from '@/mahoji/lib/abstracted_commands/islandCommand.js';
 import { handleTriggerShootingStar } from '@/mahoji/lib/abstracted_commands/shootingStarsCommand.js';
 
 const activitiesToTrackAsPVMGPSource: activity_type_enum[] = [
 	'GroupMonsterKilling',
+	'Yama',
 	'MonsterKilling',
 	'Raids',
 	'ClueCompletion'
 ];
 
-interface TripFinishEffectOptions {
+const BOOALA_BASE_DROPRATE = (Time.Hour / Time.Minute) * 25;
+const BOOALA_FINALE_DURATION = Time.Day * 3;
+
+async function rollBuriedTreasurePrize(userID: string, rng: RNGProvider) {
+	return prisma.$transaction(async tx => {
+		const storage = await tx.clientStorage.findFirst({
+			where: { id: globalConfig.clientID },
+			select: { buried_treasure_bank: true, buried_treasure_winners: true }
+		});
+		const buriedTreasureBank = (storage?.buried_treasure_bank ?? {}) as ItemBank;
+		if (Object.keys(buriedTreasureBank).length === 0) return null;
+		const winners = (storage?.buried_treasure_winners ?? {}) as Record<string, ItemBank>;
+		const table = new SimpleTable<number>();
+		for (const [id, quantity] of Object.entries(buriedTreasureBank)) table.add(Number(id), quantity);
+		const item = table.roll(rng);
+		if (item === null) return null;
+		const updatedBank = new Bank(buriedTreasureBank).remove(item, 1);
+		const updatedWinner = new Bank(winners[userID] ?? {}).add(item, 1);
+		await tx.clientStorage.update({
+			where: { id: globalConfig.clientID },
+			data: {
+				buried_treasure_bank: updatedBank.toJSON(),
+				buried_treasure_winners: { ...winners, [userID]: updatedWinner.toJSON() }
+			}
+		});
+		return item;
+	});
+}
+
+function booalaDroprate(user: MUser, date = new Date()) {
+	let droprate = BOOALA_BASE_DROPRATE;
+	if (date.getDay() === 0 || date.getDay() === 6) droprate /= 2;
+	if (date.getMonth() === 9 && date.getDate() >= 25) droprate /= 2;
+	if (date.getTime() >= DISCO_EVENT_END_DATE.getTime() - BOOALA_FINALE_DURATION) {
+		droprate *= user.cl.has(BSOItem.BOOALA) ? 2 : 0.5;
+	}
+	return clAdjustedDroprate(user, BSOItem.BOOALA, droprate, 2);
+}
+
+export interface TripFinishEffectOptions {
 	data: ActivityTaskData;
 	user: MUser;
 	loot: Bank | null;
 	messages: string[];
 	components: ButtonBuilder[];
+	embeds: EmbedBuilder[];
 	lastDailyTimestamp: bigint | null;
 	lastTearsOfGuthixTimestamp: bigint | null;
 	perkTier: PerkTier;
@@ -73,6 +128,7 @@ type TripEffectReturn = {
 	itemsToAddWithCL?: Bank;
 	itemsToRemove?: Bank;
 	contentAppendix?: string;
+	files?: SendableFile[];
 };
 
 export interface TripFinishEffect {
@@ -83,6 +139,36 @@ export interface TripFinishEffect {
 
 const tripFinishEffects: TripFinishEffect[] = [
 	{
+		name: 'Buried Treasure',
+		fn: async ({ data, user, messages, rng }) => {
+			const storage = await prisma.clientStorage.findFirst({
+				where: { id: globalConfig.clientID },
+				select: { buried_treasure_winners: true }
+			});
+			const winners = (storage?.buried_treasure_winners ?? {}) as Record<string, ItemBank>;
+			const total = Object.values(winners).reduce(
+				(sum, bank) => sum + Object.values(bank).reduce((a, b) => a + b, 0),
+				0
+			);
+			const mine = Object.values(winners[user.id] ?? {}).reduce((a, b) => a + b, 0);
+			let chance = 1000;
+			for (let i = 0; i < Math.max(1, total - 50) - mine; i++) chance *= 1.05;
+			chance *= 1.3 ** mine;
+			const found = new Bank();
+			for (let i = 0; i < Math.floor(data.duration / Time.Minute); i++) {
+				if (!rng.roll(Math.ceil(chance))) continue;
+				const item = await rollBuriedTreasurePrize(user.id, rng);
+				if (item === null) break;
+				found.add(item);
+			}
+			if (found.length === 0) return;
+			await user.transactItems({ itemsToAdd: found, dontAddToTempCL: true, collectionLog: false });
+			messages.push(
+				`# 🏴‍☠️🏴‍☠️🏴‍☠️\n🤯 A buried cache was pried loose... **You just found one of Cyr's Treasure Chests!!!** It contains ${found}.`
+			);
+		}
+	},
+	{
 		name: 'Track GP Analytics',
 		fn: async ({ data, loot }) => {
 			if (loot && activitiesToTrackAsPVMGPSource.includes(data.type)) {
@@ -92,6 +178,152 @@ const tripFinishEffects: TripFinishEffect[] = [
 				}
 			}
 			return {};
+		}
+	},
+	{
+		name: 'Christmas 2026',
+		fn: async ({ data, user, rng, messages, embeds }) => {
+			const rewards = new Bank();
+			const files: SendableFile[] = [];
+			const weGotLogs = data.type === 'Woodcutting' && data.logID === itemID('Logs');
+			if (weGotLogs && data.christmasTreeSearch) {
+				const { chatBoxMessage } = await import('@/lib/canvas/chatBoxMessage.js');
+				files.push(
+					await chatBoxMessage({
+						content: 'Your minion found a lovely Solstice tree!',
+						itemID: BSOItem.SOLSTICE_TREE
+					})
+				);
+				await user.transactItems({ itemsToAdd: new Bank().add(BSOItem.SOLSTICE_TREE), collectionLog: true });
+			}
+
+			const eventData = getUserChristmas(user);
+			const previousHollyAshHints = eventData.hollyAshHints ?? [];
+			if (user.cl.has(BSOItem.HOLLY_ASH) && !eventData.examinedHollyAsh && previousHollyAshHints.length < 3) {
+				const availableHints = [
+					'You have a feeling this ash is special.',
+					'The ashes seem to hold a trace of warmth, despite the cold.',
+					'The Holly ash seems to carry a faint scent of pine.'
+				]
+					.map((message, index) => ({ message, index }))
+					.filter(hint => !previousHollyAshHints.includes(hint.index));
+				let hollyAshHint: (typeof availableHints)[number] | undefined;
+				for (let minute = 0; minute < Math.floor(data.duration / Time.Minute); minute++) {
+					if (rng.roll(50)) {
+						hollyAshHint = randArrItem(availableHints);
+						break;
+					}
+				}
+				if (hollyAshHint) {
+					const { chatBoxMessage } = await import('@/lib/canvas/chatBoxMessage.js');
+					files.push(
+						await chatBoxMessage({
+							content: hollyAshHint.message,
+							title: 'Something has happened!',
+							itemID: BSOItem.HOLLY_ASH
+						})
+					);
+					await setUserChristmas(user, {
+						...eventData,
+						hollyAshHints: [...previousHollyAshHints, hollyAshHint.index]
+					});
+				}
+			}
+			if (
+				!weGotLogs &&
+				(eventData.personalSnow ?? 0) >= 250 &&
+				!user.cl.has(BSOItem.SOLSTICE_TREE) &&
+				data.finishDate >= Date.parse('2026-12-03T00:00:00Z') &&
+				data.finishDate < Date.parse('2026-12-27T00:00:00Z') &&
+				rng.roll(3)
+			) {
+				const hint = `Your minion spots a tree with unusual holiday spirit. Go looking for it with ${mentionCommand('chop')}`;
+				if (embeds.length >= 10) messages.push(hint);
+				else embeds.push(new EmbedBuilder().setDescription(hint).setColor(0x87ceeb));
+			}
+
+			let snowyBoxQuantity = 0;
+			const tripStart = data.finishDate - data.duration;
+			const eventMinutes = Math.max(
+				0,
+				Math.floor(
+					(Math.min(data.finishDate, christmasEventEnd) - Math.max(tripStart, christmasStart)) / Time.Minute
+				)
+			);
+			for (let x = 0; x < eventMinutes; x++) {
+				if (rng.roll(50 * 60)) snowyBoxQuantity++;
+			}
+			rewards.add(BSOItem.SNOWY_MYSTERY_BOX, snowyBoxQuantity);
+			if (snowyBoxQuantity > 0)
+				messages.push(
+					`Your minion found ${snowyBoxQuantity} Snowy mystery box${snowyBoxQuantity === 1 ? '' : 'es'}!`
+				);
+
+			const result = await awardChristmasSnow({
+				userId: user.id,
+				duration: data.duration,
+				finishDate: data.finishDate,
+				rng
+			});
+			if (!result) return snowyBoxQuantity > 0 || files.length ? { itemsToAddWithCL: rewards, files } : undefined;
+			if (result.snow)
+				messages.push(
+					`\n\n❄️ Your minion gathered ${result.snow} snowflake${result.snow === 1 ? '' : 's'} for the counter-gale.`
+				);
+			if (result.personalSnow >= 500 && !result.ornamentsClaimed)
+				embeds.push(
+					new EmbedBuilder()
+						.setDescription(
+							bold(
+								`🎄 Your snow stash is big enough for Christmas tree ornaments. Try crafting with Zak? ${mentionCommand('craft')}.`
+							)
+						)
+						.setColor(0x2e8b57)
+				);
+			if (result.personalSnow >= 750 && !result.tinselClaimed)
+				embeds.push(
+					new EmbedBuilder()
+						.setDescription(
+							bold(
+								`✨ Your snow stash is big enough for tangled tinsel. Try fletching with Zippy? ${mentionCommand('fletch')}`
+							)
+						)
+						.setColor(0xd4af37)
+				);
+			if (result.quotaReached) {
+				embeds.push(
+					new EmbedBuilder()
+						.setTitle(bold('‼️ Daily Quota Reached!'))
+						.setDescription(
+							bold(
+								`You can only earn Snow for the first 10 hours of trips each day (resets at 00:00 GMT <t:${result.resetTimestamp}:R>). You can still earn other rewards, like the pet if you're lucky, but no more snow!`
+							)
+						)
+						.setColor(0x87ceeb)
+				);
+			}
+			if (snowyBoxQuantity > 0 || files.length) return { itemsToAddWithCL: rewards, files };
+		}
+	},
+	{
+		name: 'Disco Bloodbath Raves',
+		fn: discoHandler
+	},
+	{
+		name: 'Halloween2026Pet',
+		fn: async ({ data, messages, user, rng }) => {
+			if (!isDiscoEventActive() || data.duration <= Time.Minute * 10) return;
+
+			const droprate = booalaDroprate(user);
+			const minutes = Math.floor(data.duration / Time.Minute);
+			for (let i = 0; i < minutes; i++) {
+				if (!rng.roll(droprate)) continue;
+				const loot = new Bank().add(BSOItem.BOOALA);
+				messages.push(
+					`\n${Emoji.Booala} BOO! A meandering, menacing,  miniature joins your minion. Why don't Koala start with an M? You received ${loot}.\n`
+				);
+				return { itemsToAddWithCL: loot };
+			}
 		}
 	},
 	{
@@ -123,15 +355,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 	{
 		name: 'Loot Doubling',
 		fn: async ({ data, messages, user, loot }) => {
-			const cantBeDoubled = [
-				'GroupMonsterKilling',
-				'KingGoldemar',
-				'Ignecarus',
-				'Inferno',
-				'Alching',
-				'Agility',
-				'BeachCombing'
-			];
+			const cantBeDoubled = ['GroupMonsterKilling', 'KingGoldemar', 'Ignecarus', 'Inferno', 'Alching', 'Agility'];
 			if (!loot || data.cantBeDoubled || cantBeDoubled.includes(data.type) || data.duration < Time.Minute * 20) {
 				return;
 			}
@@ -339,7 +563,6 @@ const tripFinishEffects: TripFinishEffect[] = [
 	{
 		name: 'Crate Spawns',
 		fn: async ({ data, messages, user }) => {
-			if (data.type === activity_type_enum.BeachCombing) return;
 			const crateRes = handleCrateSpawns(user, data.duration, 'trip', messages);
 			if (crateRes && crateRes.length > 0) {
 				messages.push(bold(`You found ${crateRes}!`));
@@ -532,6 +755,16 @@ const tripFinishEffects: TripFinishEffect[] = [
 		}
 	},
 	{
+		name: 'Autofarm Button',
+		requiredPerkTier: PerkTier.Two,
+		fn: async ({ user, components }) => {
+			if (user.bitfield.includes(BitField.DisableAutoFarmButton)) return;
+			const canShow = await canShowAutoFarmButton(user);
+			if (!canShow) return;
+			components.push(makeAutoFarmButton());
+		}
+	},
+	{
 		name: 'Claim Daily Button',
 		requiredPerkTier: PerkTier.Two,
 		fn: async ({ user, components }) => {
@@ -573,7 +806,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 			const { currentTask } = await user.fetchSlayerInfo();
 			if (
 				(currentTask === null || currentTask.quantity_remaining <= 0) &&
-				['MonsterKilling', 'Inferno', 'FightCaves'].includes(data.type)
+				['MonsterKilling', 'Yama', 'Inferno', 'FightCaves'].includes(data.type)
 			) {
 				components.push(makeNewSlayerTaskButton());
 			} else if (!user.bitfield.includes(BitField.DisableAutoSlayButton)) {
@@ -637,6 +870,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 				active === 'boss' &&
 				[
 					'MonsterKilling',
+					'Yama',
 					'GroupMonsterKilling',
 					'BossEvent',
 					'BurningDominion',
@@ -688,7 +922,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 	}
 ];
 
-type OSBSendableMessage = string | MessageBuilderClass | BaseSendableMessage;
+type OSBSendableMessage = string | MessageBuilder | BaseSendableMessage;
 
 export async function handleTripFinish(
 	user: MUser,
@@ -761,12 +995,14 @@ export async function handleTripFinish(
 	const messages: string[] = inputMessages ?? [];
 
 	const components: ButtonBuilder[] = [];
+	const embeds: EmbedBuilder[] = [];
 	components.push(makeRepeatTripButton());
 
 	const portents = await getAllPortentCharges(user);
 	const itemsToAddWithCL = new Bank();
 	const itemsToRemove = new Bank();
 	const contentAppendices: string[] = [];
+	const files: SendableFile[] = [];
 	for (const effect of tripFinishEffects) {
 		if (effect.requiredPerkTier && perkTier < effect.requiredPerkTier) continue;
 		const start = performance.now();
@@ -775,6 +1011,7 @@ export async function handleTripFinish(
 			user,
 			loot: loot ?? null,
 			components,
+			embeds,
 			messages,
 			portents,
 			lastDailyTimestamp: last_daily_timestamp,
@@ -785,6 +1022,7 @@ export async function handleTripFinish(
 		if (res?.itemsToAddWithCL) itemsToAddWithCL.add(res.itemsToAddWithCL);
 		if (res?.itemsToRemove) itemsToRemove.add(res.itemsToRemove);
 		if (res?.contentAppendix) contentAppendices.push(res.contentAppendix);
+		if (res?.files) files.push(...res.files);
 		const end = performance.now();
 		const duration = end - start;
 		Logging.logPerf({
@@ -792,10 +1030,10 @@ export async function handleTripFinish(
 			duration
 		});
 	}
-
 	if (itemsToAddWithCL.length > 0 || itemsToRemove.length > 0) {
 		await user.transactItems({ itemsToAdd: itemsToAddWithCL, collectionLog: true, itemsToRemove });
 	}
+	for (const file of files) message.addFile(file);
 
 	if (contentAppendices.length > 0) {
 		message.addContent(contentAppendices.join(''));
@@ -808,11 +1046,19 @@ export async function handleTripFinish(
 	if (components.length > 0) {
 		message.addComponents(components);
 	}
+	for (const embed of embeds) message.addEmbed(embed);
 
 	message.addAllowedUserMentions([user.id]);
 	if ('users' in data) {
 		message.addAllowedUserMentions(data.users);
 	}
 
-	await globalClient.sendMessageOrWebhook(channelId, message);
+	try {
+		await globalClient.sendMessageOrWebhook(channelId, message);
+	} catch (_err: unknown) {
+		const err = _err as Error;
+		const context = { channelId, username: user.logName, userId: user.id, activity: data.type };
+		const msg = await resolveSendable(message);
+		Logging.logError(err, { context, msg });
+	}
 }

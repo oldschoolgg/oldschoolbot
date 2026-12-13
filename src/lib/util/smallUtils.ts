@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { gzip } from 'node:zlib';
-import { EmbedBuilder } from '@oldschoolgg/discord';
+import { type BaseSendableMessage, EmbedBuilder } from '@oldschoolgg/discord';
 import { objectEntries, stripEmojis, toTitleCase } from '@oldschoolgg/toolkit';
 import { type ArrayItemsResolved, type Bank, Items } from 'oldschooljs';
 import { clamp } from 'remeda';
@@ -101,7 +101,13 @@ export function hasSkillReqsRaw(skills: SkillRequirements, requirements: SkillRe
 export function hasSkillReqs(user: MUser, reqs: Skills): [boolean, string | null] {
 	const hasReqs = hasSkillReqsRaw(user.skillsAsRequirements, reqs);
 	if (!hasReqs) {
-		return [false, formatSkillRequirements(reqs)];
+		const missingReqs = Object.fromEntries(
+			objectEntries(reqs).filter(([skillName, requiredLevel]) => {
+				const userLevel = user.skillsAsRequirements[skillName];
+				return !userLevel || userLevel < requiredLevel!;
+			})
+		) as SkillRequirements;
+		return [false, formatSkillRequirements(missingReqs)];
 	}
 	return [true, null];
 }
@@ -168,7 +174,11 @@ export function md5sum(str: string): string {
 	return createHash('md5').update(str).digest('hex');
 }
 
-export function safeMessage(content: string, filename = 'result.txt', blockMentions: boolean = true): SendableMessage {
+export function safeMessage(
+	content: string,
+	filename = 'result.txt',
+	blockMentions: boolean = true
+): BaseSendableMessage {
 	const trimmedContent = content.trim();
 	const overview = trimmedContent.split(/\r?\n/, 1)[0] ?? '';
 	if (trimmedContent.length === 0) {

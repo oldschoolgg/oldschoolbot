@@ -13,6 +13,7 @@ export function dateFm(_date: Date | number) {
 export function idToUnixTs(id: string): number {
 	return idToTs(id) + DISCORD_EPOCH_MS;
 }
+
 export function idToTs(id: string): number {
 	return Number(BigInt(id) >> DISCORD_TIMESTAMP_SHIFT);
 }

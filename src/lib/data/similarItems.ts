@@ -333,6 +333,8 @@ const source: [string, (string | number)[]][] = [
 	['Pernix gloves', ['Gorajan archer gloves']],
 	['Pernix boots', ['Gorajan archer boots']],
 	['Abyssal cape', ['Vasa cloak', 'TzKal cape', 'Tidal collector']],
+	['Buried firmament', ['Unearthed firmament']],
+	['First age cape', ['Unearthed firmament']],
 	['Ivandis flail', ['Blisterwood flail']],
 	['Angler hat', ['Spirit angler headband', 'Fishing hat']],
 	['Angler top', ['Spirit angler top', 'Fishing jacket']],
@@ -413,6 +415,36 @@ const source: [string, (string | number)[]][] = [
 	["Craw's bow", ['Webweaver bow']],
 	["Viggora's chainmace", ['Ursine chainmace']],
 	["Thammaron's sceptre", ['Accursed sceptre']],
+	['Torva full helm', ['Sanguine torva full helm']],
+	['Torva platebody', ['Sanguine torva platebody']],
+	['Torva platelegs', ['Sanguine torva platelegs']],
+	['Bandos boots', ['Guardian boots', 'Echo boots']],
+	['Guardian boots', ['Echo boots']],
+	['Primordial boots', ['Avernic treads']],
+	['Pegasian boots', ['Avernic treads']],
+	['Eternal boots', ['Avernic treads']],
+	[
+		'Avernic treads',
+		[
+			'Avernic treads (pr)',
+			'Avernic treads (pe)',
+			'Avernic treads (et)',
+			'Avernic treads (pr)(pe)',
+			'Avernic treads (pr)(et)',
+			'Avernic treads (pe)(et)',
+			'Avernic treads (max)'
+		]
+	],
+	['Avernic treads (pr)', ['Avernic treads (pr)(pe)', 'Avernic treads (pr)(et)', 'Avernic treads (max)']],
+	['Avernic treads (pe)', ['Avernic treads (pr)(pe)', 'Avernic treads (pe)(et)', 'Avernic treads (max)']],
+	['Avernic treads (et)', ['Avernic treads (pr)(et)', 'Avernic treads (pe)(et)', 'Avernic treads (max)']],
+
+	['Lumberjack hat', ['Forestry hat']],
+	['Lumberjack top', ['Forestry top']],
+	['Lumberjack legs', ['Forestry legs']],
+	['Lumberjack boots', ['Forestry boots']],
+	['Log basket', ['Forestry basket']],
+	['Forestry kit', ['Forestry basket']],
 	['Ring of stone', ['Ring of coins', 'Crate ring', 'Ring of nature', 'Snowman ring', 'Ring of 3rd age']],
 	['Ring of suffering (i)', ['Ring of suffering (ri)']],
 	['Amulet of rancour', ['Amulet of rancour (s)']],
@@ -426,7 +458,7 @@ const source: [string, (string | number)[]][] = [
 
 	// Tame gear
 	['Abyssal jibwings', ['Abyssal jibwings (e)']],
-	['3rd age jibwings', ['3rd age jibwings (e)']],
+	['Third age jibwings', ['Third age jibwings (e)']],
 	['Demonic jibwings', ['Demonic jibwings (e)']],
 
 	// Inventions

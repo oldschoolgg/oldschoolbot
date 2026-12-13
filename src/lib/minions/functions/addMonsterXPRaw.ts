@@ -1,7 +1,7 @@
 import { EBSOMonster } from '@/lib/bso/EBSOMonster.js';
 import { NAXXUS_HP } from '@/lib/bso/monsters/bosses/Naxxus.js';
 
-import { type Monster, Monsters, NIGHTMARES_HP } from 'oldschooljs';
+import { EMonster, type Monster, Monsters, NIGHTMARES_HP } from 'oldschooljs';
 
 import { xpCannonVaryPercent, xpPercentToCannon, xpPercentToCannonM } from '@/lib/minions/data/combatConstants.js';
 import killableMonsters from '@/lib/minions/data/killableMonsters/index.js';
@@ -26,6 +26,7 @@ const miscHpMap: Record<number, number> = {
 	3127: 250,
 	46274: 5000,
 	9415: NIGHTMARES_HP,
+	[EMonster.DOOM_OF_MOKHAIOTL]: 675,
 	[EBSOMonster.KING_GOLDEMAR]: 10_000,
 	[EBSOMonster.VASA_MAGUS]: 3900,
 	[EBSOMonster.KALPHITE_KING]: 5300,

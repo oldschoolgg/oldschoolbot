@@ -41,8 +41,8 @@ export async function ouraniaAltarStartCommand({
 
 	if (inventorySize > 28) boosts.push(`+${inventorySize - 28} inv spaces from pouches`);
 
-	if (!user.hasGracefulEquipped() || !spellbookSwap) {
-		boosts.push(`${gracefulPenalty}% slower for no Graceful`);
+	if (!user.hasGracefulEquipped() && !spellbookSwap) {
+		boosts.push(`${gracefulPenalty}% slower without Graceful or Spellbook Swap`);
 		timePerTrip = increaseNumByPercent(timePerTrip, gracefulPenalty);
 	}
 
@@ -134,10 +134,10 @@ export async function ouraniaAltarStartCommand({
 		response += ' Pure ';
 	}
 
-	response += `Essence at the Ourania Altar, it'll take around ${formatTripDuration(
+	response += `Essence at the Ourania Altar, they are expected to finish ${formatTripDuration(
 		user,
 		duration
-	)} to finish, this will take ${numberOfInventories}x trips to the altar.\nYour minion has consumed: ${itemCost}.\n\n**Boosts:** ${boosts.join(
+	)}, this will take ${numberOfInventories}x trips to the altar.\nYour minion has consumed: ${itemCost}.\n\n**Boosts:** ${boosts.join(
 		', '
 	)}`;
 

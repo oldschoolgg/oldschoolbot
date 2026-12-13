@@ -1,5 +1,4 @@
 import { incrementUserCounter } from '@/lib/bso/userCounter.js';
-import { _itemId } from '@/lib/bso/util/bfcrit.js';
 
 import { Time } from '@oldschoolgg/toolkit';
 import { randInt, roll } from 'node-rng';
@@ -9,20 +8,14 @@ import { ClueTiers } from '@/lib/clues/clueTiers.js';
 import type { ClueActivityTaskOptions } from '@/lib/types/minions.js';
 
 const possibleFound = new LootTable()
-	.add('Reward casket (beginner)')
-	.add('Reward casket (beginner)')
-	.add('Reward casket (beginner)')
-	.add('Reward casket (easy)')
-	.add('Reward casket (easy)')
-	.add('Reward casket (easy)')
-	.add('Reward casket (medium)')
-	.add('Reward casket (medium)')
-	.add('Reward casket (hard)')
-	.add('Reward casket (elite)')
-	.add('Reward casket (master)')
-	.add('Tradeable Mystery Box')
-	.add('Tradeable Mystery Box')
-	.add('Untradeable Mystery Box');
+	.add('Reward casket (beginner)', 1, 3)
+	.add('Reward casket (easy)', 1, 3)
+	.add('Reward casket (medium)', 1, 2)
+	.add('Reward casket (hard)', 1, 1)
+	.add('Reward casket (elite)', 1, 1)
+	.add('Reward casket (master)', 1, 1)
+	.add('Tradeable Mystery Box', 1, 2)
+	.add('Untradeable Mystery Box', 1, 1);
 
 export const clueTask: MinionTask = {
 	type: 'ClueCompletion',
@@ -65,14 +58,10 @@ export const clueTask: MinionTask = {
 			str += `\n\nZippy has found these items for you: ${new Bank(bonusLoot)}`;
 		}
 
-		const _fid = _itemId();
-		const _fEquipped = Object.values(user.gear).some(setup =>
-			Object.values(setup.raw()).some(slot => slot?.item === _fid)
-		);
-
-		if (_fEquipped && roll(100)) {
+		const firmament = user.whichEquipped('Buried firmament');
+		if (firmament && roll(100)) {
 			loot.multiply(2);
-			str += '\n\nYour reward caskets have been doubled.';
+			str += '\n\nYour firmament doubled your clue trip rewards.';
 		}
 
 		await user.transactItems({

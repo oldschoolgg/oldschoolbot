@@ -9,7 +9,7 @@ import { tobCheckCommand, tobStartCommand, tobStatsCommand } from '@/mahoji/lib/
 
 export const raidCommand = defineCommand({
 	name: 'raid',
-	description: 'Send your minion to do raids - CoX or ToB.',
+	description: 'Raid the Chambers of Xeric, Theatre of Blood, or Tombs of Amascut.',
 	attributes: {
 		requiresMinion: true
 	},

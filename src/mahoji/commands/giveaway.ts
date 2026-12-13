@@ -1,12 +1,12 @@
 import { isSuperUntradeable } from '@/lib/bso/bsoUtil.js';
 
 import { ButtonBuilder, ButtonStyle, EmbedBuilder, messageLink, time } from '@oldschoolgg/discord';
-import { Emoji, Time } from '@oldschoolgg/toolkit';
-import { Duration } from '@sapphire/time-utilities';
+import { Emoji, parseDuration, Time } from '@oldschoolgg/toolkit';
 import { Bank, type ItemBank, toKMB } from 'oldschooljs';
 import { chunk } from 'remeda';
 
 import type { Giveaway } from '@/prisma/main.js';
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { giveawayCache } from '@/lib/cache.js';
 import { BitField, patronFeatures } from '@/lib/constants.js';
 import { EmojiId } from '@/lib/data/emojis.js';
@@ -21,22 +21,22 @@ function userHasUnlimitedGiveaways(user: MUser) {
 	return user.isTrusted || user.bitfield.includes(BitField.UnlimitedGiveaways);
 }
 
-export function makeGiveawayButtons(giveawayID: number) {
+export function makeGiveawayButtons(giveawayID: string) {
 	return [
 		new ButtonBuilder()
-			.setCustomId(`GIVEAWAY_ENTER_${giveawayID}`)
+			.setCustomId(`GW_JOIN_${giveawayID}`)
 			.setLabel('Join Giveaway')
 			.setStyle(ButtonStyle.Primary),
 		new ButtonBuilder()
-			.setCustomId(`GIVEAWAY_LEAVE_${giveawayID}`)
+			.setCustomId(`GW_BYE_${giveawayID}`)
 			.setLabel('Leave Giveaway')
 			.setStyle(ButtonStyle.Secondary)
 	];
 }
 
-function makeGiveawayRepeatButton(giveawayID: number) {
+function makeGiveawayRepeatButton(giveawayID: string) {
 	return new ButtonBuilder()
-		.setCustomId(`GIVEAWAY_REPEAT_${giveawayID}`)
+		.setCustomId(`GW_REP_${giveawayID}`)
 		.setLabel('Repeat This Giveaway')
 		.setEmoji({ id: EmojiId.MoneyBag })
 		.setStyle(ButtonStyle.Danger);
@@ -48,7 +48,7 @@ export const giveawayCommand = defineCommand({
 	description: 'Giveaway items from your bank to other players.',
 	attributes: {
 		requiresMinion: true,
-		examples: ['/giveaway items:10 trout, 5 coal time:1h']
+		examples: ['/giveaway start duration:1h items:10 trout, 5 coal']
 	},
 	options: [
 		{
@@ -70,25 +70,47 @@ export const giveawayCommand = defineCommand({
 				},
 				{
 					type: 'String',
-					name: 'filter',
-					description: 'The filter you want to use.',
-					required: false,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						const res = !value
-							? filterableTypes
-							: [...filterableTypes].filter(filter =>
-									filter.name.toLowerCase().includes(value.toLowerCase())
-								);
-						return [...res]
-							.sort((a, b) => baseFilters.indexOf(b) - baseFilters.indexOf(a))
-							.map(val => ({ name: val.name, value: val.aliases[0] ?? val.name }));
-					}
-				},
-				{
-					type: 'String',
 					name: 'search',
 					description: 'A search query for items in your bank to giveaway.',
 					required: false
+				},
+				{
+					type: 'String',
+					name: 'filter',
+					description: 'The filter you want to use.',
+					required: false,
+					autocomplete: cachedAutocomplete({
+						async load({ getUser }) {
+							const user = await getUser();
+							const tradeableItems = parseBank({
+								inputBank: user.bankWithGP,
+								excludeItems: user.user.favoriteItems,
+								user,
+								filters: ['tradeables']
+							}).items();
+							return { user, tradeableItems };
+						},
+						match({ user, tradeableItems }, { value, options }) {
+							if (options.items) return [];
+							const query = value?.toLowerCase() ?? '';
+							const search = options.search?.toLowerCase();
+							const matchingItemIds = search
+								? new Set(
+										tradeableItems
+											.filter(([item]) => item.name.toLowerCase().includes(search))
+											.map(([item]) => item.id)
+									)
+								: undefined;
+							return filterableTypes
+								.filter(
+									filter =>
+										filter.name.toLowerCase().includes(query) &&
+										(!matchingItemIds || filter.items(user).some(id => matchingItemIds.has(id)))
+								)
+								.sort((a, b) => baseFilters.indexOf(b) - baseFilters.indexOf(a))
+								.map(filter => ({ name: filter.name, value: filter.aliases[0] ?? filter.name }));
+						}
+					})
 				}
 			]
 		},
@@ -99,16 +121,18 @@ export const giveawayCommand = defineCommand({
 			options: []
 		}
 	],
-	run: async ({ options, user, guildId, interaction, channelId, user: apiUser, rng }): CommandResponse => {
+	run: async ({ options, user, guildId, interaction, channelId }): CommandResponse => {
 		if (user.isIronman) return 'You cannot do giveaways!';
 
 		let maxGiveaways = 10;
 		const cyrFan = user.bitfield.includes(BitField.OriginalCyrSupporter);
+		const perkTier = await user.fetchPerkTier();
 		if (cyrFan) {
-			if (user.perkTier >= 2) maxGiveaways += 5 * (user.perkTier - 1);
-		} else {
-			if (user.perkTier >= 3) maxGiveaways += 5 * (user.perkTier - 2);
+			if (perkTier >= 2) maxGiveaways += 5 * (perkTier - 1);
+		} else if (perkTier >= 3) {
+			maxGiveaways += 5 * (perkTier - 2);
 		}
+
 		if (options.start) {
 			const existingGiveaways = await prisma.giveaway.findMany({
 				where: {
@@ -153,11 +177,11 @@ export const giveawayCommand = defineCommand({
 				);
 			}
 
-			const duration = new Duration(options.start.duration);
-			const ms = duration.offset;
+			const ms = parseDuration(options.start.duration);
 			if (!ms || ms > Time.Day * 7 || ms < Time.Second * 5) {
 				return 'Your giveaway cannot last longer than 7 days, or be faster than 5 seconds.';
 			}
+			const finishDate = new Date(Date.now() + ms);
 
 			await user.sync();
 			if (!user.bankWithGP.has(bank)) {
@@ -168,41 +192,32 @@ export const giveawayCommand = defineCommand({
 				return 'You cannot have a giveaway with no items in it.';
 			}
 
-			const giveawayID = rng.randInt(1, 500_000_000);
-
 			const message = await globalClient.sendMessage(channelId, {
-				content: generateGiveawayContent(user.id, duration.fromNow, []),
+				content: generateGiveawayContent(user.id, finishDate, []),
 				files: [
 					await makeBankImage({
 						bank,
-						title: `${apiUser?.username ?? user.username}'s Giveaway`
+						title: `${user?.username ?? user.username}'s Giveaway`
 					})
 				],
-				components: makeGiveawayButtons(giveawayID),
 				allowedMentions: { users: [user.id] }
 			});
 			if (!message) {
 				return `There was an error sending the giveaway message. Please ensure I have permission to send messages and attach files in <#${channelId}>.`;
 			}
 
-			await user.removeItemsFromBank(bank);
-
-			if (bank.has('Coins')) {
-				await ClientSettings.addToGPTaxBalance(user, bank.amount('Coins'));
-			}
-
 			try {
 				const giveaway = await prisma.giveaway.create({
 					data: {
-						id: giveawayID,
+						id: message.id,
 						guild_id,
 						channel_id: channelId.toString(),
 						start_date: new Date(),
-						finish_date: duration.fromNow,
+						finish_date: finishDate,
 						completed: false,
 						loot: bank.toJSON(),
 						user_id: user.id,
-						duration: duration.offset,
+						duration: ms,
 						message_id: message.id,
 						users_entered: []
 					}
@@ -216,10 +231,28 @@ export const giveawayCommand = defineCommand({
 				return 'Error starting giveaway.';
 			}
 
+			await user.removeItemsFromBank(bank);
+
+			if (bank.has('Coins')) {
+				await ClientSettings.addToGPTaxBalance(user, bank.amount('Coins'));
+			}
+
+			try {
+				await globalClient.editMessage(channelId, message.id, {
+					components: makeGiveawayButtons(message.id)
+				});
+			} catch (err) {
+				Logging.logError(err as Error, {
+					user_id: user.id,
+					giveaway_id: message.id,
+					message_id: message.id
+				});
+			}
+
 			return {
 				content: 'Giveaway started.',
 				ephemeral: true,
-				components: [makeGiveawayRepeatButton(giveawayID)]
+				components: [makeGiveawayRepeatButton(message.id)]
 			};
 		}
 

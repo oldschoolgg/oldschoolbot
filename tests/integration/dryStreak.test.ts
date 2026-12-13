@@ -8,8 +8,12 @@ describe('Drystreak', async () => {
 		const promises = [];
 		for (const a of dryStreakEntities) {
 			try {
-				promises.push(a.run({ item: Items.getOrThrow(a.items[0]), ironmanOnly: false }));
-				promises.push(a.run({ item: Items.getOrThrow(a.items[0]), ironmanOnly: true }));
+				const args = {
+					item: Items.getOrThrow(a.items[0]),
+					interaction: { makePaginatedMessage: async () => 'mock response' } as never
+				};
+				promises.push(a.run({ ...args, ironmanOnly: false }));
+				promises.push(a.run({ ...args, ironmanOnly: true }));
 			} catch (err) {
 				throw new Error(`Error running ${a.name}: ${err}`);
 			}

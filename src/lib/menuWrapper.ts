@@ -1,30 +1,38 @@
 import { EmbedBuilder, type PaginatedPages } from '@oldschoolgg/discord';
 import { chunk } from 'remeda';
 
+import { leaderboardEligibility } from '@/lib/util/leaderboardEligibility.js';
+
 const LB_PAGE_SIZE = 10;
 
-function getPos(page: number, record: number) {
-	return `${page * LB_PAGE_SIZE + 1 + record}. `;
-}
-
-export type LeaderboardUser<M extends object = {}> = { id: string; score: number; customName?: string } & M;
+export type LeaderboardUser<M extends object = {}> = {
+	id: string;
+	score: number;
+	customName?: string;
+	team?: true;
+} & M;
 
 export async function doMenuWrapper<M extends object = {}>({
 	users,
+	limit,
 	title,
 	ironmanOnly,
 	formatter,
 	render,
+	pageSize = LB_PAGE_SIZE,
 	interaction
 }: {
 	ironmanOnly: boolean;
 	users: LeaderboardUser<M>[];
+	limit?: number;
 	title: string;
 	interaction: MInteraction;
 	formatter?: (val: number) => string;
 	render?: (user: LeaderboardUser<M>, username: string) => string;
+	pageSize?: number;
 }) {
-	const chunked = chunk(users, LB_PAGE_SIZE);
+	const eligibility = await leaderboardEligibility();
+	const chunked = chunk(users.filter(user => user.team || eligibility.includes(user.id)).slice(0, limit), pageSize);
 	const pages: PaginatedPages = [];
 	for (let c = 0; c < chunked.length; c++) {
 		const makePage = async () => {
@@ -34,7 +42,7 @@ export async function doMenuWrapper<M extends object = {}>({
 				const body = render
 					? render(user, username)
 					: `**${username}:** ${formatter ? formatter(user.score) : user.score.toLocaleString()}`;
-				return `${getPos(c, i)}${body}`;
+				return `${c * pageSize + 1 + i}. ${body}`;
 			});
 			const pageText = (await Promise.all(linesPromises)).join('\n');
 			return {

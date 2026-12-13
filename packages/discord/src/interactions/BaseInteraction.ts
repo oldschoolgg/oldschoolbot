@@ -15,7 +15,7 @@ import {
 import type { DiscordClient } from '../client/DiscordClient.js';
 import { type APISendableMessage, type SendableMessage, sendableMsgToApiCreate } from '../client/types.js';
 
-type EditMessageOptions = SendableMessage;
+type EditMessageOptions = SendableMessage & { message?: APIMessage };
 
 export class BaseInteraction {
 	public client: DiscordClient;
@@ -140,7 +140,7 @@ export class BaseInteraction {
 		options: { ephemeral?: boolean; withResponse?: boolean; threadId?: string } = {}
 	): Promise<ReturnType<typeof this.sendCallback> | undefined> {
 		if (this._deferred) return;
-		if (this.replied) throw new Error('baseDeferReply: Tried to defer an interaction that was already replied');
+		if (this._replied) throw new Error('baseDeferReply: Tried to defer an interaction that was already replied');
 		const flags = options.ephemeral ? MessageFlags.Ephemeral : 0;
 		const res: any = await this.rest.post(Routes.interactionCallback(this.id, this.token), {
 			auth: false,
@@ -156,7 +156,9 @@ export class BaseInteraction {
 		options: SendableMessage
 	): Promise<RESTPostAPIInteractionCallbackWithResponseResult | APIBaseMessageNoChannel | null> {
 		if (this._deferred || this._replied) {
-			return this.baseEditReply(options);
+			const response = await this.baseEditReply(options);
+			this._replied = true;
+			return response;
 		}
 		this._replied = true;
 		const res = await this.sendCallback(InteractionResponseType.ChannelMessageWithSource, options);
@@ -194,7 +196,7 @@ export class BaseInteraction {
 
 	async baseEditReply(options: EditMessageOptions): Promise<RESTPostAPIInteractionCallbackWithResponseResult> {
 		if (!this._deferred && !this._replied) throw new Error('InteractionNotReplied');
-		return this.sendWebhookEdit('@original', options);
+		return this.sendWebhookEdit(options.message ? options.message.id : '@original', options);
 	}
 
 	async editFollowUp(

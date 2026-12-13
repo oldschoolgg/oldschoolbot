@@ -133,7 +133,7 @@ export class PaginatedMessage extends BasePaginatedMessage {
 
 	async run(targetUsers?: string[]): Promise<SpecialResponse.PaginatedMessageResponse> {
 		await this.interaction.defer({ ephemeral: this.ephemeral });
-		const interactionResponse: any = await this.interaction.replyWithResponse({ ...(await this.render()) });
+		const interactionResponse = await this.interaction.replyWithResponse({ ...(await this.render()) });
 		if (this.totalPages === 1) return SpecialResponse.PaginatedMessageResponse;
 
 		if (!interactionResponse) {
@@ -142,8 +142,8 @@ export class PaginatedMessage extends BasePaginatedMessage {
 		const collector = createInteractionCollector({
 			interaction: this.interaction,
 			timeoutMs: Time.Minute * 10,
-			messageId: interactionResponse.id,
-			channelId: interactionResponse.channel_id,
+			messageId: interactionResponse.message_id,
+			channelId: this.interaction.channelId,
 			maxCollected: Infinity
 		});
 

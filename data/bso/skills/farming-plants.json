@@ -2456,7 +2456,10 @@
 		"input_items": {
 			"73019": 1
 		},
-		"output_crop": 73021,
+		"output_crop": 73020,
+		"clean_herb_crop": 73021,
+		"herb_xp": 25,
+		"herb_lvl": 105,
 		"pet_chance": 98364,
 		"seed_type": "herb",
 		"growth_time": 80,
@@ -3021,7 +3024,7 @@
 		"chance_99": 183,
 		"chance_of_death": 25,
 		"protection_payment": {
-			"5968": 200
+			"5968": 1
 		},
 		"needs_chop_for_harvest": false,
 		"fixed_output": false,

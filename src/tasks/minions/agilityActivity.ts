@@ -1,7 +1,7 @@
 import { MIN_LENGTH_FOR_PET } from '@/lib/bso/bsoConstants.js';
 import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
 import { isDoubleLootActive } from '@/lib/bso/doubleLoot.js';
-import { globalDroprates } from '@/lib/bso/globalDroprates.js';
+import { customPetRolls, globalDroprates } from '@/lib/bso/globalDroprates.js';
 import { chargePortentIfHasCharges, PortentID } from '@/lib/bso/skills/divination.js';
 import { calcUserGorajanShardChance } from '@/lib/bso/skills/dungoneering/dungDbFunctions.js';
 
@@ -253,7 +253,12 @@ export const agilityTask: MinionTask = {
 			}
 
 			if (course.id === 12) {
-				const dropRate = clAdjustedDroprate(user, 'Skipper', 1600, 1.3);
+				const dropRate = clAdjustedDroprate(
+					user,
+					'Skipper',
+					customPetRolls.skipper.baseRate,
+					customPetRolls.skipper.clIncrease
+				);
 				for (let i = 0; i < minutes; i++) {
 					if (roll(dropRate)) {
 						loot.add('Skipper');

@@ -53,7 +53,7 @@ describe('tobTask duplicate user hardening', () => {
 			allItemsOwned: new Bank(),
 			getAttackStyles: () => ['attack'],
 			statsBankUpdate: vi.fn(async () => undefined),
-			addXPCounter: vi.fn(async () => undefined),
+			addXPCounter: vi.fn(async () => ''),
 			addItemsToBank: vi.fn(async () => undefined),
 			statsUpdate: vi.fn(async () => undefined),
 			incrementMinigameScore: vi.fn(async () => undefined)

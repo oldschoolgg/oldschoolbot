@@ -1,6 +1,6 @@
 {
-	"hash": "f51bd4e15cdeacc707319c857767bb65",
-	"date": "2026-08-22T06:29:43.750Z",
+	"hash": "ca6d3297e959fc58023e5e6480f862f3",
+	"date": "2026-11-15T22:36:33.796Z",
 	"data": [
 		{
 			"name": "activities",
@@ -158,7 +158,22 @@
 		{
 			"name": "dg",
 			"desc": "The Dungeoneering skill.",
-			"subOptions": ["buy", "start", "stats"]
+			"subOptions": ["buy", "info", "start"]
+		},
+		{
+			"name": "disco",
+			"desc": "Enter the Disco Bloodbath club circuit.",
+			"subOptions": [
+				"auto_equip",
+				"help",
+				"inquire",
+				"leaderboard",
+				"outfit",
+				"party",
+				"search",
+				"start",
+				"stats"
+			]
 		},
 		{
 			"name": "divination",
@@ -227,7 +242,7 @@
 		{
 			"name": "gearpresets",
 			"desc": "Manage, equip, unequip your gear presets.",
-			"subOptions": ["create", "delete", "edit", "equip", "view"]
+			"subOptions": ["create", "delete", "edit", "equip", "help", "view"]
 		},
 		{
 			"name": "gift",
@@ -320,9 +335,9 @@
 				"clues",
 				"combat_achievements",
 				"completion",
+				"disco",
 				"farming_contracts",
 				"global",
-				"gp",
 				"hunter_catches",
 				"inferno",
 				"item_contract_streak",
@@ -518,7 +533,7 @@
 		{
 			"name": "rp",
 			"desc": "Admin tools second set",
-			"subOptions": ["player", "user_event"]
+			"subOptions": ["bestow", "player", "user_event"]
 		},
 		{
 			"name": "runecraft",

@@ -34,7 +34,7 @@ export const smithingTask: MinionTask = {
 			str += '\n**10%** Bonus XP For Blacksmith Outfit';
 		}
 
-		let collectionLog = true;
+		let collectionLog = smithedItem.addToCl !== false;
 		const bingos = await findBingosWithUserParticipating(user.id);
 		if (bingos.some(bingo => bingo.isActive()) && dwarvenOutfit.includes(smithedItem.id)) {
 			collectionLog = false;

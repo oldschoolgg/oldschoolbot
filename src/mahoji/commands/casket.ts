@@ -1,5 +1,6 @@
 import { Bank, toKMB } from 'oldschooljs';
 
+import { MessageBuilder } from '@/discord/MessageBuilder.js';
 import { ClueTiers } from '@/lib/clues/clueTiers.js';
 import { PerkTier } from '@/lib/constants.js';
 import { marketPriceOfBank } from '@/lib/marketPrices.js';
@@ -29,6 +30,7 @@ async function determineLimit(user: MUser) {
 
 export const casketCommand = defineCommand({
 	name: 'casket',
+	flags: ['GAMBLING_BANNED'],
 	description: 'Simulate opening lots of clues caskets.',
 	options: [
 		{

@@ -1,3 +1,4 @@
+import { BSOItem } from '@/lib/bso/BSOItem.js';
 import { scriptImageGenerator } from '@/lib/bso/canvas/scriptImages.js';
 import { getTier, isCategoryMaintained } from '@/lib/bso/commands/islandUpgrades.js';
 import { addToDoubleLootTimer } from '@/lib/bso/doubleLoot.js';
@@ -13,11 +14,13 @@ import { Bank, type Item, Items, resolveItems } from 'oldschooljs';
 
 import { gearImages } from '@/lib/canvas/gearImageData.js';
 import { BitField } from '@/lib/constants.js';
+import { unlockPetMetamorph } from '@/lib/minions/functions/unlockPetMetamorph.js';
+import { getPetVariation, petUnlockItemIds } from '@/lib/petVariations.js';
 import { makeArchonButton } from '@/lib/util/interactions.js';
 import { assert } from '@/lib/util/logError.js';
-import { readState } from '@/mahoji/commands/islandupgrade.js';
 import { archonPresentations, getEligibleTier } from '@/mahoji/lib/abstracted_commands/archonCommand.js';
 import { flowerTable } from '@/mahoji/lib/abstracted_commands/hotColdCommand.js';
+import { readState } from '@/mahoji/lib/abstracted_commands/islandCommand.js';
 
 const easterUseTrollItemIDs = new Set([Items.getOrThrow('Magnegg').id, Items.getOrThrow('Wabbit eggs').id]);
 const easterUseTrollMessages = [
@@ -174,6 +177,11 @@ export const usableUnlocks: UsableUnlock[] = [
 		item: Items.getOrThrow('Mystic vigour prayer scroll'),
 		bitfield: BitField.HasMysticVigourScroll,
 		resultMessage: 'You used your Mystic vigour prayer scroll, and unlocked the Mystic vigour prayer.'
+	},
+	{
+		item: Items.getOrThrow('Rite of vile transference'),
+		bitfield: BitField.HasRiteOfVileTransference,
+		resultMessage: 'You used your Rite of vile transference.'
 	}
 ];
 for (const usableUnlock of usableUnlocks) {
@@ -203,6 +211,14 @@ export const genericUsables: {
 	response: (loot: Bank) => CommandResponse | Awaited<CommandResponse>;
 	addToCL?: boolean;
 }[] = [
+	{
+		items: [Items.getOrThrow(BSOItem.SOLSTICE_SPARK_ESSENCE), Items.getOrThrow(BSOItem.WINTER_SOLSTICE_TREE)],
+		cost: new Bank().add(BSOItem.SOLSTICE_SPARK_ESSENCE),
+		loot: new Bank().add(BSOItem.SOLSTICE_SPARK_ESSENCE_INERT).add(BSOItem.HOLLY),
+		response: () =>
+			'A little branch sprouts from your tree and grows tiny roots. Its lights wink, it bounces in a red scarf, and Holly peeks up at you. The tree remains yours, and the vial is now inert.',
+		addToCL: true
+	},
 	{
 		items: [Items.getOrThrow('Banana'), Items.getOrThrow('Monkey')],
 		cost: new Bank().add('Banana').freeze(),
@@ -791,12 +807,65 @@ export async function useCommand(user: MUser, _firstItem: string, _secondItem?: 
 		return randArrItem(easterUseTrollMessages) ?? easterUseTrollMessages[0];
 	}
 
-	const { bank } = user;
-	const checkBank = new Bank();
-	for (const i of items) checkBank.add(i.id);
-	if (!bank.has(checkBank)) return `You don't own ${checkBank}.`;
+	const unlockItem = items.find(item => petUnlockItemIds.has(item.id));
+	if (unlockItem) {
+		const equipped = user.user.minion_equippedPet;
+		if (equipped === null) return `Equip a pet that can use ${unlockItem.name}.`;
+		const variation = getPetVariation(equipped);
+		if (variation && variation.metamorphs.some(form => form.requires === unlockItem.id)) {
+			const otherItem = firstItem === unlockItem ? secondItem : firstItem;
+			const targetsEquippedPet =
+				items.length === 1 || (otherItem && getPetVariation(otherItem.id)?.base === variation.base);
+			if (targetsEquippedPet) {
+				return (await unlockPetMetamorph(user, equipped, unlockItem.id)).message;
+			}
+			return `Use ${unlockItem.name} on your equipped ${Items.getOrThrow(equipped).name}.`;
+		}
+		return `Equip a pet that can use ${unlockItem.name}.`;
+	}
 
-	const usable = usables.find(i => i.items.length === items.length && i.items.every(t => items.includes(t)));
+	const checkBank = new Bank();
+	for (const item of items) checkBank.add(item.id);
+	if (!user.bank.has(checkBank)) return `You don't own ${checkBank}.`;
+	if (items.some(item => item.id === BSOItem.HOLLY_ASH)) {
+		const { getUserChristmas, setUserChristmas } = await import('@/lib/bso/christmas2026.js');
+		const eventData = getUserChristmas(user);
+		await setUserChristmas(user, { ...eventData, examinedHollyAsh: true });
+		const { chatBoxMessage } = await import('@/lib/canvas/chatBoxMessage.js');
+		const file = await chatBoxMessage({
+			content:
+				'The ash of a beloved living Christmas tree named Holly. All that remains is a pile of ash with her distinctive Star tree-topper among them.',
+			itemID: BSOItem.HOLLY_ASH
+		});
+		return { content: '', files: [file] };
+	}
+
+	const usable = usables.find(
+		i => i.items.length === items.length && i.items.every(t => items.some(item => item.id === t.id))
+	);
 	if (!usable) return `That's not a usable ${items.length === 1 ? 'item' : 'combination'}.`;
 	return usable.run(user);
+}
+
+export function getUseItemPartners(user: MUser, item: Item) {
+	const equipped = user.user.minion_equippedPet;
+	const variation = equipped === null ? undefined : getPetVariation(equipped);
+
+	if (petUnlockItemIds.has(item.id)) {
+		return equipped !== null && variation?.metamorphs.some(form => form.requires === item.id)
+			? [Items.getOrThrow(equipped)]
+			: [];
+	}
+
+	if (variation && getPetVariation(item.id)?.base === variation.base) {
+		const unlockIds = new Set(variation.metamorphs.map(form => form.requires).filter(notEmpty));
+		return [...unlockIds].filter(id => user.bank.has(id)).map(id => Items.getOrThrow(id));
+	}
+
+	return genericUsables.flatMap(usable => {
+		if (usable.items.length !== 2) return [];
+		const [first, second] = usable.items;
+		const partner = first.id === item.id ? second : second.id === item.id ? first : undefined;
+		return partner && user.bank.has(partner.id) ? [partner] : [];
+	});
 }

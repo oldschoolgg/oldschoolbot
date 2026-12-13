@@ -65,6 +65,7 @@ import {
 	OrymLootTable
 } from '@/lib/bso/monsters/VerdantIsland.js';
 import { cmbClothes } from '@/lib/bso/openables/cmb.js';
+import { DiscoNormalLoot, SkrinkBoxTable, SkrodBoxTable } from '@/lib/bso/openables/holidayOpenables.js';
 import { PaintBoxTable } from '@/lib/bso/paintColors.js';
 import { pumpkinHeadUniqueTable } from '@/lib/bso/pumpkinHead.js';
 import { divinationEnergies, portents } from '@/lib/bso/skills/divination.js';
@@ -73,6 +74,7 @@ import { slayerMasksHelmsCL } from '@/lib/bso/skills/slayer/slayerMaskHelms.js';
 import { beachOutfitTable } from '@/lib/bso/summerDays.js';
 import { getAllIgneTameKCs, tameKillableMonsters } from '@/lib/bso/tames/tames.js';
 
+import { CollectionLog } from '@oldschoolgg/collectionlog';
 import { calcWhatPercent, notEmpty, stringMatches, sumArr, uniqueArr } from '@oldschoolgg/toolkit';
 import {
 	Bank,
@@ -103,6 +105,7 @@ import {
 	barbarianAssaultCL,
 	barrowsChestCL,
 	brimhavenAgilityArenaCL,
+	brutusCL,
 	bryophytaCL,
 	callistoCL,
 	camdozaalCL,
@@ -142,6 +145,7 @@ import {
 	derangedArchaeologistCL,
 	diariesCL,
 	distilleryCL,
+	doomOfMokhaiotlCL,
 	dukeSucellusCL,
 	elderCacheCL,
 	emergedZukInfernoCL,
@@ -174,6 +178,7 @@ import {
 	magicTrainingArenaCL,
 	mahoganyHomesCL,
 	masterCapesCL,
+	masteringMixologyCL,
 	miscellaneousCL,
 	monkeyBackpacksCL,
 	motherlodeMineCL,
@@ -217,6 +222,7 @@ import {
 	volcanicMineCL,
 	vorkathCL,
 	wintertodtCL,
+	yamaCL,
 	zalcanoCL,
 	zulrahCL
 } from '@/lib/data/CollectionsExport.js';
@@ -293,6 +299,17 @@ export const allCollectionLogs: ICollection = {
 				kcActivity: Monsters.Barrows.name,
 				items: barrowsChestCL,
 				fmtProg: kcProg(Monsters.Barrows)
+			},
+			Brutus: {
+				alias: [...Monsters.Brutus.aliases, ...Monsters.DemonicBrutus.aliases],
+				kcActivity: {
+					Default: [Monsters.Brutus.name, Monsters.DemonicBrutus.name],
+					Brutus: Monsters.Brutus.name,
+					'Demonic Brutus': Monsters.DemonicBrutus.name
+				},
+				allItems: uniqueArr([...Monsters.Brutus.allItems, ...Monsters.DemonicBrutus.allItems]),
+				items: brutusCL,
+				fmtProg: kcProg(Monsters.Brutus)
 			},
 			Bryophyta: {
 				alias: Monsters.Bryophyta.aliases,
@@ -391,9 +408,6 @@ export const allCollectionLogs: ICollection = {
 				items: derangedArchaeologistCL,
 				fmtProg: kcProg(Monsters.DerangedArchaeologist)
 			},
-			///	'Doom of Mokhaiotl': {
-			///		items: CollectionLog.DoomofMokhaiotl.items
-			///	},
 			'Dagannoth Kings': {
 				alias: ['dagannoth kings', 'kings', 'dagga', 'dks'],
 				kcActivity: {
@@ -588,6 +602,12 @@ export const allCollectionLogs: ICollection = {
 				items: krilTsutsarothCL,
 				fmtProg: kcProg(Monsters.KrilTsutsaroth)
 			},
+			'Moons of Peril': {
+				alias: Monsters.MoonsofPeril.aliases,
+				allItems: Monsters.MoonsofPeril.allItems,
+				items: CollectionLog.MoonsofPeril.items,
+				fmtProg: kcProg(Monsters.MoonsofPeril)
+			},
 			'The Nightmare': {
 				alias: [...NightmareMonster.aliases, 'phosani'],
 				kcActivity: {
@@ -628,6 +648,12 @@ export const allCollectionLogs: ICollection = {
 					'Ice element staff crown',
 					'Fire element staff crown',
 					'Desiccated page'
+				]),
+				allItems: uniqueArr([
+					...Monsters.Branda.allItems,
+					...Monsters.Eldric.allItems,
+					...Monsters.RoyalTitans.allItems,
+					...resolveItems(['Deadeye prayer scroll', 'Mystic vigour prayer scroll'])
 				]),
 				fmtProg: ({ stats }) => [
 					`${stats.kcBank[Monsters.Branda.id] ?? 0} Branda KC`,
@@ -716,9 +742,58 @@ export const allCollectionLogs: ICollection = {
 				items: wintertodtCL,
 				fmtProg: mgProg('wintertodt')
 			},
-			///	Yama: {
-			///		items: CollectionLog.Yami.items
-			///	},
+			'Doom of Mokhaiotl': {
+				alias: ['doom', 'mokhaiotl', 'mokha', 'osto-ayak', 'ostayak'],
+				allItems: resolveItems([
+					'Mokhaiotl cloth',
+					'Eye of ayak (uncharged)',
+					'Avernic treads',
+					'Dom',
+					'Dragon med helm',
+					'Dragon platelegs',
+					'Mystic earth staff',
+					'Rune pickaxe',
+					'Death rune',
+					'Chaos rune',
+					'Earth rune',
+					'Fire rune',
+					'Cannonball',
+					'Onyx bolts',
+					'Coal',
+					'Gold ore',
+					'Runite ore',
+					'Celastrus seed',
+					'Ranarr seed',
+					'Spirit seed',
+					'Aether catalyst',
+					'Dragon dart tip',
+					'Raw shark',
+					'Shark lure',
+					'Sun-kissed bones',
+					'Tooth half of key (moon key)',
+					'Demon tear',
+					'Mokhaiotl waystone',
+					'Clue scroll (elite)'
+				]),
+				items: doomOfMokhaiotlCL,
+				fmtProg: async ({ user }) => {
+					const stats = await user.fetchStats();
+					const deepestDelve = (stats.doom_deepest_delve ?? 0) as number;
+					const deepDelves = (stats.doom_deep_delves ?? 0) as number;
+					const totalDelves = (stats.doom_total_delves ?? 0) as number;
+					return [
+						`Deepest Delve: ${deepestDelve}`,
+						`Deep Delves: ${deepDelves}`,
+						`Total Delves: ${totalDelves}`
+					];
+				}
+			},
+			Yama: {
+				alias: Monsters.Yama.aliases,
+				allItems: uniqueArr([...yamaCL, ...Monsters.Yama.allItems]),
+				items: yamaCL,
+				fmtProg: kcProg(Monsters.Yama)
+			},
 			Zalcano: { items: zalcanoCL, fmtProg: ({ stats }) => `${stats.kcBank[EMonster.ZALCANO] ?? 0} KC` },
 			Zulrah: {
 				alias: Monsters.Zulrah.aliases,
@@ -1229,6 +1304,7 @@ export const allCollectionLogs: ICollection = {
 			},
 			'Castle Wars': {
 				alias: ['cw', 'castle wars'],
+				allItems: resolveItems(['Castle wars ticket', 'Castle wars supply crate']),
 				items: castleWarsCL,
 				isActivity: true,
 				fmtProg: mgProg('castle_wars')
@@ -1304,9 +1380,11 @@ export const allCollectionLogs: ICollection = {
 				isActivity: true,
 				fmtProg: mgProg('mahogany_homes')
 			},
-			///	'Mastering Mixology': {
-			///		items: CollectionLog.MasteringMixology.items
-			///	},
+			'Mastering Mixology': {
+				items: masteringMixologyCL,
+				isActivity: true,
+				fmtProg: mgProg('mastering_mixology')
+			},
 			'Pest Control': {
 				items: pestControlCL,
 				isActivity: true,
@@ -1948,6 +2026,26 @@ export const allCollectionLogs: ICollection = {
 					BSOItem.NIGHTMARE
 				])
 			},
+			'Skrink box': {
+				items: SkrinkBoxTable.allItems,
+				counts: false
+			},
+			'Skrod box': {
+				items: SkrodBoxTable.allItems,
+				counts: false
+			},
+			'Halloween 2026': {
+				alias: ['disco', 'Halloween 2026', 'Disco Bloodbath'],
+				items: uniqueArr([
+					Items.getOrThrow('Skrink box').id,
+					...SkrinkBoxTable.allItems,
+					Items.getOrThrow('Skrod box').id,
+					...SkrodBoxTable.allItems,
+					...DiscoNormalLoot.allItems,
+					Items.getOrThrow("Boo'ala").id
+				]),
+				counts: false
+			},
 			'Halloween Cracker': {
 				items: resolveItems([
 					'Zombie halloween mask',
@@ -2425,7 +2523,8 @@ export async function getCollection(options: {
 						logType === 'sacrifice'
 					),
 					userItems: userCheckBank,
-					counts: attributes.counts ?? true
+					counts: attributes.counts ?? true,
+					fmtProgResult: await resolveFmtProg(attributes.fmtProg, user, minigameScores, userStats)
 				};
 			}
 		}
@@ -2449,6 +2548,21 @@ export async function getCollection(options: {
 	}
 
 	return false;
+}
+
+async function resolveFmtProg(
+	fmtProg: FormatProgressFunction | undefined,
+	user: MUser,
+	minigames: Awaited<ReturnType<MUser['fetchMinigameScores']>>,
+	stats: MUserStats
+): Promise<string | string[] | undefined> {
+	if (!fmtProg) return undefined;
+	return fmtProg({
+		user,
+		getKC: async (id: number) => user.getKC(id),
+		minigames: minigames as any,
+		stats
+	});
 }
 
 export const allCollectionLogsFlat = Object.values(allCollectionLogs).flatMap(i =>

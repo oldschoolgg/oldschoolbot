@@ -199,7 +199,7 @@ export async function coxCommand(
 
 	await Promise.all(
 		degradeables.map(async d => {
-			await degradeItem(d);
+			await degradeItem({ ...d, chargesToDegrade: d.chargesToDegrade * quantity });
 		})
 	);
 

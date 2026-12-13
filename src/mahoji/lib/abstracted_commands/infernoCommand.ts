@@ -18,6 +18,7 @@ import {
 import { percentChance, randInt } from 'node-rng';
 import { Bank, EMonster, type ItemBank, Items, itemID, resolveItems } from 'oldschooljs';
 
+import { MessageBuilder } from '@/discord/MessageBuilder.js';
 import { newChatHeadImage } from '@/lib/canvas/chatHeadImage.js';
 import { BitField } from '@/lib/constants.js';
 import { getSimilarItems } from '@/lib/data/similarItems.js';

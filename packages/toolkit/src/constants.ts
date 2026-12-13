@@ -22,8 +22,8 @@ export enum Emoji {
 	Search = '🔎',
 	FancyLoveheart = '💝',
 	Gift = '🎁',
-	Sad = '<:RSSad:380915244652036097>',
-	Happy = '<:RSHappy:380915244760825857>',
+	Sad = '<:RSSad:1566584259580526657>',
+	Happy = '<:RSHappy:1566584225342300370>',
 	PeepoOSBot = '<:peepoOSBot:601695641088950282>',
 	PeepoSlayer = '<:peepoSlayer:644411576425775104>',
 	PeepoRanger = '<:peepoRanger:663096705746731089>',
@@ -48,21 +48,23 @@ export enum Emoji {
 	MinigameIcon = '<:minigameIcon:630400565070921761>',
 	Warning = '⚠️',
 	Ironman = '<:ironman:626647335900020746>',
+	Seer = '<:seer:924198628191531030>',
 	Firemaking = '<:firemaking:630911040175210518>',
 	Crafting = '<:crafting:630911040460161047>',
 	EasterEgg = '<:easterEgg:695473553314938920>',
 	TzRekJad = '<:Tzrekjad:324127379188613121>',
-	Phoenix = '<:Phoenix:324127378223792129>',
+	Phoenix = '<:Phoenix:1566593746240278538>',
 	TinyTempor = '<:TinyTempor:824483631694217277>',
 	AnimatedFireCape = '<a:FireCape:394692985184583690>',
 	Fletching = '<:fletching:630911040544309258>',
 	Farming = '<:farming:630911040355565599>',
-	Tangleroot = '<:tangleroot:324127378978635778>',
+	Tangleroot = '<:tangleroot:1566593767090299020>',
 	Herblore = '<:herblore:630911040535658496>',
 	Purple = '🟪',
 	Green = '🟩',
 	Blue = '🟦',
 	Orange = '🟧',
+	Special = '✨',
 	Thieving = '<:thieving:630910829352452123>',
 	Hunter = '<:hunter:630911040166559784>',
 	Ely = '<:ely:784453586033049630>',
@@ -85,6 +87,8 @@ export enum Emoji {
 	CombatAchievements = '<:combatAchievements:1145015804040065184>',
 	Stopwatch = '⏱️',
 	Smokey = '<:Smokey:886284971914969149>',
+	Booala = '<:booala:1560671342032846929>',
+	CountNapula = '<:napula:1560671247510147144>',
 	ItemContract = '<:Item_contract:988422348434718812>',
 	// Badges,
 	BigOrangeGem = '<:bigOrangeGem:778418736188489770>',
@@ -111,7 +115,6 @@ export enum Emoji {
 	Invention = '<:Invention:936219232146980874>',
 	BSO = '<:BSO:863823820435619890>',
 	Kuro = '<:kuro:1032277900579319888>',
-	Seer = '<:seer:924198628191531030>',
 	SOTWTrophy = '<:SOTWtrophy:842938096097820693>',
 	ClueScroll = '<:Clue_scroll:365003979840552960>',
 
@@ -123,3 +126,25 @@ export enum Emoji {
 	IronTrophy = '<:IronTrophy:1152881060972085279>',
 	BronzeTrophy = '<:BronzeTrophy:1152881057788592188>'
 }
+
+export const MOD_CHANNELS = {
+	MODERATORS_OTHER: '830145040495411210',
+	MODERATORS: '655880227469131777',
+	ALL_SUPPORT_STAFF: '1482212223085580442',
+	MODERATORS_COMMANDS: '1457789366330986608',
+	CYR_COMMANDS: '1522315320260562992'
+};
+export function isModChannel(channelId: string): boolean {
+	return Object.values(MOD_CHANNELS).includes(channelId);
+}
+
+export const OTHER_CHANNELS = {
+	TESTING_AWARDS: '1195579189714243685',
+	DEVELOPERS: '648196527294251020',
+	BLACKLIST_LOGS: '782459317218967602'
+};
+
+export const CHANNELS: typeof MOD_CHANNELS & typeof OTHER_CHANNELS = {
+	...MOD_CHANNELS,
+	...OTHER_CHANNELS
+};

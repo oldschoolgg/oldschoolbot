@@ -8,7 +8,7 @@ test('Gear - Pet', async () => {
 	await user.update({
 		minion_equippedPet: EItem.HERBI
 	});
-	expect(await user.runCommand('gear', { pet: { unequip: true } })).toContain(
+	expect(await user.runCommand('gear', { pet: { unequip: {} } })).toContain(
 		'picks up their Herbi pet and places it back in their bank'
 	);
 	expect(user.user.minion_equippedPet).toBeNull();

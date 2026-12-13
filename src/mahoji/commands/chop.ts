@@ -1,14 +1,128 @@
+import { BSOItem } from '@/lib/bso/BSOItem.js';
 import { IVY_MAX_TRIP_LENGTH_BOOST } from '@/lib/bso/bsoConstants.js';
+import { getUserChristmas, getUserChristmasSnow, setUserChristmas } from '@/lib/bso/christmas2026.js';
 import { defaultMaintenanceTimestamps, getGlobalGatheringSpeedBonus } from '@/lib/bso/commands/islandUpgrades.js';
 import { InventionID, inventionItemBoost } from '@/lib/bso/skills/invention/inventions.js';
 
-import { formatDuration, increaseNumByPercent, reduceNumByPercent, stringMatches } from '@oldschoolgg/toolkit';
-import { Items, itemID, resolveItems } from 'oldschooljs';
+import { ButtonBuilder, ButtonStyle, collectSingleInteraction, SpecialResponse } from '@oldschoolgg/discord';
+import {
+	formatDuration,
+	increaseNumByPercent,
+	partialMatch,
+	reduceNumByPercent,
+	stringMatches,
+	Time
+} from '@oldschoolgg/toolkit';
+import { Bank, Items, itemID, resolveItems } from 'oldschooljs';
 
+import { chatBoxMessage, isAnimationFormat } from '@/lib/canvas/chatBoxMessage.js';
 import { determineWoodcuttingTime } from '@/lib/skilling/functions/determineWoodcuttingTime.js';
 import Woodcutting from '@/lib/skilling/skills/woodcutting/woodcutting.js';
 import type { WoodcuttingActivityTaskOptions } from '@/lib/types/minions.js';
+import { fetchUserStats } from '@/lib/util/fetchUserStats.js';
 import { formatTripDuration } from '@/lib/util/minionUtils.js';
+
+async function runInfernoAdzeTreeScene(interaction: MInteraction, user: MUser) {
+	const messageIdPrefix = `CHRISTMAS_TREE_${user.id}_`;
+	const interactionDeadline = Date.now() + Time.Second * 45;
+	const animationFormat = isAnimationFormat(user.user.animation_format) ? user.user.animation_format : undefined;
+	const firstHead = await chatBoxMessage({
+		head: 'elf',
+		content: 'You found the perfect tree, with a wonderful personality, and the sweetest eyes....',
+		format: animationFormat
+	});
+	const firstMessage = await interaction.replyWithResponse({
+		content: '',
+		files: [firstHead],
+		components: [
+			new ButtonBuilder()
+				.setCustomId(`${messageIdPrefix}TAKE_HOME`)
+				.setLabel('Take Home')
+				.setEmoji({ name: '🎄' })
+				.setStyle(ButtonStyle.Success)
+		],
+		withResponse: true
+	});
+	if (!firstMessage?.message_id) return SpecialResponse.RespondedManually;
+	const takeHomeTime = interactionDeadline - Date.now();
+	const takeHome =
+		takeHomeTime > 0
+			? await collectSingleInteraction({
+					interaction,
+					messageId: firstMessage.message_id,
+					channelId: interaction.channelId,
+					users: [user.id],
+					timeoutMs: takeHomeTime
+				})
+			: undefined;
+	if (!takeHome) {
+		const quiet = await chatBoxMessage({
+			head: 'elf-sad',
+			content: 'The forest falls silent.',
+			format: animationFormat
+		});
+		await interaction.baseEditReply({ content: '', files: [quiet], clearAttachments: true, components: [] });
+		return SpecialResponse.RespondedManually;
+	}
+	await takeHome.silentButtonAck();
+	await fetchUserStats(user.id);
+	const eventData = getUserChristmas(user);
+	const count = Number(eventData.holly_kills?.count ?? 0) + 1;
+	const last = Date.now();
+	await setUserChristmas(user, { ...eventData, holly_kills: { count, last } });
+	void Logging.logNote({
+		event: 'burned Holly alive',
+		username: user.username ?? 'Unknown',
+		userId: user.id,
+		interaction,
+		messageId: firstMessage.message_id,
+		data: { tree_burn_count: count }
+	}).catch(error => Logging.logError(error));
+	const burnMessage = await chatBoxMessage({
+		head: 'elf-sad',
+		content:
+			'....but your fiery adze left her cremated in a pile of soul ash and dust. You definitely heard a faint, then a shrill scream... finally a soft cry as the flames enveloped her arms and limbs. 💀',
+		format: animationFormat
+	});
+	await user.transactItems({ itemsToAdd: new Bank().add(BSOItem.HOLLY_ASH), collectionLog: true });
+	const oopsMessage = await interaction.followUp({
+		content: '',
+		files: [burnMessage],
+		clearAttachments: true,
+		components: [
+			new ButtonBuilder()
+				.setCustomId(`${messageIdPrefix}OOPS`)
+				.setLabel('Oops')
+				.setEmoji({ name: '💀' })
+				.setStyle(ButtonStyle.Danger)
+		]
+	});
+	const oopsTime = interactionDeadline - Date.now();
+	const oops =
+		oopsTime > 0
+			? await collectSingleInteraction({
+					interaction,
+					messageId: oopsMessage.id,
+					channelId: interaction.channelId,
+					users: [user.id],
+					timeoutMs: oopsTime
+				})
+			: undefined;
+	const silent = await chatBoxMessage({
+		head: 'elf-sad',
+		content: 'The forest falls silent.',
+		format: animationFormat
+	});
+	if (!oops) {
+		await interaction.baseEditReply({ message: oopsMessage, components: [] });
+		await interaction.followUp({ content: '', files: [silent] });
+		return SpecialResponse.RespondedManually;
+	}
+	await oops.silentButtonAck();
+
+	await interaction.followUp({ content: '', files: [silent] });
+	return SpecialResponse.RespondedManually;
+}
 
 const axes = [
 	{
@@ -83,12 +197,16 @@ export const chopCommand = defineCommand({
 			description: 'The tree you want to chop.',
 			required: true,
 			autocomplete: async ({ value }: StringAutoComplete) => {
-				return Woodcutting.Logs.filter(i =>
+				const matches = Woodcutting.Logs.filter(i =>
 					!value ? true : i.name.toLowerCase().includes(value.toLowerCase())
 				).map(i => ({
 					name: i.name,
 					value: i.name
 				}));
+				if (!value || partialMatch(value, 'Tree logs (holiday search)'))
+					matches.unshift({ name: 'Tree logs (holiday search)', value: 'logs' });
+				matches.length = Math.min(matches.length, 25);
+				return matches;
 			}
 		},
 		{
@@ -119,10 +237,11 @@ export const chopCommand = defineCommand({
 			choices: Woodcutting.twitchersGloves.map(i => ({ name: `${i} nest`, value: i }))
 		}
 	],
-	run: async ({ options, user, channelId, rng }) => {
+	run: async ({ options, user, channelId, rng, interaction }) => {
 		const log = Woodcutting.Logs.find(
 			log =>
 				stringMatches(log.name, options.name) ||
+				(log.id === itemID('Logs') && partialMatch(options.name, 'Tree logs (holiday search)')) ||
 				stringMatches(log.name.split(' ')[0], options.name) ||
 				log.aliases?.some(a => stringMatches(a, options.name))
 		);
@@ -149,6 +268,47 @@ export const chopCommand = defineCommand({
 
 		if (twitchers_gloves && !user.hasEquipped("Twitcher's gloves")) {
 			return "You need to have Twitcher's gloves equipped to use them.";
+		}
+
+		let forestRecoveryMessage = false;
+		if (log.id === itemID('Logs') && !user.cl.has(BSOItem.SOLSTICE_TREE)) {
+			const personal = getUserChristmasSnow(user);
+			if (personal >= 250) {
+				await fetchUserStats(user.id);
+				const settings = getUserChristmas(user);
+				const kills = settings.holly_kills as { count: number; last: number } | undefined;
+				const lastKill = kills?.last;
+				const recoveryDuration = Time.Hour * 48 * 2 ** Math.max(0, Number(kills?.count ?? 1) - 1);
+				if (lastKill && Date.now() < lastKill + recoveryDuration) {
+					forestRecoveryMessage = true;
+				} else {
+					const hasInfernoAdze = user.hasEquipped('Inferno adze');
+					const superiorAdze = hasInfernoAdze
+						? null
+						: await inventionItemBoost({
+								user,
+								inventionID: InventionID.SuperiorInfernoAdze,
+								duration: Time.Second * 30
+							});
+					if (hasInfernoAdze || superiorAdze?.success) {
+						return runInfernoAdzeTreeScene(interaction, user);
+					}
+					const duration = rng.randInt(30, 59) * Time.Second;
+					await ActivityManager.startTrip<WoodcuttingActivityTaskOptions>({
+						logID: log.id,
+						userID: user.id,
+						channelId,
+						quantity: 0,
+						forestry: false,
+						duration,
+						fakeDurationMin: duration,
+						fakeDurationMax: duration,
+						christmasTreeSearch: true,
+						type: 'Woodcutting'
+					});
+					return `${user.minionName} is looking for the best tree and will be back soon.`;
+				}
+			}
 		}
 
 		const boosts = [];
@@ -306,14 +466,18 @@ export const chopCommand = defineCommand({
 
 		let response = `${user.minionName} is now chopping ${log.name} until your minion ${
 			quantity ? `chopped ${newQuantity}x or gets tired` : 'is satisfied'
-		}, it'll take ${
+		}, they are expected to finish ${
 			quantity
 				? `between ${formatTripDuration(user, fakeDurationMin)} **and** ${formatTripDuration(user, fakeDurationMax)}`
 				: formatTripDuration(user, duration)
-		} to finish.`;
+		}.`;
 
 		if (boosts.length > 0) {
 			response += `\n\n**Boosts:** ${boosts.join(', ')}.`;
+		}
+		if (forestRecoveryMessage) {
+			response +=
+				'\n\nThe spirit of the forest has been eviscerated. No one is going to Celebirate  this Christmas.';
 		}
 
 		return response;

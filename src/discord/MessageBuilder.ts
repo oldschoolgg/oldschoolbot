@@ -4,7 +4,7 @@ import chatHeadImage, { type HeadKey } from '@/lib/canvas/chatHeadImage.js';
 import { type DrawChestLootImageOptions, drawChestLootImage } from '@/lib/canvas/chestImage.js';
 import { type MakeBankImageOptions, makeBankImage } from '@/lib/util/makeBankImage.js';
 
-export class MessageBuilderClass {
+class MessageBuilderClass {
 	private _message: BaseSendableMessage;
 	private chatHeadImagePromise?: Promise<SendableFile>;
 	private bankImagePromise?: Promise<SendableFile>;
@@ -118,6 +118,8 @@ export class MessageBuilderClass {
 		return this._message;
 	}
 }
+
+export { MessageBuilderClass, MessageBuilderClass as MessageBuilder };
 
 declare global {
 	var MessageBuilder: typeof MessageBuilderClass;

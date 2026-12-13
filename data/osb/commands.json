@@ -1,6 +1,6 @@
 {
-	"hash": "4e6b5f19ee746f8ca06542ac4d142529",
-	"date": "2026-02-20T07:19:34.772Z",
+	"hash": "556e66d08631585335ae44253922a75b",
+	"date": "2026-11-30T21:33:46.263Z",
 	"data": [
 		{
 			"name": "activities",
@@ -145,6 +145,12 @@
 			"subOptions": []
 		},
 		{
+			"name": "delves",
+			"desc": "Send your minion to attempt a delve boss.",
+			"examples": ["/delves doom"],
+			"subOptions": ["doom"]
+		},
+		{
 			"name": "drop",
 			"desc": "Drop items from your bank.",
 			"examples": ["/drop items:10 trout, 5 coal"],
@@ -178,6 +184,7 @@
 				"default_compost",
 				"harvest",
 				"plant",
+				"set_preferred",
 				"tithe_farm"
 			]
 		},
@@ -195,7 +202,7 @@
 		{
 			"name": "fletch",
 			"desc": "Fletch items with the Fletching skill.",
-			"examples": ["/craft name:Onyx necklace"],
+			"examples": ["/fletch name:Shortbow (u)"],
 			"subOptions": []
 		},
 		{
@@ -215,7 +222,7 @@
 		},
 		{
 			"name": "gearpresets",
-			"desc": "Manage, equip, unequip your gear presets.",
+			"desc": "Create, view, edit, equip, or delete gear presets.",
 			"subOptions": ["create", "delete", "edit", "equip", "view"]
 		},
 		{
@@ -225,8 +232,8 @@
 		},
 		{
 			"name": "giveaway",
-			"desc": "Giveaway items from your ban to other players.",
-			"examples": ["/giveaway items:10 trout, 5 coal time:1h"],
+			"desc": "Giveaway items from your bank to other players.",
+			"examples": ["/giveaway start duration:1h items:10 trout, 5 coal"],
 			"subOptions": ["list", "start"]
 		},
 		{
@@ -259,7 +266,7 @@
 		{
 			"name": "kc",
 			"desc": "See your OSRS kc for a monster/boss.",
-			"examples": ["/kc name:General Graardor"],
+			"examples": ["/kc rsn:Magnaboy boss:General Graardor"],
 			"subOptions": []
 		},
 		{
@@ -275,19 +282,22 @@
 		},
 		{
 			"name": "lb",
-			"desc": "Simulate killing monsters.",
+			"desc": "Leaderboards",
 			"subOptions": [
 				"agility_laps",
 				"cl",
 				"clues",
 				"combat_achievements",
+				"delves",
 				"farming_contracts",
+				"giants_foundry",
 				"global",
 				"gp",
 				"hunter_catches",
 				"inferno",
 				"kc",
 				"mastery",
+				"metamorphs",
 				"minigames",
 				"movers",
 				"opens",
@@ -321,7 +331,7 @@
 		{
 			"name": "mass",
 			"desc": "Arrange to mass bosses, killing them as a group.",
-			"examples": ["/mass name:General graardor"],
+			"examples": ["/mass monster:General Graardor"],
 			"subOptions": []
 		},
 		{
@@ -343,10 +353,9 @@
 				"gnome_restaurant",
 				"gotr",
 				"lms",
-				"mage_arena",
-				"mage_arena_2",
 				"mage_training_arena",
 				"mahogany_homes",
+				"mastering_mixology",
 				"nmz",
 				"pest_control",
 				"pyramid_plunder",
@@ -418,7 +427,7 @@
 		{
 			"name": "poh",
 			"desc": "Allows you to access and build in your POH.",
-			"examples": ["/poh build:Demonic throne"],
+			"examples": ["/poh build name:Oak throne"],
 			"subOptions": ["build", "destroy", "items", "mount_item", "view", "wallkit"]
 		},
 		{
@@ -433,7 +442,7 @@
 		},
 		{
 			"name": "raid",
-			"desc": "Send your minion to do raids - CoX or ToB.",
+			"desc": "Raid the Chambers of Xeric, Theatre of Blood, or Tombs of Amascut.",
 			"subOptions": ["cox", "toa", "tob"]
 		},
 		{
@@ -449,12 +458,12 @@
 		{
 			"name": "rp",
 			"desc": "Admin tools second set",
-			"subOptions": ["player", "user_event"]
+			"subOptions": ["player", "roles", "user_event"]
 		},
 		{
 			"name": "runecraft",
 			"desc": "Sends your minion to craft runes with essence, or craft tiaras.",
-			"examples": ["/runecraft"],
+			"examples": ["/runecraft rune:Air rune"],
 			"flags": ["minion", "skilling"],
 			"subOptions": []
 		},
@@ -467,7 +476,7 @@
 		},
 		{
 			"name": "sell",
-			"desc": "Sell items from your bank to the bot for GP.",
+			"desc": "Sell items from your bank for GP or exchange eligible items for rewards.",
 			"examples": ["/sell items:10k trout, 5 coal"],
 			"flags": ["minion"],
 			"subOptions": []
@@ -486,7 +495,7 @@
 		{
 			"name": "smelt",
 			"desc": "Smelt ores/items.",
-			"examples": ["/smelt runite bar", "/smelt runite bar [quantity: 1]"],
+			"examples": ["/smelt name:Bronze bar quantity:1"],
 			"subOptions": []
 		},
 		{
@@ -507,9 +516,17 @@
 			"subOptions": []
 		},
 		{
+			"name": "thanksgiving",
+			"desc": "Help prepare a delightfully spooky Thanksgiving feast.",
+			"subOptions": []
+		},
+		{
 			"name": "tokkulshop",
 			"desc": "Buy or sell items from the Tzhaar shops.",
-			"examples": ["/tokkulshop buy Obsidian platebody", "/tokkulshop sell Chaos rune 5000"],
+			"examples": [
+				"/tokkulshop buy quantity:1 name:Obsidian platebody",
+				"/tokkulshop sell quantity:5000 name:Chaos rune"
+			],
 			"flags": ["minion"],
 			"subOptions": ["buy", "sell"]
 		},
@@ -532,7 +549,7 @@
 		{
 			"name": "use",
 			"desc": "Use items/things.",
-			"examples": ["/use name:Mithril seeds"],
+			"examples": ["/use item:Mithril seeds"],
 			"subOptions": []
 		},
 		{

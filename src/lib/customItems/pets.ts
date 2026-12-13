@@ -672,3 +672,19 @@ setCustomItem(
 	},
 	1_000_000
 );
+
+setCustomItem(
+	73_994,
+	'Shellock Holmes',
+	'Herbi',
+	{ tradeable: false, tradeable_on_ge: false, customItemData: { isPet: true, cantDropFromMysteryBoxes: true } },
+	1
+);
+
+setCustomItem(
+	73_996,
+	'Gobbles',
+	'Herbi',
+	{ tradeable: false, tradeable_on_ge: false, customItemData: { isPet: true, cantDropFromMysteryBoxes: true } },
+	1
+);

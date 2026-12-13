@@ -2,6 +2,7 @@ import { Events, sleep } from '@oldschoolgg/toolkit';
 import { Bank } from 'oldschooljs';
 
 import type { Prisma } from '@/prisma/main.js';
+import { invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import { mahojiParseNumber } from '@/mahoji/mahojiSettings.js';
 
 export const payCommand = defineCommand({
@@ -68,6 +69,8 @@ export const payCommand = defineCommand({
 						isolationLevel: 'RepeatableRead'
 					}
 				);
+				invalidateAutocompleteCache(user.id);
+				invalidateAutocompleteCache(recipient.id);
 				await Promise.all([user.sync(), recipient.sync()]);
 				break;
 			} catch (error) {

@@ -375,8 +375,9 @@ export const allSecondaries = PotionsMixable.flatMap(item => item.inputItems.ite
 	item => !potions.includes(item) && !unfPotions.includes(item) && !herbs.includes(item)
 );
 export const secondaries = [...new Set(allSecondaries)];
+const MixologyPaste = resolveItems(['Mox paste', 'Aga paste', 'Lye paste']);
 
-const herblore = resolveItems([...potions, ...herbs, ...unfPotions, ...secondaries]);
+export const herbloreItems = resolveItems([...potions, ...herbs, ...unfPotions, ...secondaries, ...MixologyPaste]);
 
 const bones = resolveItems([
 	'Bones',
@@ -847,7 +848,7 @@ export const baseFilters: Filterable[] = [
 	{
 		name: 'Herblore',
 		aliases: ['herblore'],
-		items: () => herblore
+		items: () => herbloreItems
 	},
 	{
 		name: 'Herbs',
@@ -1049,7 +1050,11 @@ export const baseFilters: Filterable[] = [
 
 export const filterableTypes = [...baseFilters];
 
-for (const clGroup of Object.values(allCollectionLogs).map(c => c.activities)) {
+// Collection logs and filterables share modules in several worker bundles. A worker can
+// evaluate this module while Collections.ts is still in its import cycle.
+for (const clGroup of Object.values(allCollectionLogs ?? {})
+	.map(c => c?.activities)
+	.filter(Boolean)) {
 	for (const [name, cl] of Object.entries(clGroup)) {
 		const aliasesForThisCL: string[] = [name, ...(cl.alias ?? [])].map(i => i.toLowerCase());
 		const already = filterableTypes.some(t => [...t.aliases, t.name].some(i => aliasesForThisCL.includes(i)));

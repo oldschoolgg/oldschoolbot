@@ -1,4 +1,5 @@
 import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
+import { customPetRolls } from '@/lib/bso/globalDroprates.js';
 
 import assert from 'node:assert';
 import { bold } from '@oldschoolgg/discord';
@@ -48,7 +49,7 @@ export const shadesOfMortonTask: MinionTask = {
 				source: 'ShadesOfMorton'
 			});
 
-			const str = `${user}, Your minion finished oiling ${quantity}x ${recipe.pyreLogs.name} and received ${xpStr}.`;
+			const str = `${user}, Your minion finished oiling ${quantity}x ${recipe.pyreLogs.name}. ${xpStr}.`;
 			return handleTripFinish({ user, channelId, message: str, data, loot: itemsAdded });
 		}
 
@@ -67,10 +68,10 @@ export const shadesOfMortonTask: MinionTask = {
 
 		// Pet droprate gets rarer if using lower tier shades
 		let gotPet = false;
-		const remains = ['Urium', 'Fiyr', 'Asyn', 'Riyl', 'Phrin', 'Loar'];
-		assert(remains.includes(shadeID), `Invalid shadeID: ${shadeID}`);
-		const baseGaryRate = (remains.indexOf(shadeID) + 1) * 1200;
-		const garyDroprate = clAdjustedDroprate(user, 'Gary', baseGaryRate, 1.4);
+		const { shades: remains, baseRate, clIncrease } = customPetRolls.gary;
+		const shadeIndex = remains.findIndex(remain => remain === shadeID);
+		assert(shadeIndex !== -1, `Invalid shadeID: ${shadeID}`);
+		const garyDroprate = clAdjustedDroprate(user, 'Gary', (shadeIndex + 1) * baseRate, clIncrease);
 
 		for (let i = 0; i < quantity; i++) {
 			const rollResult = table.roll();

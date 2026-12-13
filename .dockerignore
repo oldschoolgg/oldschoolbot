@@ -10,3 +10,5 @@ coverage
 .env.local
 data
 **/node_modules/**
+
+packages/cyr-animates/

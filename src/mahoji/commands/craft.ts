@@ -1,3 +1,4 @@
+import { claimChristmasCraftReward } from '@/lib/bso/christmas2026.js';
 import { InventionID, inventionBoosts, inventionItemBoost } from '@/lib/bso/skills/invention/inventions.js';
 
 import { formatDuration, reduceNumByPercent, stringMatches, Time } from '@oldschoolgg/toolkit';
@@ -6,6 +7,7 @@ import { Craftables } from '@/lib/skilling/skills/crafting/craftables/index.js';
 import Tanning from '@/lib/skilling/skills/crafting/craftables/tanning.js';
 import type { CraftingActivityTaskOptions } from '@/lib/types/minions.js';
 import { formatTripDuration } from '@/lib/util/minionUtils.js';
+import { playAct } from '@/mahoji/lib/chatBoxAct.js';
 
 export const craftCommand = defineCommand({
 	name: 'craft',
@@ -38,7 +40,11 @@ export const craftCommand = defineCommand({
 			min_value: 1
 		}
 	],
-	run: async ({ options, user, channelId }) => {
+	run: async ({ options, user, channelId, interaction }) => {
+		const christmasReward = await claimChristmasCraftReward(user, interaction);
+		if (christmasReward) {
+			return playAct({ interaction, user, act: christmasReward });
+		}
 		let { quantity } = options;
 
 		if (options.name.toLowerCase().includes('zenyte') && quantity === null) quantity = 1;

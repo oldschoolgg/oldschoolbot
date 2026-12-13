@@ -1,3 +1,4 @@
+import { christmasDayRewards, getUserChristmas, setUserChristmas } from '@/lib/bso/christmas2026.js';
 import {
 	defaultIslandContributions,
 	defaultIslandUpgrades,
@@ -7,6 +8,7 @@ import {
 	type UpgradeCategory
 } from '@/lib/bso/commands/islandUpgrades.js';
 import { elderRequiredClueCLItems, elderSherlockItems } from '@/lib/bso/elderClueRequirements.js';
+import { ignecarusBISGear } from '@/lib/bso/gear/ignecarusGear.js';
 import { type Nursery, TameSpeciesID, tameFeedableItems } from '@/lib/bso/tames/tames.js';
 
 import { EmbedBuilder, userMention } from '@oldschoolgg/discord';
@@ -430,6 +432,17 @@ async function maxIslandAccount(user: MUser): Promise<string> {
 
 const thingsToReset = [
 	{
+		name: 'Christmas',
+		run: async (user: MUser) => {
+			const collectionLog = user.cl.toJSON();
+			// The 2026 event items occupy this range in customItems/christmas2026.ts.
+			for (let id = 74_100; id <= 74_124; id++) delete collectionLog[id];
+			for (const reward of christmasDayRewards) delete collectionLog[itemID(reward.item)];
+			await user.rawUpdate({ data: { christmas_2026: {} as any, collectionLogBank: collectionLog } });
+			return 'Reset your Christmas 2026 data and collection log items.';
+		}
+	},
+	{
 		name: 'Everything/All',
 		run: async (user: MUser) => {
 			await prisma.slayerTask.deleteMany({ where: { user_id: user.id } }).catch(noOp);
@@ -466,6 +479,15 @@ const thingsToReset = [
 	}
 ];
 
+const allSkillsChoice = {
+	name: 'All skills',
+	value: 'all'
+};
+const skillChoices = Object.values(Skills).map(skill => ({
+	name: skill.name,
+	value: skill.id
+}));
+
 async function setMinigameKC(user: MUser, _minigame: string, kc: number) {
 	const minigame = Minigames.find(m => m.column === _minigame.toLowerCase());
 	if (!minigame) return 'No kc set because invalid minigame.';
@@ -481,7 +503,21 @@ async function setMinigameKC(user: MUser, _minigame: string, kc: number) {
 }
 
 async function setXP(user: MUser, skillName: string, xp: number) {
-	const skill = Object.values(Skills).find(c => c.id === skillName);
+	if (stringMatches(skillName, allSkillsChoice.value) || stringMatches(skillName, allSkillsChoice.name)) {
+		const updates: SafeUserUpdateInput = {};
+		for (const skill of Object.values(Skills)) {
+			updates[`skills_${skill.id}`] = xp;
+		}
+		await user.update(updates);
+		return `Set all skills XP to ${xp}.`;
+	}
+
+	const skill = Object.values(Skills).find(
+		skill =>
+			stringMatches(skill.id, skillName) ||
+			stringMatches(skill.name, skillName) ||
+			skill.aliases.some(alias => stringMatches(alias, skillName))
+	);
 	if (!skill) return 'No xp set because invalid skill.';
 	await user.update({
 		[`skills_${skill.id}`]: xp
@@ -646,7 +682,8 @@ const spawnPresets = [
 	['potions', potionsPreset],
 	['food', foodPreset],
 	['runes', runePreset],
-	['island', islandPreset]
+	['island', islandPreset],
+	['igne', ignecarusBISGear.allItemsBank().add('Heat res. brew', 10_000).add('Heat res. restore', 10_000)]
 ] as const;
 
 const thingsToWipe = [
@@ -660,6 +697,14 @@ const thingsToWipe = [
 	'birdhouses',
 	'giveaways'
 ] as const;
+
+const unspawnableItemIDs = [
+	itemID('Idle idol'),
+	itemID('Trust fund tiara'),
+	itemID('Two of Hearts'),
+	itemID('Count Napula'),
+	itemID('Lazy mystery box')
+];
 
 export const testPotatoCommand = globalConfig.isProduction
 	? null
@@ -733,6 +778,11 @@ export const testPotatoCommand = globalConfig.isProduction
 					options: [
 						{
 							type: 'String',
+							name: 'items',
+							description: 'Spawn many items at once using a bank string.'
+						},
+						{
+							type: 'String',
 							name: 'preset',
 							description: 'Choose from some preset things to spawn.',
 							choices: spawnPresets.map(i => ({ name: i[0], value: i[0] }))
@@ -749,31 +799,40 @@ export const testPotatoCommand = globalConfig.isProduction
 							autocomplete: async ({ value }: StringAutoComplete) => {
 								if (!value)
 									return [{ name: 'Type something!', value: itemID('Twisted bow').toString() }];
-								return Items.filter(item => item.name.toLowerCase().includes(value.toLowerCase())).map(
-									i => ({
-										name: `${i.name} (ID: ${i.id})`,
-										value: i.id.toString()
-									})
-								);
+								return Items.filter(
+									item =>
+										item.name.toLowerCase().includes(value.toLowerCase()) &&
+										!unspawnableItemIDs.includes(item.id)
+								).map(i => ({
+									name: `${i.name} (ID: ${i.id})`,
+									value: i.id.toString()
+								}));
 							}
-						},
-						{
-							type: 'String',
-							name: 'items',
-							description: 'Spawn many items at once using a bank string.'
 						}
 					]
 				},
 				{
 					type: 'Subcommand',
 					name: 'setxp',
-					description: 'Set skill kc.',
+					description: 'Set skill XP.',
 					options: [
 						{
 							type: 'String',
 							name: 'skill',
 							description: 'The skill.',
-							required: true
+							required: true,
+							autocomplete: async ({ value }: StringAutoComplete) => {
+								return [allSkillsChoice, ...skillChoices]
+									.filter(choice => {
+										if (!value) return true;
+										return (
+											stringMatches(choice.name, value) ||
+											stringMatches(choice.value, value) ||
+											choice.name.toLowerCase().includes(value.toLowerCase())
+										);
+									})
+									.slice(0, 25);
+							}
 						},
 						{
 							type: 'Integer',
@@ -781,7 +840,7 @@ export const testPotatoCommand = globalConfig.isProduction
 							description: 'The xp you want.',
 							required: true,
 							min_value: 1,
-							max_value: 200_000_000
+							max_value: MAX_XP
 						}
 					]
 				},
@@ -944,11 +1003,11 @@ export const testPotatoCommand = globalConfig.isProduction
 						{
 							type: 'String',
 							name: 'patch_name',
-							description: 'The patches you want to harvest.',
+							description: 'The patches you want to force grow.',
 							required: true,
 							choices: [
-								{ name: 'Birdhouses', value: 'birdhouses' },
 								{ name: 'All patches', value: 'all' },
+								{ name: 'Birdhouses', value: 'birdhouses' },
 								...farmingPatchNames.map(i => ({ name: i, value: i }))
 							]
 						}
@@ -1198,7 +1257,8 @@ export const testPotatoCommand = globalConfig.isProduction
 							gambling_lockout_expiry: null,
 							last_spawn_box_date: 0,
 							lastSpawnLamp: 0,
-							last_item_contract_date: 0
+							last_item_contract_date: 0,
+							last_bonanza_date: null
 						});
 						await prisma.userStats.upsert({
 							where: {
@@ -1206,13 +1266,14 @@ export const testPotatoCommand = globalConfig.isProduction
 							},
 							update: {
 								last_daily_timestamp: Date.now() - Time.Day,
-								last_tears_of_guthix_timestamp: Date.now() - Time.Day * 2
+								last_tears_of_guthix_timestamp: Date.now() - Time.Day * 10,
+								last_guthixian_cache_timestamp: Date.now() - Time.Day * 2
 							},
 							create: {
 								user_id: BigInt(user.id)
 							}
 						});
-						return 'Reset all your daily/TOG/item contract cooldowns, gambling lockout.';
+						return 'Reset your daily, TOG, bonanza, guthixian cache, item contract cooldowns, gambling lockout.';
 					}
 					if (thing === 'kc') {
 						await user.statsUpdate({
@@ -1355,6 +1416,7 @@ export const testPotatoCommand = globalConfig.isProduction
 							finished_quest_ids: quests.map(q => q.id)
 						}
 					});
+					await setUserChristmas(user, { ...getUserChristmas(user), personalSnow: 1_000 });
 					await giveMaxStats(user);
 					return 'Fully maxed your account, stocked your bank, charged all chargeable items.';
 				}
@@ -1424,8 +1486,15 @@ export const testPotatoCommand = globalConfig.isProduction
 							bankToGive.add(i.id, qty || 1);
 						}
 					}
+					const unspawnableItem = unspawnableItemIDs.find(itemID => bankToGive.has(itemID));
+					if (!user.isAdmin && unspawnableItem)
+						return `${Items.getOrThrow(unspawnableItem).name} cannot be spawned.`;
 
 					await user.addItemsToBank({ items: bankToGive, collectionLog: Boolean(collectionlog) });
+					if (preset === 'igne') {
+						await user.updateGear([{ setup: 'melee', gear: ignecarusBISGear.raw() }]);
+						return `Spawned: ${bankToGive.toString().slice(0, 500)}. Equipped BiS Ignecarus melee gear.`;
+					}
 					return `Spawned: ${bankToGive.toString().slice(0, 500)}.`;
 				}
 
@@ -1478,7 +1547,7 @@ export const testPotatoCommand = globalConfig.isProduction
 					);
 
 					await user.update(updates);
-					return userGrowingProgressStr((await getFarmingInfoFromUser(user)).patchesDetailed);
+					return userGrowingProgressStr((await getFarmingInfoFromUser(user)).patchesDetailed, user);
 				}
 
 				if (options.setslayertask) {

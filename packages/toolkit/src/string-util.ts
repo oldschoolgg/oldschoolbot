@@ -40,24 +40,49 @@ export function miniID(length: number): string {
 }
 
 export function stringSearch(
-	queryString: string,
-	searchSpace: string | string[] | { name: string; alias?: string[]; aliases?: string[] }
+	needle: string,
+	haystack: string | string[] | { name: string; alias?: string[]; aliases?: string[] }
 ): boolean {
-	if (typeof searchSpace === 'string') {
-		return searchSpace.toLowerCase().includes(queryString.toLowerCase());
+	if (typeof haystack === 'string') {
+		return haystack.toLowerCase().includes(needle.toLowerCase());
 	}
 
-	if (Array.isArray(searchSpace)) {
-		return searchSpace.some(i => i.toLowerCase().includes(queryString.toLowerCase()));
+	if (Array.isArray(haystack)) {
+		return haystack.some(i => i.toLowerCase().includes(needle.toLowerCase()));
 	}
 
-	if (searchSpace.name.toLowerCase().includes(queryString.toLowerCase())) return true;
-	if (searchSpace.aliases) {
-		return searchSpace.aliases.some(alias => alias.toLowerCase().includes(queryString.toLowerCase()));
+	if (haystack.name.toLowerCase().includes(needle.toLowerCase())) return true;
+	if (haystack.aliases) {
+		return haystack.aliases.some(alias => alias.toLowerCase().includes(needle.toLowerCase()));
 	}
 
-	if (searchSpace.alias) {
-		return searchSpace.alias.some(alias => alias.toLowerCase().includes(queryString.toLowerCase()));
+	if (haystack.alias) {
+		return haystack.alias.some(alias => alias.toLowerCase().includes(needle.toLowerCase()));
+	}
+
+	return false;
+}
+
+// Useful for autocomplete
+export function partialMatch<T extends { name?: string; alias?: readonly string[]; aliases?: readonly string[] }>(
+	needle: string,
+	haystack: string | string[] | T
+): boolean {
+	if (typeof haystack === 'string') {
+		return cleanString(haystack).includes(cleanString(needle));
+	}
+
+	if (Array.isArray(haystack)) {
+		return haystack.some(i => cleanString(i).includes(cleanString(needle)));
+	}
+
+	if (haystack.name && cleanString(haystack.name).includes(cleanString(needle))) return true;
+	if (haystack.aliases) {
+		return haystack.aliases.some(alias => cleanString(alias).includes(cleanString(needle)));
+	}
+
+	if (haystack.alias) {
+		return haystack.alias.some(alias => cleanString(alias).includes(cleanString(needle)));
 	}
 
 	return false;

@@ -2,6 +2,7 @@ import { UserError } from '@oldschoolgg/toolkit';
 import { omit } from 'remeda';
 
 import type { Prisma } from '@/prisma/main.js';
+import { invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import type { ActivityTaskData, ActivityTaskOptions } from '@/lib/types/minions.js';
 import { isGroupActivity } from '@/lib/util/activityTypeCheck.js';
 
@@ -59,6 +60,7 @@ export default async function addSubTaskToActivityTask(taskToAdd: Omit<ActivityT
 		const createdActivity = await prisma.activity.create({
 			data
 		});
+		invalidateAutocompleteCache(taskToAdd.userID, 'trips');
 		return createdActivity;
 	} catch (err: unknown) {
 		Logging.logError(err as Error, {

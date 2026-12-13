@@ -25,7 +25,7 @@ import {
 	YoungImpling
 } from 'oldschooljs';
 
-import { activity_type_enum } from '@/prisma/main.js';
+import { activity_type_enum } from '@/prisma/main/enums.js';
 import { BitField } from '@/lib/constants.js';
 import type { ActivityTaskData } from '@/lib/types/minions.js';
 import activityInArea, { WorldLocations } from '@/lib/util/activityInArea.js';

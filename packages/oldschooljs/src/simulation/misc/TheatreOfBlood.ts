@@ -156,13 +156,13 @@ export class TheatreOfBloodClass {
 		return loot;
 	}
 
-	public uniqueDecide(team: ParsedMember[]): ParsedMember {
+	public uniqueDecide(team: ParsedMember[], rng: RNGProvider = MathRNG): ParsedMember {
 		const table = new SimpleTable<ParsedMember>();
 		for (const member of team) {
 			table.add(member, member.points);
 		}
 
-		return table.rollOrThrow();
+		return table.rollOrThrow(rng);
 	}
 
 	public complete(_options: TheatreOfBloodOptions): {
@@ -171,9 +171,8 @@ export class TheatreOfBloodClass {
 		totalDeaths: number;
 		teamPoints: number;
 	} {
-		const rng = _options.rng ?? MathRNG;
-		delete _options.rng;
-		const options = JSONClone(_options);
+		const { rng = MathRNG, ...raidOptions } = _options;
+		const options = JSONClone(raidOptions);
 		if (options.team.length < 2 || options.team.length > 4) {
 			throw new Error('Only team sizes of 2-4 are supported in ToB');
 		}
@@ -196,7 +195,7 @@ export class TheatreOfBloodClass {
 		const percentBaseChanceOfUnique = (options.hardMode ? 13 : 11) * (teamPoints / maxPointsTeamCanGet);
 
 		const purpleReceived = rng.percentChance(percentBaseChanceOfUnique);
-		const purpleRecipient = purpleReceived ? this.uniqueDecide(parsedTeam) : null;
+		const purpleRecipient = purpleReceived ? this.uniqueDecide(parsedTeam, rng) : null;
 
 		const lootResult: LootBank = {};
 
@@ -206,7 +205,7 @@ export class TheatreOfBloodClass {
 					options.hardMode ? HardModeUniqueTable.roll(1, { rng }) : ToBUniqueTable.roll(1, { rng })
 				);
 			} else {
-				lootResult[member.id] = this.nonUniqueLoot(member, options.hardMode, member.deaths);
+				lootResult[member.id] = this.nonUniqueLoot(member, options.hardMode, member.deaths, rng);
 			}
 		}
 

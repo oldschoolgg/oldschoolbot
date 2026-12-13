@@ -5,12 +5,15 @@ import { AwakenedDukeSucellus } from './AwakenedDukeSucellus.js';
 import { AwakenedTheLeviathan } from './AwakenedTheLeviathan.js';
 import { AwakenedTheWhisperer } from './AwakenedTheWhisperer.js';
 import { AwakenedVardorvis } from './AwakenedVardorvis.js';
+import { Brutus } from './Brutus.js';
 import { Bryophyta } from './Bryophyta.js';
 import { CommanderZilyana } from './CommanderZilyana.js';
 import { DagannothPrime } from './DagannothPrime.js';
 import { DagannothRex } from './DagannothRex.js';
 import { DagannothSupreme } from './DagannothSupreme.js';
+import { DemonicBrutus } from './DemonicBrutus.js';
 import { DerangedArchaeologist } from './DerangedArchaeologist.js';
+import { DoomOfMokhaiotl } from './DoomOfMokhaiotl.js';
 import { DukeSucellus } from './DukeSucellus.js';
 import { GeneralGraardor } from './GeneralGraardor.js';
 import { GiantMole } from './GiantMole.js';
@@ -31,6 +34,7 @@ import { Vardorvis } from './Vardorvis.js';
 import { Vorkath } from './Vorkath.js';
 import { CorporealBeast } from './wildy/CorporealBeast.js';
 import { allWildyBosses } from './wildy/index.js';
+import { Yama } from './Yama.js';
 import { Zulrah } from './Zulrah.js';
 
 export const allBosses: Record<string, SimpleMonster> = {
@@ -50,6 +54,8 @@ export const allBosses: Record<string, SimpleMonster> = {
 	Kreearra,
 	KrilTsutsaroth,
 	Bryophyta,
+	Brutus,
+	DemonicBrutus,
 	Skotizo,
 	DerangedArchaeologist,
 	PhantomMuspah,
@@ -64,9 +70,11 @@ export const allBosses: Record<string, SimpleMonster> = {
 	Scurrius,
 	TheHueycoatl,
 	Amoxliatl,
+	DoomOfMokhaiotl,
 	Branda,
 	Eldric,
 	RoyalTitans,
+	Yama,
 	...allWildyBosses,
 	...allSlayerBosses
 };

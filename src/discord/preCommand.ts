@@ -69,7 +69,8 @@ export async function preCommand({
 	const inhibitResult = await runInhibitors({
 		user,
 		command,
-		interaction
+		interaction,
+		options
 	});
 	const end = performance.now();
 	Logging.logPerf({

@@ -68,7 +68,7 @@ const FLAVOR_MESSAGES = {
 interface DistilleryRecipe {
 	name: string;
 	output: Item;
-	ingredients: { item: Item; quantity: number }[];
+	ingredients: { item: Item; quantity: number; unfinishedPotion?: Item }[];
 	requiredCatalyst?: Item;
 	catalystQuantity?: number;
 	herbloreLevel: number;
@@ -81,7 +81,11 @@ export const DistilleryRecipes: DistilleryRecipe[] = [
 		name: 'Super Restore',
 		output: Items.getOrThrow('Super restore(4)'),
 		ingredients: [
-			{ item: Items.getOrThrow('Snapdragon'), quantity: 1 },
+			{
+				item: Items.getOrThrow('Snapdragon'),
+				quantity: 1,
+				unfinishedPotion: Items.getOrThrow('Snapdragon potion (unf)')
+			},
 			{ item: Items.getOrThrow("Red spiders' eggs"), quantity: 1 }
 		],
 		herbloreLevel: 110,
@@ -92,7 +96,11 @@ export const DistilleryRecipes: DistilleryRecipe[] = [
 		name: 'Saradomin Brew',
 		output: Items.getOrThrow('Saradomin brew(4)'),
 		ingredients: [
-			{ item: Items.getOrThrow('Toadflax'), quantity: 1 },
+			{
+				item: Items.getOrThrow('Toadflax'),
+				quantity: 1,
+				unfinishedPotion: Items.getOrThrow('Toadflax potion (unf)')
+			},
 			{ item: Items.getOrThrow('Crushed nest'), quantity: 1 }
 		],
 		herbloreLevel: 110,
@@ -117,7 +125,11 @@ export const DistilleryRecipes: DistilleryRecipe[] = [
 			{ item: Items.getOrThrow('Super attack(4)'), quantity: 1 },
 			{ item: Items.getOrThrow('Super defence(4)'), quantity: 1 },
 			{ item: Items.getOrThrow('Super strength(4)'), quantity: 1 },
-			{ item: Items.getOrThrow('Torstol'), quantity: 1 }
+			{
+				item: Items.getOrThrow('Torstol'),
+				quantity: 1,
+				unfinishedPotion: Items.getOrThrow('Torstol potion (unf)')
+			}
 		],
 		herbloreLevel: 115,
 		xpMultiplier: 1.2,
@@ -347,6 +359,18 @@ export async function brimstoneDistilleryStartCommand({
 
 	let coalNeeded = Math.ceil(COAL_PER_DISTILLATION * quantity);
 	let vialsNeeded = quantity;
+	const ingredientsCost = new Bank();
+
+	for (const { item, quantity: perDistillation, unfinishedPotion } of selectedRecipe.ingredients) {
+		let needed = perDistillation * quantity;
+		if (unfinishedPotion) {
+			const potionsToUse = Math.min(needed, user.bank.amount(unfinishedPotion.id));
+			ingredientsCost.add(unfinishedPotion.id, potionsToUse);
+			needed -= potionsToUse;
+			if (!selectedRecipe.requiredCatalyst) vialsNeeded -= potionsToUse;
+		}
+		ingredientsCost.add(item.id, needed);
+	}
 
 	if (user.hasEquippedOrInBank(['Herblore master cape'])) {
 		boosts.push('10% less catalyst usage (Herblore Master Cape)');
@@ -354,16 +378,12 @@ export async function brimstoneDistilleryStartCommand({
 		vialsNeeded = Math.floor(reduceNumByPercent(vialsNeeded, 10));
 	}
 
-	const cost = new Bank().add('Coal', coalNeeded);
+	const cost = ingredientsCost.clone().add('Coal', coalNeeded);
 
 	if (selectedRecipe.requiredCatalyst) {
 		cost.add(selectedRecipe.requiredCatalyst.id, vialsNeeded);
 	} else {
 		cost.add('Vial of water', vialsNeeded);
-	}
-
-	for (const ingredient of selectedRecipe.ingredients) {
-		cost.add(ingredient.item.id, ingredient.quantity * quantity);
 	}
 
 	if (hasEnhancedStamina) {
@@ -392,7 +412,7 @@ export async function brimstoneDistilleryStartCommand({
 	});
 
 	return `${user.minionName} is distilling ${quantity}x ${selectedRecipe.name} for ${formatDuration(duration)}.
-Ingredients: ${selectedRecipe.ingredients.map(i => `${i.quantity * quantity}x ${i.item.name}`).join(', ')}
+Ingredients: ${ingredientsCost}
 Coal: ${coalNeeded}x | ${selectedRecipe.requiredCatalyst ? `${selectedRecipe.requiredCatalyst.name}: ${vialsNeeded}x` : `Vial of water: ${vialsNeeded}x`}
 Boosts: ${boosts.length ? boosts.join(', ') : 'None'}`;
 }

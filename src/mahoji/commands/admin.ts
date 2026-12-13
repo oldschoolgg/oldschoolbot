@@ -1,3 +1,5 @@
+import { getUserChristmas } from '@/lib/bso/christmas2026.js';
+import { CUSTOM_PET_CHANCES_NAME, customPetChancesResponse } from '@/lib/bso/commands/customPetChances.js';
 import {
 	addToLotteryBank,
 	addToLotteryPrizePool,
@@ -18,19 +20,33 @@ import {
 	validateStoredLeaguesTasks,
 	verifyLeaguesTasksForUser
 } from '@/lib/bso/leagues/leagues.js';
+import {
+	FealtyBoxTable,
+	LazyMysteryBoxTable,
+	SkrinkBoxTable,
+	SkrodBoxTable
+} from '@/lib/bso/openables/holidayOpenables.js';
+import { BeachMysteryBoxTable, RoyalMysteryBoxTable } from '@/lib/bso/openables/tables.js';
 import { getLydiaQuote } from '@/lib/bso/summerDays.js';
 
-import { dateFm, EmbedBuilder } from '@oldschoolgg/discord';
+import {
+	ButtonBuilder,
+	ButtonStyle,
+	dateFm,
+	EmbedBuilder,
+	type SpecialResponse,
+	userMention
+} from '@oldschoolgg/discord';
 import type { GearSetup } from '@oldschoolgg/gear';
 import {
 	calcPerHour,
 	calcWhatPercent,
 	cleanString,
 	formatDuration,
+	isModChannel,
 	noOp,
 	notEmpty,
 	sleep,
-	stringMatches,
 	sumArr,
 	Time,
 	uniqueArr
@@ -41,6 +57,12 @@ import { Bank, type ItemBank, Items, toKMB } from 'oldschooljs';
 
 import { economy_transaction_type } from '@/prisma/main/enums.js';
 import type { ClientStorage } from '@/prisma/main.js';
+import {
+	ADMIN_COMMAND_NAME,
+	autocompleteCommandPaths,
+	commandPathIndex,
+	findCommandPath
+} from '@/discord/commands/commandPaths.js';
 import { bulkUpdateCommands, choicesOf, itemOption } from '@/discord/index.js';
 import {
 	bitfieldCanUserManipulate,
@@ -49,12 +71,25 @@ import {
 	listBitFields
 } from '@/lib/bitFieldUtils.js';
 import { giveawayCache } from '@/lib/cache.js';
-import { BadgesEnum, BitField, BitFieldData, badges, Channel, globalConfig, META_CONSTANTS } from '@/lib/constants.js';
+import { canvasToBuffer, createCanvas } from '@/lib/canvas/canvasUtil.js';
+import { OSRSCanvas } from '@/lib/canvas/OSRSCanvas.js';
+import {
+	BadgesEnum,
+	BitField,
+	BitFieldData,
+	badges,
+	Channel,
+	globalConfig,
+	isAdmin as isAdminUser,
+	META_CONSTANTS
+} from '@/lib/constants.js';
 import { customItems } from '@/lib/customItems/util.js';
 import { allDcSet } from '@/lib/data/Collections.js';
 import { GrandExchange } from '@/lib/grandExchange.js';
+import { doMenuWrapper } from '@/lib/menuWrapper.js';
 import { syncCustomPrices } from '@/lib/preStartup.js';
 import { countUsersWithItemInCl } from '@/lib/rawSql.js';
+import { canShadow, shadowSessions } from '@/lib/shadow.js';
 import { sorts } from '@/lib/sorts.js';
 import {
 	runStaffBestowReplenishment,
@@ -62,6 +97,7 @@ import {
 	type StaffGrants,
 	ZStaffGrants
 } from '@/lib/staffBestow.js';
+import { MUserClass } from '@/lib/user/MUser.js';
 import { dmCyrAudit, makeArgAuditFiles, sendCyrCriticalBotLog } from '@/lib/util/cyrAudit.js';
 import { generateGiveawayContent } from '@/lib/util/giveaway.js';
 import { makeBankImage } from '@/lib/util/makeBankImage.js';
@@ -75,8 +111,29 @@ export const gifs = [
 	'https://tenor.com/view/monkey-monito-mask-gif-23036908'
 ];
 
+function containsRestrictedSpawnItems(items: Bank) {
+	const restricted = new Set([
+		...BeachMysteryBoxTable.allItems,
+		...RoyalMysteryBoxTable.allItems,
+		...FealtyBoxTable.allItems,
+		...LazyMysteryBoxTable.allItems,
+		...[
+			'Beach mystery box',
+			'Royal mystery box',
+			'Fealty Mystery Box',
+			'Lazy Mystery Box',
+			'Smokey',
+			'Cob',
+			'Craig',
+			'Hoppy',
+			'Flappy',
+			'Mini Pumpkinhead'
+		].map(name => Items.getOrThrow(name).id)
+	]);
+	return items.itemIDs.some(id => restricted.has(id));
+}
+
 const leaguesTaskNameByID = new Map(allLeagueTasks.map(task => [task.id, task.name] as const));
-const adminGiveItemDestinations = ['Lottery Bank'] as const;
 
 function formatLeaguesTaskList(taskIDs: number[]) {
 	if (taskIDs.length === 0) return 'None';
@@ -219,6 +276,111 @@ function findDiscontinuedStaffBestowItems(schedule: StaffGrants) {
 }
 
 const adminRunnableCommands: AdminRunnableCommand[] = [
+	{
+		name: 'award_past_snowy_boxes',
+		description:
+			'Award Snowy mystery boxes from each userâ€™s recorded Christmas snow and mark the one-time grant complete.',
+		args: [],
+		run: async ({ adminUser, rng }) => {
+			if (!adminUser.isAdmin) return 'You must be an admin to run this command.';
+
+			const users = await prisma.$queryRaw<
+				{ id: string; personalSnow: number; christmasData: Record<string, unknown> }[]
+			>`SELECT id,
+				COALESCE((christmas_2026->>'personalSnow')::numeric, 0)::float8 AS "personalSnow",
+				christmas_2026 AS "christmasData"
+			FROM users
+			WHERE COALESCE((christmas_2026->>'personalSnow')::numeric, 0) > 9`;
+			const winners: { user: MUser; qty: number }[] = [];
+			for (const row of users) {
+				const snow = Number(row.personalSnow);
+				const minutes = Math.ceil((snow * 60) / 7.2);
+				let boxQuantity = 0;
+				for (let i = 0; i < minutes; i++) if (rng.roll(50 * 60)) boxQuantity++;
+
+				if (boxQuantity > 0) {
+					const user = await mUserFetch(row.id);
+					await user.transactItems({
+						itemsToAdd: new Bank().add('Snowy mystery box', boxQuantity),
+						collectionLog: true
+					});
+					winners.push({ user, qty: boxQuantity });
+				}
+			}
+			if (winners.length === 0) return 'No users won a Snowy mystery box.';
+			const report = winners
+				.map(
+					({ user, qty }) => `Awarded ${userMention(user.id)} ${qty}x Snowy mystery box${qty > 1 ? 'es' : ''}`
+				)
+				.join('\n');
+			return report.length <= 1900
+				? report
+				: {
+						content: `Awarded ${winners.length.toLocaleString()} users; full winner list attached.`,
+						files: [{ name: 'snowy-mystery-box-winners.txt', buffer: Buffer.from(report) }]
+					};
+		}
+	},
+	{
+		name: 'tax_gp',
+		description: 'Tax eligible users by a percentage while preserving the configured GP floor.',
+		args: [
+			{
+				name: 'taxPercent',
+				description: 'Tax rate as a decimal percentage, from 0 through 0.02 (for example, 0.005).',
+				required: true
+			},
+			{
+				name: 'taxFloor',
+				description: 'Minimum GP balance after tax; at least 1,000,000.',
+				required: false
+			}
+		],
+		run: async ({ arg1, arg2, adminUser }) => {
+			if (!adminUser.isAdmin && !adminUser.isGameHacker) return 'You must be an admin or game hacker to tax GP.';
+			if (!arg1) return 'taxPercent is required.';
+
+			const taxPercent = Number(arg1);
+			if (!Number.isFinite(taxPercent) || taxPercent < 0 || taxPercent > 0.02) {
+				return 'taxPercent must be a decimal from 0 through 0.02.';
+			}
+			if (arg2 && (!/^\d+$/.test(arg2) || BigInt(arg2) < 1_000_000n)) {
+				return 'taxFloor must be a whole number of at least 1,000,000 GP.';
+			}
+			const taxFloor = arg2 ? BigInt(arg2) : 1_000_000_000n;
+
+			const rows = await prisma.$queryRaw<{ user_id: string; amount: bigint }[]>`
+				WITH eligible AS (
+					SELECT id, "GP" AS pre_tax_gp, floor("GP" * ${taxPercent}::numeric)::bigint AS amount
+					FROM users
+					WHERE "GP" > ${taxFloor}::numeric / (1 - ${taxPercent}::numeric)
+				), taxed AS (
+					UPDATE users AS u
+					SET "GP" = u."GP" - eligible.amount
+					FROM eligible
+					WHERE u.id = eligible.id
+					RETURNING u.id, u."GP" AS post_tax_gp
+				)
+				INSERT INTO gp_tax_history (
+					user_id, instance_id, tax_percent, tax_floor, pre_tax_gp, post_tax_gp, amount
+				)
+				SELECT
+					taxed.id,
+					${globalConfig.clientID},
+					${taxPercent}::numeric,
+					${taxFloor},
+					eligible.pre_tax_gp,
+					taxed.post_tax_gp,
+					eligible.amount
+				FROM taxed
+				JOIN eligible ON eligible.id = taxed.id
+				RETURNING user_id, amount;
+			`;
+
+			const totalTaxed = rows.reduce((total, row) => total + row.amount, 0n);
+			return `Taxed ${rows.length.toLocaleString()} users for ${totalTaxed.toLocaleString()} GP.`;
+		}
+	},
 	{
 		name: 'show_bestow_bank',
 		args: [
@@ -392,7 +554,8 @@ const adminRunnableCommands: AdminRunnableCommand[] = [
 			}
 		],
 		run: async ({ arg1, adminUser }) => {
-			if (!adminUser.isAdmin) return 'You must be the owner to reset the grand exchange.';
+			if (!adminUser.isAdmin && !adminUser.isGameHacker)
+				return 'You must be an admin or game hacker to reset the grand exchange.';
 			if (globalConfig.isProduction) {
 				return 'You cannot reset the grand exchange on production no matter who you are.';
 			}
@@ -531,9 +694,160 @@ async function getAllTradedItems(giveUniques = false) {
 interface ViewableThing {
 	name: string;
 	choices?: string[];
-	run: (clientSettings: ClientStorage, _choice?: String, user?: MUser) => Promise<Bank | SendableMessage>;
+	requirements?: false | BitField[] | ((user: MUser) => boolean);
+	run: (
+		clientSettings: ClientStorage,
+		_choice?: String,
+		user?: MUser,
+		rng?: RNGProvider,
+		interaction?: MInteraction
+	) => Promise<Bank | SendableMessage | SpecialResponse>;
 }
+
+async function generateDiscoPreviewImage(): Promise<SendableFile> {
+	const sections = [
+		{ name: 'Lazy mystery box', table: LazyMysteryBoxTable },
+		{ name: 'Skrink Box', table: SkrinkBoxTable },
+		{ name: 'Skrod Box', table: SkrodBoxTable }
+	];
+	const maxItems = Math.max(...sections.map(section => section.table.allItems.length));
+	const padding = 20;
+	const cellWidth = 148;
+	const sectionWidth = maxItems * cellWidth;
+	const headerHeight = 48;
+	const itemHeight = 132;
+	const sectionHeight = headerHeight + itemHeight;
+	const canvas = createCanvas(sectionWidth + padding * 2, sectionHeight * sections.length + padding * 2);
+	const ctx = canvas.getContext('2d');
+	ctx.imageSmoothingEnabled = false;
+
+	ctx.fillStyle = '#151020';
+	ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+	for (const [sectionIndex, section] of sections.entries()) {
+		const y = padding + sectionIndex * sectionHeight;
+		ctx.fillStyle = sectionIndex === 0 ? '#362051' : sectionIndex === 1 ? '#1d4052' : '#542734';
+		ctx.fillRect(padding, y, sectionWidth, headerHeight);
+		ctx.fillStyle = '#241d2d';
+		ctx.fillRect(padding, y + headerHeight, sectionWidth, itemHeight);
+		ctx.fillStyle = '#ffffff';
+		ctx.font = 'bold 24px sans-serif';
+		ctx.textAlign = 'center';
+		ctx.textBaseline = 'middle';
+		ctx.fillText(section.name, canvas.width / 2, y + headerHeight / 2);
+
+		for (const [itemIndex, itemID] of section.table.allItems.entries()) {
+			const item = Items.getOrThrow(itemID);
+			const x = padding + itemIndex * cellWidth;
+			const image = await OSRSCanvas.getItemImage({ itemID });
+			const iconSize = 72;
+			ctx.drawImage(image, x + (cellWidth - iconSize) / 2, y + headerHeight + 10, iconSize, iconSize);
+			ctx.fillStyle = '#ffffff';
+			ctx.font = '15px sans-serif';
+			const words = item.name.split(' ');
+			const lines: string[] = [];
+			for (const word of words) {
+				const line = lines.at(-1);
+				if (!line || ctx.measureText(`${line} ${word}`).width > cellWidth - 10) lines.push(word);
+				else lines[lines.length - 1] = `${line} ${word}`;
+			}
+			for (const [lineIndex, line] of lines.entries()) {
+				ctx.fillText(line, x + cellWidth / 2, y + headerHeight + 96 + lineIndex * 17);
+			}
+		}
+	}
+
+	return { buffer: await canvasToBuffer(canvas), name: 'disco-preview.png' };
+}
+
+async function gpLb(interaction: MInteraction) {
+	const users = (
+		await prisma.$queryRawUnsafe<{ id: string; GP: number }[]>(
+			`SELECT "id"::text as id, "GP"
+			 FROM users
+			 WHERE "GP" > 1000000
+			 ORDER BY "GP" DESC
+			 LIMIT 100;`
+		)
+	).map(res => ({ id: res.id, score: Number(res.GP) }));
+	return doMenuWrapper({
+		limit: 100,
+		pageSize: 20,
+		ironmanOnly: false,
+		interaction,
+		users,
+		title: 'GP Leaderboard',
+		formatter: val => `${val.toLocaleString()} GP`
+	});
+}
+
 const viewableThings: ViewableThing[] = [
+	{
+		name: 'Christmas Snow Contributors',
+		run: async () => {
+			const users = (await prisma.user.findMany())
+				.map(row => ({ id: row.id, snow: Number(getUserChristmas(new MUserClass(row)).personalSnow ?? 0) }))
+				.filter(row => row.snow > 0)
+				.sort((a, b) => b.snow - a.snow || a.id.localeCompare(b.id))
+				.slice(0, 30);
+			if (!users.length) return { content: 'No Christmas snow contributions recorded yet.' };
+			return {
+				content: `**Top Christmas snow contributors**\n${users.map((entry, index) => `${index + 1}. <@${entry.id}> â€” ${entry.snow.toLocaleString()} snow`).join('\n')}`,
+				allowedMentions: { parse: [] }
+			};
+		}
+	},
+	{
+		name: CUSTOM_PET_CHANCES_NAME,
+		requirements: false,
+		run: async (_clientSettings, choice) => {
+			const value = choice?.trim() ?? '';
+			const targetId = /^<@!?(\d+)>$/.exec(value)?.[1] ?? value;
+			if (!isValidDiscordSnowflake(targetId)) {
+				return { content: 'Enter a user ID or mention in the choice option.', ephemeral: true };
+			}
+			const target = await prisma.user.findUnique({ where: { id: targetId } });
+			if (!target) return { content: 'User not found.', ephemeral: true };
+			const { admFancyRates } = await ClientSettings.getExtraSettings();
+			return customPetChancesResponse(new MUserClass(target), admFancyRates, true, true);
+		}
+	},
+	{
+		name: 'Total Banks From All Blacklisted Players',
+		run: async () => {
+			const blacklisted = await roboChimpClient.blacklistedEntity.findMany({
+				where: { type: 'user' },
+				select: { id: true }
+			});
+			const users = await prisma.user.findMany({
+				where: { id: { in: blacklisted.map(({ id }) => String(id)) } },
+				select: { GP: true, bank: true }
+			});
+			const totalBank = new Bank();
+			let totalGP = 0n;
+			for (const user of users) {
+				totalBank.add(user.bank as ItemBank);
+				totalGP += user.GP;
+			}
+			if (totalGP > BigInt(Number.MAX_SAFE_INTEGER) || totalGP < BigInt(Number.MIN_SAFE_INTEGER)) {
+				throw new Error("Blacklisted players' GP exceeds the safe integer range.");
+			}
+			totalBank.add('Coins', Number(totalGP));
+			return { files: [await makeBankImage({ bank: totalBank, title: "Blacklisted Players' Bank" })] };
+		}
+	},
+	{
+		name: 'GP Leaderboard',
+		requirements: false,
+		run: async (_clientSettings, _choice, _user, _rng, interaction) => {
+			if (!interaction) return 'Unable to find the interaction.';
+			return gpLb(interaction);
+		}
+	},
+	{
+		name: 'Disco Preview',
+		run: async () => ({ files: [await generateDiscoPreviewImage()] })
+	},
 	{
 		name: 'Lydia Quote',
 		run: async () => {
@@ -651,6 +965,7 @@ AND ("gear.melee" IS NOT NULL OR
 	},
 	{
 		name: 'Economy Bank',
+		requirements: [BitField.Boring],
 		run: async () => {
 			const [blowpipeRes, totalGP, result] = await prisma.$transaction([
 				prisma.$queryRawUnsafe<
@@ -698,6 +1013,7 @@ WHERE blowpipe iS NOT NULL and (blowpipe->>'dartQuantity')::int != 0;`),
 	},
 	{
 		name: 'Most Active',
+		requirements: false,
 		run: async () => {
 			const res = await prisma.$queryRawUnsafe<{ num: number; username: string }[]>(`
 SELECT sum(duration)::int as num, "users"."username", user_id
@@ -876,6 +1192,67 @@ export const adminCommand = defineCommand({
 	guildId: globalConfig.supportServerID,
 	options: [
 		{
+			type: 'SubcommandGroup',
+			name: 'shadow',
+			description: 'Manage staff shadow sessions.',
+			options: [
+				{
+					type: 'Subcommand',
+					name: 'shadow',
+					description: 'Shadow a user, or end your session.',
+					options: [
+						{ type: 'User', name: 'target', description: 'User to shadow.', required: false },
+						{
+							type: 'Boolean',
+							name: 'covert',
+							description: 'Make shadow notices ephemeral.',
+							required: false
+						},
+						{
+							type: 'Boolean',
+							name: 'staff_permissions',
+							description: 'Use your Discord server permissions.',
+							required: false
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'unshadow',
+					description: 'End a staff shadow session.',
+					options: [
+						{
+							type: 'User',
+							name: 'user',
+							description: 'Staff member whose session to end.',
+							required: false
+						}
+					]
+				}
+			]
+		},
+		{
+			type: 'Subcommand',
+			name: 'test_big_message',
+			description: 'Test delivery of a long command response.',
+			options: [
+				{
+					type: 'Boolean',
+					name: 'ephemeral',
+					description: 'Make the returned message ephemeral.',
+					required: false
+				},
+				{ type: 'Boolean', name: 'confirm', description: 'Ask for confirmation first.', required: false },
+				{ type: 'Boolean', name: 'reply', description: 'Reply before returning.', required: false },
+				{
+					type: 'Boolean',
+					name: 'reply_ephemeral',
+					description: 'Reply ephemerally before returning.',
+					required: false
+				}
+			]
+		},
+		{
 			type: 'Subcommand',
 			name: 'shut_down',
 			description: 'Shut down the bot without rebooting.'
@@ -971,26 +1348,21 @@ export const adminCommand = defineCommand({
 				{
 					type: 'String',
 					name: 'disable',
-					description: 'The command to disable',
+					description: 'The command path to disable, such as gear:pet:change',
 					required: false,
 					autocomplete: async ({ value }: StringAutoComplete) => {
 						const disabledCommands = await Cache.getDisabledCommands();
-						return globalClient.allCommands
-							.filter(i => !disabledCommands.includes(i.name))
-							.filter(i => (!value ? true : i.name.toLowerCase().includes(value.toLowerCase())))
-							.map(i => ({ name: i.name, value: i.name }));
+						return autocompleteCommandPaths(commandPathIndex, value, disabledCommands, 'disable');
 					}
 				},
 				{
 					type: 'String',
 					name: 'enable',
-					description: 'The command to enable',
+					description: 'The command path to enable, such as gear:pet:change',
 					required: false,
-					autocomplete: async () => {
+					autocomplete: async ({ value }: StringAutoComplete) => {
 						const disabledCommands = await Cache.getDisabledCommands();
-						return globalClient.allCommands
-							.filter(i => disabledCommands.includes(i.name))
-							.map(i => ({ name: i.name, value: i.name }));
+						return autocompleteCommandPaths(commandPathIndex, value, disabledCommands, 'enable');
 					}
 				}
 			]
@@ -1085,6 +1457,12 @@ export const adminCommand = defineCommand({
 					description: 'The choices',
 					required: false,
 					choices: viewableThings.filter(thing => thing.choices).flatMap(thing => choicesOf(thing.choices!))
+				},
+				{
+					type: 'String',
+					name: 'choice',
+					description: 'User ID or mention for Custom Pet Chances.',
+					required: false
 				}
 			]
 		},
@@ -1133,23 +1511,16 @@ export const adminCommand = defineCommand({
 			description: 'Spawn items for a user',
 			options: [
 				{
+					type: 'User',
+					name: 'user',
+					description: 'The user',
+					required: true
+				},
+				{
 					type: 'String',
 					name: 'items',
 					description: 'The items to give',
 					required: true
-				},
-				{
-					type: 'User',
-					name: 'user',
-					description: 'The user',
-					required: false
-				},
-				{
-					type: 'String',
-					name: 'destination',
-					description: 'Where to send the items',
-					required: false,
-					choices: choicesOf(adminGiveItemDestinations)
 				},
 				{
 					type: 'String',
@@ -1173,6 +1544,31 @@ export const adminCommand = defineCommand({
 					type: 'Boolean',
 					name: 'spawn',
 					description: "If true, don't remove the items from your bank first"
+				}
+			]
+		},
+		{
+			type: 'SubcommandGroup',
+			name: 'lottery',
+			description: 'Admin lottery commands.',
+			options: [
+				{
+					type: 'Subcommand',
+					name: 'spawn',
+					description: 'Spawn items for the lottery.',
+					options: [
+						{
+							type: 'String',
+							name: 'items',
+							description: 'The items to give',
+							required: true
+						},
+						{
+							type: 'User',
+							name: 'user',
+							description: 'The user'
+						}
+					]
 				}
 			]
 		},
@@ -1252,14 +1648,79 @@ export const adminCommand = defineCommand({
 		}
 	],
 	run: async ({ options, userId, interaction, guildId, rng }) => {
-		await interaction.defer();
+		const viewingCustomPetChances = options.view?.thing === CUSTOM_PET_CHANCES_NAME;
+		if (!viewingCustomPetChances) {
+			await interaction.defer({
+				ephemeral: Boolean(options.shadow || options.test_big_message?.reply_ephemeral)
+			});
+		}
 
 		const adminUser = await mUserFetch(userId);
 		const isAdmin = adminUser.isAdmin;
 		const isMod = isAdmin || adminUser.isMod;
 		const isGameHacker = isAdmin || (adminUser.isMod && adminUser.isGameHacker);
+		if (viewingCustomPetChances && !isAdmin) {
+			return adminUser.isGameHacker
+				? { content: "We're trying not to devalue Patreon tiers :)", ephemeral: true }
+				: gifs[2];
+		}
+		if (options.leagues && !adminUser.isAdmin) {
+			return 'Leagues tools still need a lot of work, and I want to avoid making anything worse while we confirm their full impact. Thanks for understanding.';
+		}
 		if (!guildId || !isMod || (globalConfig.isProduction && guildId.toString() !== globalConfig.supportServerID)) {
 			return rng.pick(gifs);
+		}
+		if (options.shadow) {
+			const end = options.shadow.unshadow;
+			const start = options.shadow.shadow;
+			const targetId = end?.user?.user.id ?? (!start?.target ? userId : undefined);
+			if (targetId) {
+				const removed = shadowSessions.delete(targetId);
+				return { content: removed ? 'Shadow session ended.' : 'No active shadow session.', ephemeral: true };
+			}
+			if (start?.target) {
+				const target = await mUserFetch(start.target.user.id);
+				if (!canShadow(adminUser, target)) return { content: 'You cannot shadow this user.', ephemeral: true };
+				shadowSessions.set(userId, {
+					staffId: userId,
+					targetId: target.id,
+					covert: start.covert ?? false,
+					staffPermissions: start.staff_permissions ?? false
+				});
+				return { content: `Now shadowing ${start.target.user.username}.`, ephemeral: true };
+			}
+		}
+		if (viewingCustomPetChances) await interaction.defer({ ephemeral: true });
+
+		if (options.test_big_message) {
+			if (!isAdmin) return 'Only admins can use this command.';
+			const test = options.test_big_message;
+			if (test.confirm) await interaction.confirmation('Confirm the long message delivery test.');
+			if (test.reply || test.reply_ephemeral) await interaction.reply('Initial test reply.');
+			let content = 'Rune dragon cabbage goblin adventurer. '.repeat(140).slice(0, 5000);
+			for (const [offset, marker] of [
+				[0, '11111111111'],
+				[2200, '2222222222'],
+				[4300, '33333333']
+			] as const) {
+				content = content.slice(0, offset) + marker + content.slice(offset + marker.length);
+			}
+			return {
+				content,
+				ephemeral: test.ephemeral === true,
+				files: [{ name: 'test.txt', buffer: Buffer.from('Test attachment.') }],
+				embeds: [new EmbedBuilder().setDescription('Test embed.')],
+				components: [
+					new ButtonBuilder()
+						.setCustomId('TEST_BIG_MESSAGE_ONE')
+						.setLabel('One')
+						.setStyle(ButtonStyle.Primary),
+					new ButtonBuilder()
+						.setCustomId('TEST_BIG_MESSAGE_TWO')
+						.setLabel('Two')
+						.setStyle(ButtonStyle.Secondary)
+				]
+			};
 		}
 
 		/**
@@ -1326,30 +1787,18 @@ export const adminCommand = defineCommand({
 		}
 
 		if (options.command) {
-			const { disable } = options.command;
-			const { enable } = options.command;
-
-			const currentDisabledCommands = await Cache.getDisabledCommands();
-
-			const command = globalClient.allCommands.find(c => stringMatches(c.name, disable ?? enable ?? '-'));
-			if (!command) return "That's not a valid command.";
-
-			if (disable) {
-				if (currentDisabledCommands.includes(command.name)) {
-					return 'That command is already disabled.';
-				}
-				const newDisabled = uniqueArr([...currentDisabledCommands, command.name.toLowerCase()]);
-				await Cache.setDisabledCommands(newDisabled);
-				return `Disabled \`${command.name}\`.`;
+			const { disable, enable } = options.command;
+			if ((disable === undefined) === (enable === undefined)) return 'Specify either enable or disable.';
+			const path = (disable ?? enable ?? '').trim().toLowerCase();
+			if (path === ADMIN_COMMAND_NAME || path.startsWith(`${ADMIN_COMMAND_NAME}:`)) {
+				return 'The `/admin` command and its subcommands are always enabled.';
 			}
-			if (enable) {
-				if (!currentDisabledCommands.includes(command.name)) {
-					return 'That command is not disabled.';
-				}
-				await Cache.setDisabledCommands(currentDisabledCommands.filter(i => i !== command.name.toLowerCase()));
-				return `Enabled \`${command.name}\`.`;
-			}
-			return 'Invalid.';
+			if (!findCommandPath(commandPathIndex, path)) return "That's not a valid command path.";
+
+			const disabling = disable !== undefined;
+			const changed = await Cache.setCommandDisabled(path, disabling);
+			if (!changed) return `\`${path}\` is already ${disabling ? 'disabled' : 'enabled'}.`;
+			return `${disabling ? 'Disabled' : 'Enabled'} \`${path}\`.`;
 		}
 		if (options.set_price) {
 			const item = Items.getItem(options.set_price.item);
@@ -1411,44 +1860,40 @@ ${META_CONSTANTS.RENDERED_STR}`
 			if (!isGameHacker) {
 				return rng.pick(gifs);
 			}
-			if (globalConfig.isProduction && !isAdmin && interaction.channelId !== Channel.CyrCommandsChannel) {
-				return `You can only use this command in <#${Channel.CyrCommandsChannel}>.`;
-			}
 			const items = parseBank({ inputStr: options.give_items.items, noDuplicateItems: true });
 			if (items.length === 0) return 'No items were given.';
 			const itemErrors = items.validate();
 			if (itemErrors.length > 0) return `Invalid items: ${itemErrors.join(', ')}`;
+			const targetUser = await mUserFetch(options.give_items.user.user.id);
+			await interaction.confirmation(
+				`Are you sure you want to give ${items} to ${targetUser.usernameOrMention}?`
+			);
+			const auditMessage = {
+				content: `${adminUser.logName} sent \`${items}\` to ${targetUser.logName} for ${
+					options.give_items.reason ?? 'No reason'
+				}`
+			};
+			await globalClient.sendMessage(Channel.BotLogs, auditMessage);
+			await dmCyrAudit(auditMessage.content);
 
-			const destination = options.give_items.destination;
-			const targetUser = options.give_items.user ? await mUserFetch(options.give_items.user.user.id) : null;
+			await targetUser.addItemsToBank({ items, collectionLog: false });
+			return `Gave ${items} to ${targetUser.mention}`;
+		}
 
-			if (!destination) {
-				if (!targetUser) return 'You need to specify a user or a destination.';
-				await interaction.confirmation(
-					`Are you sure you want to give ${items} to ${targetUser.usernameOrMention}?`
-				);
-				const auditMessage = {
-					content: `${adminUser.logName} sent \`${items}\` to ${targetUser.logName} for ${
-						options.give_items.reason ?? 'No reason'
-					}`
-				};
-				await globalClient.sendMessage(Channel.BotLogs, auditMessage);
-				await dmCyrAudit(auditMessage.content);
-
-				await targetUser.addItemsToBank({ items, collectionLog: false });
-				return `Gave ${items} to ${targetUser.mention}`;
-			}
-
-			if (destination !== 'Lottery Bank') return 'Invalid destination.';
+		if (options.lottery?.spawn) {
+			if (!isGameHacker) return rng.pick(gifs);
+			const items = parseBank({ inputStr: options.lottery.spawn.items, noDuplicateItems: true });
+			if (items.length === 0) return 'No items were given.';
+			const itemErrors = items.validate();
+			if (itemErrors.length > 0) return `Invalid items: ${itemErrors.join(', ')}`;
+			const targetUser = options.lottery.spawn.user ? await mUserFetch(options.lottery.spawn.user.user.id) : null;
 
 			const targetDescription = targetUser
 				? `${targetUser.usernameOrMention}'s lottery input`
 				: 'the lottery bank';
 			await interaction.confirmation(`Are you sure you want to add ${items} to ${targetDescription}?`);
 			const auditMessage = {
-				content: `${adminUser.logName} sent \`${items}\` to ${targetUser?.logName ?? 'the lottery bank'} for ${
-					options.give_items.reason ?? 'No reason'
-				}`
+				content: `${adminUser.logName} sent \`${items}\` to ${targetUser?.logName ?? 'the lottery bank'} for No reason`
 			};
 			await globalClient.sendMessage(Channel.BotLogs, auditMessage);
 			await dmCyrAudit(auditMessage.content);
@@ -1461,23 +1906,39 @@ ${META_CONSTANTS.RENDERED_STR}`
 			return `Added ${items} to ${targetDescription}.`;
 		}
 
+		if (options.sync_commands) {
+			await interaction.defer({ ephemeral: true });
+			await bulkUpdateCommands();
+			return 'Done.';
+		}
+
 		/**
 		 *
 		 * Admin Only Commands
 		 *
 		 */
-		if (!isGameHacker) {
-			return rng.pick(gifs);
-		}
-
-		if (options.sync_commands) {
-			await bulkUpdateCommands();
-			return 'Done.';
-		}
-
 		if (options.view) {
+			const defaultRequirements: undefined | false | BitField[] | ((user: MUser) => boolean) = user =>
+				isAdminUser(user.id);
 			const thing = viewableThings.find(i => i.name === options.view?.thing);
 			if (!thing) return 'Invalid';
+			const requirements = thing.requirements ?? defaultRequirements;
+			if (
+				requirements &&
+				(Array.isArray(requirements)
+					? !requirements.every(bit => adminUser.bitfield.includes(bit))
+					: typeof requirements === 'function' && !requirements(adminUser))
+			) {
+				return 'You do not meet the requirements to view this.';
+			}
+			if (thing.name === 'GP Leaderboard') {
+				if (!isModChannel(interaction.channelId)) {
+					if (!isAdminUser(userId)) return 'Please only use this in moderator channels';
+					await interaction.confirmation(
+						'This is a protected command are you sure you want to view it here?'
+					);
+				}
+			}
 			if (!isAdmin) {
 				await dmCyrAudit(
 					`${adminUser.logName} ran /admin view ${thing.name} in channel ${interaction.channelId}. Choices: ${
@@ -1486,13 +1947,18 @@ ${META_CONSTANTS.RENDERED_STR}`
 				);
 			}
 			const clientSettings = await ClientSettings.fetch();
-			const res = await thing.run(clientSettings, options.view.choices, adminUser);
+			const choice = viewingCustomPetChances ? options.view.choice : options.view.choices;
+			const res = await thing.run(clientSettings, choice, adminUser, rng, interaction);
 			if (!(res instanceof Bank)) return res;
 			return new MessageBuilder().addBankImage({
 				bank: res,
 				title: thing.name,
 				flags: thing.name === 'All Equipped Items' ? { sort: 'name' } : undefined
 			});
+		}
+
+		if (!isGameHacker) {
+			return rng.pick(gifs);
 		}
 
 		if (options.run) {
@@ -1517,14 +1983,18 @@ ${META_CONSTANTS.RENDERED_STR}`
 				rng
 			});
 		}
-		if (!isAdmin) {
-			return rng.pick(gifs);
-		}
-
 		if (options.bury_in_sand) {
 			const itemsToBury = parseBank({ inputStr: options.bury_in_sand.items, noDuplicateItems: true });
 			const shouldSpawn = Boolean(options.bury_in_sand.spawn);
+			if (!isAdmin && shouldSpawn && containsRestrictedSpawnItems(itemsToBury)) {
+				return 'You cannot spawn these restricted items.';
+			}
 			await interaction.confirmation(`Are you sure you want to bury ${itemsToBury} in the sand?`);
+			if (!isAdmin && shouldSpawn && itemsToBury.itemIDs.some(id => allDcSet.has(id))) {
+				await dmCyrAudit(
+					`${adminUser.logName} spawned discontinued items in the buried treasure bank: ${itemsToBury}`
+				);
+			}
 
 			if (!shouldSpawn) {
 				await adminUser.removeItemsFromBank(itemsToBury);

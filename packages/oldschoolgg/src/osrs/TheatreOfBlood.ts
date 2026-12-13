@@ -153,13 +153,13 @@ export class TheatreOfBloodClass {
 		return loot;
 	}
 
-	public uniqueDecide(team: ParsedMember[]): ParsedMember {
+	public uniqueDecide(team: ParsedMember[], rng: RNGProvider = MathRNG): ParsedMember {
 		const table = new SimpleTable<ParsedMember>();
 		for (const member of team) {
 			table.add(member, member.points);
 		}
 
-		return table.roll();
+		return table.rollOrThrow(rng);
 	}
 
 	public complete(options: TheatreOfBloodOptions) {
@@ -180,7 +180,7 @@ export class TheatreOfBloodClass {
 		const percentBaseChanceOfUnique = (options.hardMode ? 13 : 11) * (teamPoints / maxPointsTeamCanGet);
 
 		const purpleReceived = rng.percentChance(percentBaseChanceOfUnique);
-		const purpleRecipient = purpleReceived ? this.uniqueDecide(parsedTeam) : null;
+		const purpleRecipient = purpleReceived ? this.uniqueDecide(parsedTeam, rng) : null;
 
 		for (const member of parsedTeam) {
 			if (member === purpleRecipient) {
@@ -188,7 +188,7 @@ export class TheatreOfBloodClass {
 					options.hardMode ? HardModeUniqueTable.roll(1, { rng }) : ToBUniqueTable.roll(1, { rng })
 				);
 			} else {
-				return this.nonUniqueLoot(member, options.hardMode, member.deaths);
+				return this.nonUniqueLoot(member, options.hardMode, member.deaths, rng);
 			}
 		}
 		return new Bank();

@@ -1,5 +1,7 @@
+import { UserError } from '@oldschoolgg/toolkit';
 import { Bank, type ItemBank } from 'oldschooljs';
 
+import type { Prisma } from '@/prisma/main.js';
 import { handleNewCLItems } from '@/lib/handleNewCLItems.js';
 import { filterLootReplace } from '@/lib/slayer/slayerUtil.js';
 import type { SafeUserUpdateInput } from '@/lib/user/update.js';
@@ -11,12 +13,13 @@ export interface TransactItemsArgs {
 	user: MUser;
 	itemsToAdd?: Bank;
 	itemsToRemove?: Bank;
-	collectionLog?: boolean;
+	collectionLog?: boolean | Bank;
 	filterLoot?: boolean;
 	dontAddToTempCL?: boolean;
 	neverUpdateHistory?: boolean;
 	otherUpdates?: SafeUserUpdateInput | ((user: MUser) => SafeUserUpdateInput | Promise<SafeUserUpdateInput>);
 	gearUpdates?: GearWithSetupType[];
+	otherQueries?: Prisma.PrismaPromise<unknown>[];
 }
 
 export async function unqueuedTransactItems({
@@ -27,6 +30,7 @@ export async function unqueuedTransactItems({
 	filterLoot,
 	neverUpdateHistory,
 	gearUpdates,
+	otherQueries,
 	...options
 }: TransactItemsArgs) {
 	let itemsToAdd = options.itemsToAdd ? options.itemsToAdd.clone() : undefined;
@@ -36,23 +40,14 @@ export async function unqueuedTransactItems({
 
 	const gpToRemove = (itemsToRemove?.amount('Coins') ?? 0) - (itemsToAdd?.amount('Coins') ?? 0);
 	if (itemsToRemove && user.GP < gpToRemove) {
-		const errObj = new Error(
+		throw new UserError(
 			`${user.usernameOrMention} doesn't have enough coins! They need ${gpToRemove} GP, but only have ${user.GP} GP.`
 		);
-		Logging.logError(errObj, {
-			userID: user.id,
-			previousGP: user.GP.toString(),
-			gpToRemove: gpToRemove.toString(),
-			itemsToAdd: itemsToAdd?.toString() ?? '',
-			itemsToRemove: itemsToRemove.toString()
-		});
-		throw errObj;
 	}
 	const currentBank = new Bank(user.user.bank as ItemBank);
 	const previousCL = new Bank(user.user.collectionLogBank as ItemBank);
 
-	let clUpdates: Partial<Record<'temp_cl' | 'collectionLogBank', ItemBank>> = {};
-	let clLootBank: Bank | null = null;
+	let clLootBank = collectionLog instanceof Bank ? collectionLog : null;
 	if (itemsToAdd) {
 		const errors = itemsToAdd.validate();
 		if (errors.length > 0) {
@@ -63,11 +58,11 @@ export async function unqueuedTransactItems({
 		const { bankLoot, clLoot } = filterLoot
 			? filterLootReplace({ currentBank, itemsToAdd })
 			: { bankLoot: itemsToAdd, clLoot: itemsToAdd };
-		clLootBank = clLoot;
+		clLootBank ??= clLoot;
 		itemsToAdd = bankLoot;
-
-		clUpdates = collectionLog ? user.calculateAddItemsToCLUpdates({ items: clLoot, dontAddToTempCL }) : {};
 	}
+	const clUpdates =
+		collectionLog && clLootBank ? user.calculateAddItemsToCLUpdates({ items: clLootBank, dontAddToTempCL }) : {};
 
 	let gpUpdate: { increment: number } | undefined;
 	if (itemsToAdd) {
@@ -101,19 +96,7 @@ export async function unqueuedTransactItems({
 			itemsToRemove.remove('Coins', itemsToRemove.amount('Coins'));
 		}
 		if (!newBank.has(itemsToRemove)) {
-			const errObj = new Error(
-				`Tried to remove ${itemsToRemove} from ${user.id}. but they don't own them. Missing: ${itemsToRemove
-					.clone()
-					.remove(currentBank)}`
-			);
-			Logging.logError(errObj, {
-				userID: user.id,
-				previousGP: user.GP.toString(),
-				gpToRemove: gpToRemove.toString(),
-				itemsToAdd: itemsToAdd?.toString() ?? '',
-				itemsToRemove: itemsToRemove.toString()
-			});
-			throw errObj;
+			throw new UserError(`You don't have the required items. Missing: ${itemsToRemove.clone().remove(newBank)}`);
 		}
 		newBank.remove(itemsToRemove);
 	}
@@ -124,7 +107,7 @@ export async function unqueuedTransactItems({
 		...clUpdates,
 		...resolvedOtherUpdates
 	} as const;
-	const newUser = await user.rawUpdate({ data: updateData, gearUpdates });
+	const newUser = await user.rawUpdate({ data: updateData, gearUpdates, otherQueries });
 
 	const itemsAdded = new Bank(itemsToAdd);
 	if (itemsAdded && gpUpdate && gpUpdate.increment > 0) {
@@ -137,18 +120,19 @@ export async function unqueuedTransactItems({
 	}
 
 	const newCL = new Bank(newUser.user.collectionLogBank as ItemBank);
+	const trackedItems = collectionLog instanceof Bank ? collectionLog : itemsAdded;
 
 	if (!dontAddToTempCL && collectionLog) {
 		const activeBingos = await findBingosWithUserParticipating(user.id);
 		for (const bingo of activeBingos) {
 			if (bingo.isActive()) {
-				bingo.handleNewItems(user.id, itemsAdded);
+				bingo.handleNewItems(user.id, trackedItems);
 			}
 		}
 	}
 
 	if (!neverUpdateHistory) {
-		await handleNewCLItems({ itemsAdded, user: user, previousCL, newCL });
+		await handleNewCLItems({ itemsAdded: trackedItems, user: user, previousCL, newCL });
 	}
 
 	return {

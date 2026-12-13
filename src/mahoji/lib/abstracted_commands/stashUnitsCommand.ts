@@ -2,6 +2,7 @@ import { partition, stringMatches } from '@oldschoolgg/toolkit';
 import { Bank, ItemGroups, Items } from 'oldschooljs';
 
 import type { StashUnit } from '@/prisma/main.js';
+import { invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import type { IStashUnit, StashUnitTier } from '@/lib/clues/stashUnits.js';
 import { allStashUnitsFlat, allStashUnitTiers } from '@/lib/clues/stashUnits.js';
 import { assert } from '@/lib/util/logError.js';
@@ -127,6 +128,8 @@ export async function stashUnitBuildAllCommand(user: MUser) {
 		}))
 	});
 
+	invalidateAutocompleteCache(user.id);
+
 	return `You created ${toBuild.length} STASH units, using ${costBank}.`;
 }
 
@@ -178,6 +181,7 @@ export async function stashUnitFillAllCommand(user: MUser): CommandResponse {
 			})
 		)
 	);
+	invalidateAutocompleteCache(user.id);
 	assert(result.length === toFill.length);
 
 	const file = await makeBankImage({ bank: costBank, title: 'Items Removed For Stash Units' });
@@ -204,6 +208,7 @@ export async function stashUnitUnfillCommand(user: MUser, unitID: string) {
 			items_contained: []
 		}
 	});
+	invalidateAutocompleteCache(user.id);
 	await user.addItemsToBank({ items: loot, collectionLog: false, dontAddToTempCL: true });
 	return `You took **${loot}** out of your '${unit.unit.desc}' ${unit.tier.tier} STASH unit.`;
 }

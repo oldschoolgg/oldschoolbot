@@ -1,5 +1,6 @@
 import { MIN_LENGTH_FOR_PET } from '@/lib/bso/bsoConstants.js';
 import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
+import { customPetRolls } from '@/lib/bso/globalDroprates.js';
 
 import { objectEntries, perTimeUnitChance, Time } from '@oldschoolgg/toolkit';
 import { Bank, EItem, itemID } from 'oldschooljs';
@@ -185,6 +186,10 @@ export const woodcuttingTask: MinionTask = {
 	async run(data: WoodcuttingActivityTaskOptions, { user, handleTripFinish, rng }) {
 		const { logID, quantity, channelId, duration, powerchopping, forestry, twitchers } = data;
 
+		if (data.christmasTreeSearch) {
+			return handleTripFinish({ user, channelId, message: 'The Great Solstice Tree Hunt!', data });
+		}
+
 		const userWcLevel = user.skillsAsLevels.woodcutting;
 		const log = Woodcutting.Logs.find(i => i.id === logID)!;
 		const forestersRations = user.bank.amount("Forester's ration");
@@ -351,7 +356,12 @@ export const woodcuttingTask: MinionTask = {
 		// Roll for Peky
 		if (duration >= MIN_LENGTH_FOR_PET) {
 			const minutes = duration / Time.Minute;
-			const droprate = clAdjustedDroprate(user, 'Peky', Math.floor(4000 / minutes), 1.5);
+			const droprate = clAdjustedDroprate(
+				user,
+				'Peky',
+				Math.floor(customPetRolls.peky.baseRate / minutes),
+				customPetRolls.peky.clIncrease
+			);
 			if (rng.roll(droprate)) {
 				loot.add('Peky');
 				str +=
@@ -367,8 +377,15 @@ export const woodcuttingTask: MinionTask = {
 			}
 		}
 
-		if ([EItem.MAGIC_LOGS, EItem.YEW_LOGS, EItem.TEAK_LOGS, EItem.MAPLE_LOGS].includes(log.id)) {
-			rollForMoonKeyHalf({ rng, user, duration, loot });
+		if (log.moonKeyHalfCatchRate) {
+			rollForMoonKeyHalf({
+				rng,
+				user,
+				duration,
+				loot,
+				quantity,
+				perCatchRate: log.moonKeyHalfCatchRate
+			});
 		}
 
 		// Loot received, items used, and logs/loot rolls lost message

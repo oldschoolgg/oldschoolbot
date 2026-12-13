@@ -4,11 +4,12 @@ import { MysteryBoxes } from '@/lib/bso/openables/tables.js';
 import { findGroupOfUser } from '@/lib/bso/util/findGroupOfUser.js';
 import { LampTable } from '@/lib/bso/xpLamps.js';
 
-import { bold, time, userMention } from '@oldschoolgg/discord';
+import { bold, SpecialResponse, time, userMention } from '@oldschoolgg/discord';
 import { Emoji, formatDuration, PerkTier, Time } from '@oldschoolgg/toolkit';
 import { randInt, roll } from 'node-rng';
 import { Bank, convertLVLtoXP, itemID } from 'oldschooljs';
 
+import { Ratelimit, type RatelimitConfig } from '@/lib/cache/Ratelimit.js';
 import { BitField, Channel, globalConfig } from '@/lib/constants.js';
 
 export async function spawnLampIsReady(user: MUser, channelId: string): Promise<[true] | [false, string]> {
@@ -45,12 +46,38 @@ function generateXPLevelQuestion() {
 	};
 }
 
+const ratelimitModSpawnlamp: RatelimitConfig = {
+	windowSeconds: Ratelimit.TTL.Minute * 15,
+	max: 20
+};
+
 export async function spawnLampCommand(user: MUser, interaction: MInteraction): CommandResponse {
 	if (globalConfig.isProduction && interaction.guildId !== globalConfig.supportServerID) {
 		return 'You can only use this command in the support server.';
 	}
-	const [lampIsReady, reason] = user.isAdmin ? [true, ''] : await spawnLampIsReady(user, interaction.channelId);
-	if (!lampIsReady && reason) return reason;
+	let confirmedLimit = false;
+	if (!user.isAdmin && user.isMod) {
+		const key = Cache.Keys.User.Ratelimit(user.id, 'mod_spawnlamp');
+		const limit = await Cache.ratelimit.check(key, ratelimitModSpawnlamp);
+		if (!limit.success) {
+			try {
+				await interaction.confirmation({
+					content: `You have already spawned ${ratelimitModSpawnlamp.max} lamps in less than ${formatDuration(ratelimitModSpawnlamp.windowSeconds * Time.Second)}. Please confirm if you want to reset this limit.`,
+					ephemeral: true
+				});
+			} catch (error) {
+				if (error instanceof Error && error.message === 'SILENT_ERROR')
+					return SpecialResponse.RespondedManually;
+				throw error;
+			}
+			await Cache.ratelimit.reset(key);
+			await Cache.ratelimit.check(key, ratelimitModSpawnlamp);
+			confirmedLimit = true;
+		}
+	} else if (!user.isAdmin) {
+		const [lampIsReady, reason] = await spawnLampIsReady(user, interaction.channelId);
+		if (!lampIsReady) return reason;
+	}
 
 	const group = await findGroupOfUser(user.id);
 	await prisma.user.updateMany({
@@ -66,21 +93,29 @@ export async function spawnLampCommand(user: MUser, interaction: MInteraction): 
 
 	const { answer, question, explainAnswer } = generateXPLevelQuestion();
 
-	await interaction.replyWithResponse({
-		content: `${BSOEmoji.HugeLamp} ${userMention(user.id)} spawned a Lamp: ${question}`,
-		withResponse: true
-	});
+	const lampMessage = { content: `${BSOEmoji.HugeLamp} ${userMention(user.id)} spawned a Lamp: ${question}` };
+	if (confirmedLimit) await interaction.followUp(lampMessage);
+	else await interaction.replyWithResponse({ ...lampMessage, withResponse: true });
 	const messages = await globalClient.awaitMessages({
 		channelId: interaction.channelId,
 		time: Time.Minute,
 		filter: m => m.content === answer
 	});
 
-	if (!messages[0]) return `Nobody got it. ${explainAnswer}`;
-	const winner = await mUserFetch(messages[0].author.id);
-	const loot = LampTable.roll();
-	await winner.addItemsToBank({ items: loot, collectionLog: false });
-	return `${winner} got it, and won **${loot}**! ${explainAnswer}`;
+	let result: string;
+	if (!messages[0]) {
+		result = `Nobody got it. ${explainAnswer}`;
+	} else {
+		const winner = await mUserFetch(messages[0].author.id);
+		const loot = LampTable.roll();
+		await winner.addItemsToBank({ items: loot, collectionLog: false });
+		result = `${winner} got it, and won **${loot}**! ${explainAnswer}`;
+	}
+	if (confirmedLimit) {
+		await interaction.followUp({ content: result });
+		return SpecialResponse.RespondedManually;
+	}
+	return result;
 }
 
 export async function spawnBoxCommand(user: MUser, interaction: MInteraction): CommandResponse {

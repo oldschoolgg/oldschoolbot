@@ -4,6 +4,7 @@ import { brimstoneDistilleryTask } from '@/lib/bso/tasks/brimstoneDistilleryActi
 import { dominionTask } from '@/lib/bso/tasks/burningDominionActivity.js';
 import { constructionContractsTask } from '@/lib/bso/tasks/constructionContractsActivity.js';
 import { disassemblingTask } from '@/lib/bso/tasks/disassemblingActivity.js';
+import { discoBloodbathTask } from '@/lib/bso/tasks/discoBloodbathActivity.js';
 import { doaTask } from '@/lib/bso/tasks/doaActivity.js';
 import { dungeoneeringTask } from '@/lib/bso/tasks/dungeoneeringActivity.js';
 import { fishingContestTask } from '@/lib/bso/tasks/fishingContestActivity.js';
@@ -47,6 +48,7 @@ import { cookingTask } from '@/tasks/minions/cookingActivity.js';
 import { craftingTask } from '@/tasks/minions/craftingActivity.js';
 import { cutLeapingFishTask } from '@/tasks/minions/cutLeapingFishActivity.js';
 import { darkAltarTask } from '@/tasks/minions/darkAltarActivity.js';
+import { doomOfMokhaiotlTask } from '@/tasks/minions/doomOfMokhaiotlActivity.js';
 import { enchantingTask } from '@/tasks/minions/enchantingActivity.js';
 import { farmingTask } from '@/tasks/minions/farmingActivity.js';
 import { firemakingTask } from '@/tasks/minions/firemakingActivity.js';
@@ -77,6 +79,10 @@ import { infernoTask } from '@/tasks/minions/minigames/infernoActivity.js';
 import { lmsTask } from '@/tasks/minions/minigames/lmsActivity.js';
 import { mageTrainingTask } from '@/tasks/minions/minigames/mageTrainingArenaActivity.js';
 import { mahoganyHomesTask } from '@/tasks/minions/minigames/mahoganyHomesActivity.js';
+import {
+	MasteringMixologyContractTask,
+	MixologyPasteCreationTask
+} from '@/tasks/minions/minigames/masteringMixologyActivity.js';
 import { nightmareTask } from '@/tasks/minions/minigames/nightmareActivity.js';
 import { nightmareZoneTask } from '@/tasks/minions/minigames/nightmareZoneActivity.js';
 import { pestControlTask } from '@/tasks/minions/minigames/pestControlActivity.js';
@@ -123,6 +129,7 @@ import { underwaterAgilityThievingTask } from '@/tasks/minions/underwaterActivit
 import { vmTask } from '@/tasks/minions/volcanicMineActivity.js';
 import { wealthChargeTask } from '@/tasks/minions/wealthChargingActivity.js';
 import { woodcuttingTask } from '@/tasks/minions/woodcuttingActivity.js';
+import { yamaTask } from '@/tasks/minions/yamaActivity.js';
 import { ancientMycologyTask } from '../tasks/minions/ancientMycologyActivity.js';
 import { archaicMiningTask } from '../tasks/minions/archaicMiningActivity.js';
 import { gemstoneFishingTask } from '../tasks/minions/gemstoneFishingActivity.js';
@@ -162,6 +169,7 @@ export const allTasks: MinionTask[] = [
 	castleWarsTask,
 	championsChallengeTask,
 	chompHuntTask,
+	yamaTask,
 	fightCavesTask,
 	gauntletTask,
 	gnomeResTask,
@@ -251,6 +259,7 @@ export const allTasks: MinionTask[] = [
 	archaicMiningTask,
 	myNotesTask,
 	colosseumTask,
+	doomOfMokhaiotlTask,
 	CreateForestersRationsTask,
 	buyTask,
 	kalphiteKingTask,
@@ -277,7 +286,10 @@ export const allTasks: MinionTask[] = [
 	turaelsTrialsTask,
 	dominionTask,
 	brimstoneDistilleryTask,
-	constructionContractsTask
+	constructionContractsTask,
+	discoBloodbathTask,
+	MasteringMixologyContractTask,
+	MixologyPasteCreationTask
 ];
 
 for (const a of Object.values(activity_type_enum)) {

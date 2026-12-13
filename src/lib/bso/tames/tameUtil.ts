@@ -26,13 +26,15 @@ export function shortTameTripDesc(activity: TameActivity) {
 	switch (data.type) {
 		case TameType.Combat: {
 			const mon = tameKillableMonsters.find(i => i.id === data.monsterID);
-			return `Killing ${mon!.name}`;
+			return mon ? `Killing ${mon.name}` : undefined;
 		}
 		case TameType.Gatherer: {
 			return `Collecting ${Items.itemNameFromId(data.itemID)}`;
 		}
-		case 'SpellCasting':
-			return `Casting ${seaMonkeySpells.find(i => i.id === data.spellID)!.name}`;
+		case 'SpellCasting': {
+			const spell = seaMonkeySpells.find(i => i.id === data.spellID);
+			return spell ? `Casting ${spell.name}` : undefined;
+		}
 		case 'Wintertodt': {
 			return 'Fighting Wintertodt';
 		}
@@ -40,7 +42,8 @@ export function shortTameTripDesc(activity: TameActivity) {
 			return 'Fighting Tempoross';
 		}
 		case 'Clues': {
-			return `Completing ${ClueTiers.find(i => i.scrollID === data.clueID)!.name} clues`;
+			const tier = ClueTiers.find(i => i.scrollID === data.clueID);
+			return tier ? `Completing ${tier.name} clues` : undefined;
 		}
 	}
 }
@@ -69,7 +72,7 @@ export function getTameStatus(tameActivity: TameActivity | null) {
 				return [`Collecting ${Items.itemNameFromId(activityData.itemID)?.toLowerCase()}`, timeRemaining];
 			case 'SpellCasting':
 				return [
-					`Casting ${seaMonkeySpells.find(i => i.id === activityData.spellID)!.name} ${
+					`Casting ${seaMonkeySpells.find(i => i.id === activityData.spellID)?.name ?? 'an unknown spell'} ${
 						activityData.quantity
 					}x times`,
 					timeRemaining
@@ -80,7 +83,7 @@ export function getTameStatus(tameActivity: TameActivity | null) {
 				return ['Fighting the Wintertodt', timeRemaining];
 			case 'Clues': {
 				const tier = ClueTiers.find(i => i.scrollID === activityData.clueID);
-				return [`Completing ${tier!.name} clues`, timeRemaining];
+				return [`Completing ${tier?.name ?? 'unknown'} clues`, timeRemaining];
 			}
 		}
 	}

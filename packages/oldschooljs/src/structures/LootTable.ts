@@ -1,9 +1,10 @@
 import { reduceNumByPercent } from '@oldschoolgg/util';
-import { MathRNG, type RNGProvider } from 'node-rng';
+import { MathRNG, type RNGProvider, roll } from 'node-rng';
 
-import { randArrItem } from '@/util/rng.js';
 import { Bank } from './Bank.js';
 import { Items } from './Items.js';
+
+const defaultLootRNG: RNGProvider = { ...MathRNG, roll };
 
 export function itemTupleToTable(items: [string, number | [number, number]][]): LootTable {
 	const table: LootTable = new LootTable();
@@ -32,6 +33,12 @@ export interface LootTableItem {
 export interface OneInItems extends LootTableItem {
 	chance: number;
 }
+
+export type LootTableRollMethod = 'add' | 'every' | 'oneIn' | 'tertiary';
+export type LootTableRollByMethod<T extends LootTableRollMethod> = T extends 'oneIn' | 'tertiary'
+	? OneInItems
+	: LootTableItem;
+
 export function isArrayOfItemTuples(x: readonly unknown[]): x is [string, (number | number[])?][] {
 	return Array.isArray(x[0]);
 }
@@ -80,6 +87,17 @@ export default class LootTable {
 		newTable.allItems = [...this.allItems];
 
 		return newTable;
+	}
+
+	public getRollByMethod<T extends LootTableRollMethod>(method: T): LootTableRollByMethod<T>[] {
+		const rolls = {
+			add: this.table,
+			every: this.everyItems,
+			oneIn: this.oneInItems,
+			tertiary: this.tertiaryItems
+		};
+
+		return [...rolls[method]] as LootTableRollByMethod<T>[];
 	}
 
 	private resolveName(name: string): number {
@@ -204,7 +222,7 @@ export default class LootTable {
 	roll(quantity: number, options: { targetBank: Bank } & LootTableRollOptions): null;
 	public roll(quantity = 1, options: LootTableRollOptions = {}): Bank | null {
 		const loot = options.targetBank ?? new Bank();
-		const rng = options.rng ?? MathRNG;
+		const rng = options.rng ?? defaultLootRNG;
 		const effectiveTertiaryItems = options.tertiaryItemPercentageChanges
 			? this.tertiaryItems.map(i => {
 					if (typeof i.item !== 'number') return i;
@@ -233,35 +251,32 @@ export default class LootTable {
 
 		outerLoop: for (let i = 0; i < quantity; i++) {
 			for (let j = 0; j < this.everyItems.length; j++) {
-				this.addResultToLoot(this.everyItems[j], loot, options.tertiaryItemPercentageChanges);
+				this.addResultToLoot(this.everyItems[j], loot, options);
 			}
 
 			for (let j = 0; j < effectiveTertiaryItems.length; j++) {
 				if (rng.roll(effectiveTertiaryItems[j].chance)) {
-					this.addResultToLoot(effectiveTertiaryItems[j], loot, options.tertiaryItemPercentageChanges);
+					this.addResultToLoot(effectiveTertiaryItems[j], loot, options);
 				}
 			}
 
 			for (let j = 0; j < this.oneInItems.length; j++) {
 				if (rng.roll(this.oneInItems[j].chance)) {
-					this.addResultToLoot(this.oneInItems[j], loot, options.tertiaryItemPercentageChanges);
+					this.addResultToLoot(this.oneInItems[j], loot, options);
 					continue outerLoop;
 				}
 			}
 
 			if (this.cachedOptimizedTable) {
-				this.addResultToLoot(
-					this.table[randArrItem(this.cachedOptimizedTable, rng)!],
-					loot,
-					options.tertiaryItemPercentageChanges
-				);
+				if (options.rng && this.cachedOptimizedTable.length === 0) continue;
+				this.addResultToLoot(this.table[rng.pick(this.cachedOptimizedTable)], loot, options);
 			} else {
 				const randomWeight = rng.randFloat(0, limit);
 				let weight = 0;
 				for (let i = 0; i < this.table.length; i++) {
 					weight += this.table[i].weight!;
 					if (randomWeight <= weight) {
-						this.addResultToLoot(this.table[i], loot, options.tertiaryItemPercentageChanges);
+						this.addResultToLoot(this.table[i], loot, options);
 						break;
 					}
 				}
@@ -274,21 +289,18 @@ export default class LootTable {
 		return null;
 	}
 
-	private addResultToLoot(
-		result: LootTableItem,
-		loot: Bank,
-		tertiaryItemPercentageChanges?: Map<string, number>
-	): void {
+	private addResultToLoot(result: LootTableItem, loot: Bank, options: LootTableRollOptions): void {
+		const { rng, tertiaryItemPercentageChanges } = options;
 		if (typeof result?.item === 'number') {
-			loot.addItem(result.item, this.determineQuantity(result.quantity));
+			loot.addItem(result.item, this.determineQuantity(result.quantity, rng));
 			return;
 		}
 
 		if (result?.item instanceof LootTable) {
-			const qty = this.determineQuantity(result.quantity);
+			const qty = this.determineQuantity(result.quantity, rng);
 			if (result.options?.multiply)
-				loot.add(result.item.roll(1, { tertiaryItemPercentageChanges }).multiply(qty));
-			else result.item.roll(qty, { targetBank: loot, tertiaryItemPercentageChanges });
+				loot.add(result.item.roll(1, { tertiaryItemPercentageChanges, rng }).multiply(qty));
+			else result.item.roll(qty, { targetBank: loot, tertiaryItemPercentageChanges, rng });
 			return;
 		}
 	}

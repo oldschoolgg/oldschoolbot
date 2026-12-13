@@ -50,7 +50,7 @@ const OSBChannelConfig: ChannelConfig = {
 	EconomyLogs: '802029843712573510',
 	HelpAndSupport: '668073484731154462',
 	BotLogs: isProduction ? '1051725977320964197' : TEST_SERVER_LOG_CHANNEL,
-	GeneralChannel: GENERAL_CHANNEL_ID,
+	GeneralChannel: isProduction ? GENERAL_CHANNEL_ID : (process.env.GENERAL_CHANNEL ?? GENERAL_CHANNEL_ID),
 	CyrCommandsChannel: '1522315320260562992'
 };
 
@@ -61,7 +61,7 @@ const BSOChannelConfig: ChannelConfig = {
 	EconomyLogs: '802029843712573510',
 	HelpAndSupport: '970752140324790384',
 	BotLogs: isProduction ? '1051725977320964197' : TEST_SERVER_LOG_CHANNEL,
-	GeneralChannel: GENERAL_CHANNEL_ID,
+	GeneralChannel: isProduction ? GENERAL_CHANNEL_ID : (process.env.GENERAL_CHANNEL ?? GENERAL_CHANNEL_ID),
 	CyrCommandsChannel: '1522315320260562992'
 };
 
@@ -178,6 +178,10 @@ export enum BitField {
 	DisableBankFavorites = 56,
 	UnlimitedOpenUntil = 57,
 	Boring = 58,
+	HasRiteOfVileTransference = 59,
+	DisableRiteOfVileTransference = 60,
+	CompostWarning = 61,
+	// 62 was used for Beaver pet recolors.
 
 	OriginalCyrSupporter = 199,
 	HasGivenBirthdayPack = 200,
@@ -218,7 +222,9 @@ export enum BitField {
 	HasHalloweenWallkit = 234,
 	HasEarnedRiftGuardianFromStar = 235,
 	DisablePaints = 236,
-	DisableGlowEffects = 238
+	BannedFromGambling = 237,
+	DisableGlowEffects = 238,
+	DiscoBloodbathGearPresetSlots = 239
 }
 
 export interface IBitFieldData {
@@ -233,7 +239,7 @@ export interface IBitFieldData {
 export const BitFieldData: Record<BitField, IBitFieldData> = {
 	[BitField.Moderator]: { name: 'Moderator', protected: true, userConfigurable: false },
 	[BitField.Contributor]: { name: 'Contributor', protected: true, userConfigurable: false },
-	[BitField.HasPermanentTierOne]: { name: 'Permanent Tier 1', protected: false, userConfigurable: false },
+	[BitField.HasPermanentTierOne]: { name: 'Permanent Tier 1', protected: true, userConfigurable: false },
 	[BitField.HasPermanentSpawnLamp]: { name: 'Permanent Spawn Lamp', protected: false, userConfigurable: false },
 	[BitField.PatronTier1]: { name: 'Tier 1 Patron', protected: false, userConfigurable: false },
 	[BitField.PatronTier2]: { name: 'Tier 2 Patron', protected: false, userConfigurable: false },
@@ -273,12 +279,12 @@ export const BitFieldData: Record<BitField, IBitFieldData> = {
 	[BitField.UsedSirenicTablet]: { name: 'Used Sirenic Tablet', protected: false, userConfigurable: false },
 	[BitField.UsedStrangledTablet]: { name: 'Used Strangled Tablet', protected: false, userConfigurable: false },
 	[BitField.SelfGamblingLocked]: { name: 'Self Gambling Lock', protected: false, userConfigurable: true },
-	[BitField.OriginalCyrSupporter]: { name: "One of Cyr's first Patrons", protected: false, userConfigurable: false },
+	[BitField.OriginalCyrSupporter]: { name: "One of Cyr's first Patrons", protected: true, userConfigurable: false },
 	[BitField.HasGivenBirthdayPack]: { name: 'Has Given Birthday Pack', protected: false, userConfigurable: false },
 	[BitField.BypassAgeRestriction]: { name: 'Bypassed Age Restriction', protected: false, userConfigurable: false },
 	[BitField.HasPermanentEventBackgrounds]: {
 		name: 'Permanent Event Backgrounds',
-		protected: false,
+		protected: true,
 		userConfigurable: false
 	},
 	[BitField.PermanentIronman]: { name: 'Permanent Ironman', protected: false, userConfigurable: false },
@@ -287,9 +293,14 @@ export const BitFieldData: Record<BitField, IBitFieldData> = {
 		protected: false,
 		userConfigurable: false
 	},
+	[BitField.DiscoBloodbathGearPresetSlots]: {
+		name: 'Disco Bloodbath Gear Preset Slots',
+		protected: false,
+		userConfigurable: false
+	},
 	[BitField.BothBotsMaxedFreeTierOnePerks]: {
 		name: 'Free T1 Perks for Maxed in OSB/BSO',
-		protected: false,
+		protected: true,
 		userConfigurable: false
 	},
 	[BitField.DisableBankWeights]: { name: 'Disable Bank Weight Sorting', protected: false, userConfigurable: true },
@@ -437,6 +448,11 @@ export const BitFieldData: Record<BitField, IBitFieldData> = {
 		protected: false,
 		userConfigurable: true
 	},
+	[BitField.CompostWarning]: {
+		name: 'Compost Warning',
+		protected: false,
+		userConfigurable: true
+	},
 	[BitField.DisableHighPeakTimeWarning]: {
 		name: 'Disable Wilderness High Peak Time Warning',
 		protected: false,
@@ -480,8 +496,18 @@ export const BitFieldData: Record<BitField, IBitFieldData> = {
 
 	[BitField.HasDeadeyeScroll]: { name: 'Deadeye Scroll Used', protected: false, userConfigurable: false },
 	[BitField.HasMysticVigourScroll]: { name: 'Mystic Vigour Scroll Used', protected: false, userConfigurable: false },
+	[BitField.HasRiteOfVileTransference]: {
+		name: 'Rite of vile transference Used',
+		protected: false,
+		userConfigurable: false
+	},
+	[BitField.DisableRiteOfVileTransference]: {
+		name: 'Disable Rite of vile transference boost',
+		protected: false,
+		userConfigurable: true
+	},
 	[BitField.ToggleAutoRummage]: { name: 'Auto Rummage Vale Offerings', protected: false, userConfigurable: true },
-	[BitField.WikiContributor]: { name: 'Wiki Contributor', protected: false, userConfigurable: false },
+	[BitField.WikiContributor]: { name: 'Wiki Contributor', protected: true, userConfigurable: false },
 	[BitField.UnlimitedGiveaways]: { name: 'Unlimited Giveaways', protected: false, userConfigurable: false },
 	[BitField.ServerSupport]: { name: 'Server Support', protected: true, userConfigurable: false },
 
@@ -519,6 +545,11 @@ export const BitFieldData: Record<BitField, IBitFieldData> = {
 		name: 'Disable Paints',
 		protected: false,
 		userConfigurable: true
+	},
+	[BitField.BannedFromGambling]: {
+		name: 'Banned from Gambling',
+		protected: false,
+		userConfigurable: false
 	},
 	[BitField.DisableGlowEffects]: {
 		name: 'Disable Glow Effects',
@@ -644,6 +675,10 @@ export const globalConfig = globalConfigSchema.parse({
 	guildIdsToCache: [guildId.OldschoolGG, guildId.TestServer, TEST_SERVER_ID, ...emojiServers]
 });
 
+export function isAdmin(userID: string): boolean {
+	return globalConfig.adminUserIDs.includes(userID);
+}
+
 if ((process.env.NODE_ENV === 'production') !== globalConfig.isProduction) {
 	throw new Error('The NODE_ENV and isProduction variables must match');
 }
@@ -706,6 +741,8 @@ export const DEPRECATED_ACTIVITY_TYPES: activity_type_enum[] = [
 export const CONSTANTS = {
 	DAILY_COOLDOWN: BOT_TYPE === 'BSO' ? Time.Hour * 4 : Time.Hour * 12,
 	TEARS_OF_GUTHIX_CD: Time.Day * 7,
+	BALTHAZARS_BIG_BONANZA_CD: Time.Day * 7,
+	GUTHIX_CACHE_CD: Time.Day * 1,
 	GAMBLE_LIMITS: {
 		HOTCOLD: [10_000_000, 5_000_000_000],
 		DICE: [1_000_000, 50_000_000_000],

@@ -1,8 +1,10 @@
+import { Events } from '@oldschoolgg/toolkit';
 import { Bank } from 'oldschooljs';
 
 import { trackLoot } from '@/lib/lootTrack.js';
+import { getRiftGuardianUnlockQueries } from '@/lib/minions/functions/petMetamorphUnlocks.js';
 import { raimentBonus } from '@/lib/skilling/functions/calcsRunecrafting.js';
-import Runecraft, { ouraniaAltarTables } from '@/lib/skilling/skills/runecraft.js';
+import Runecraft, { ouraniaAltarTables, ouraniaRiftGuardian } from '@/lib/skilling/skills/runecraft.js';
 import type { OuraniaAltarOptions } from '@/lib/types/minions.js';
 import { skillingPetDropRate } from '@/lib/util.js';
 
@@ -17,6 +19,7 @@ const ouraniaAltarTask: MinionTask = {
 		const { petDropRate } = skillingPetDropRate(user, 'runecraft', 1_487_213);
 		const selectedLootTable = ouraniaAltarTables[Math.min(Math.floor(lvl / 10), 10)];
 		let totalXp = 0;
+		let guardianQuantity = 0;
 
 		for (let i = 0; i < quantity; i++) {
 			const essenceLoot = selectedLootTable.roll();
@@ -28,7 +31,7 @@ const ouraniaAltarTask: MinionTask = {
 			}
 			totalXp += runeXp * 1.7;
 			if (rng.roll(petDropRate)) {
-				loot.add('Rift guardian');
+				guardianQuantity++;
 			}
 			loot.add(essenceLoot);
 		}
@@ -52,6 +55,8 @@ const ouraniaAltarTask: MinionTask = {
 			loot.add(rune, dBonus + rBonus);
 		}
 
+		if (guardianQuantity > 0) loot.add(ouraniaRiftGuardian, guardianQuantity);
+
 		const xpRes = `\n${await user.addXP({
 			skillName: 'runecraft',
 			amount: totalXp,
@@ -65,9 +70,21 @@ const ouraniaAltarTask: MinionTask = {
 			raimentQuantity > 0 ? `\n${raimentQuantity} bonus runes from the Raiments of the eye outfit.` : ''
 		} ${xpRes}`;
 
+		if (guardianQuantity > 0) {
+			globalClient.emit(
+				Events.ServerNotification,
+				`**${user.badgedUsername}'s** minion, ${
+					user.minionName
+				}, just received a Rift guardian while runecrafting at the Ourania Altar at level ${user.skillLevel(
+					'runecraft'
+				)} Runecrafting!`
+			);
+		}
+
 		await user.transactItems({
 			collectionLog: true,
-			itemsToAdd: loot
+			itemsToAdd: loot,
+			otherQueries: await getRiftGuardianUnlockQueries(user, ouraniaRiftGuardian)
 		});
 
 		await ClientSettings.updateBankSetting('ourania_loot', loot);

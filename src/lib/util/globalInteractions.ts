@@ -1,3 +1,4 @@
+import { handleDiscoInquireButton, handleDiscoRaveButton } from '@/lib/bso/discoHandler.js';
 import { ItemContracts } from '@/lib/bso/itemContracts.js';
 import { repeatTameTrip } from '@/lib/bso/tames/tameTasks.js';
 
@@ -13,20 +14,24 @@ import { BitField } from '@/lib/constants.js';
 import { InteractionID } from '@/lib/InteractionID.js';
 import { toggleAutoRummage } from '@/lib/minions/data/valeTotems.js';
 import { type RunCommandArgs, runCommand } from '@/lib/settings/settings.js';
+import { shadowSessions } from '@/lib/shadow.js';
 import { Farming } from '@/lib/skilling/skills/farming/index.js';
+import { getSlotsProvider } from '@/lib/slots-provider/provider.js';
 import { updateGiveawayMessage } from '@/lib/util/giveaway.js';
 import { fetchRepeatTrips, repeatTrip } from '@/lib/util/repeatStoredTrip.js';
-import { collectAllIslandCamps } from '@/mahoji/commands/islandupgrade.js';
 import { archonCommand } from '@/mahoji/lib/abstracted_commands/archonCommand.js';
 import { autoSlayCommand } from '@/mahoji/lib/abstracted_commands/autoSlayCommand.js';
 import { cancelGEListingCommand } from '@/mahoji/lib/abstracted_commands/cancelGEListingCommand.js';
 import { autoContract } from '@/mahoji/lib/abstracted_commands/farmingContractCommand.js';
+import { collectAllIslandCamps } from '@/mahoji/lib/abstracted_commands/islandCommand.js';
 import { shootingStarsCommand } from '@/mahoji/lib/abstracted_commands/shootingStarsCommand.js';
+import { slayerNewTaskCommand } from '@/mahoji/lib/abstracted_commands/slayerTaskCommand.js';
 
 async function giveawayButtonHandler(user: MUser, customID: string, interaction: OSInteraction): CommandResponse {
 	const split = customID.split('_');
-	if (split[0] !== 'GIVEAWAY') return { content: 'Invalid giveaway.', ephemeral: true };
-	const giveawayID = Number(split[2]);
+	if (split[0] !== 'GW') return { content: 'Invalid giveaway.', ephemeral: true };
+	const giveawayID = split[2];
+	if (!giveawayID) return { content: 'Invalid giveaway.', ephemeral: true };
 	let giveaway: Giveaway | null = giveawayCache.get(giveawayID) ?? null;
 	if (!giveaway) {
 		giveaway = await prisma.giveaway.findFirst({
@@ -39,7 +44,7 @@ async function giveawayButtonHandler(user: MUser, customID: string, interaction:
 	if (!giveaway) {
 		return { content: 'Invalid giveaway.', ephemeral: true };
 	}
-	if (split[1] === 'REPEAT') {
+	if (split[1] === 'REP') {
 		if (user.id !== giveaway.user_id) {
 			return {
 				content: "You cannot repeat other peoples' giveaways.",
@@ -68,7 +73,7 @@ async function giveawayButtonHandler(user: MUser, customID: string, interaction:
 		return { content: 'This giveaway has finished.', ephemeral: true };
 	}
 
-	const action = split[1] === 'ENTER' ? 'ENTER' : 'LEAVE';
+	const action = split[1] === 'JOIN' ? 'JOIN' : 'BYE';
 
 	if (user.isIronman && !giveaway.allow_ironmen) {
 		return {
@@ -81,7 +86,7 @@ async function giveawayButtonHandler(user: MUser, customID: string, interaction:
 		return { content: 'You cannot join your own giveaway.', ephemeral: true };
 	}
 
-	if (action === 'ENTER') {
+	if (action === 'JOIN') {
 		if (giveaway.users_entered.includes(user.id)) {
 			return {
 				content: 'You are already entered in this giveaway.',
@@ -99,7 +104,7 @@ async function giveawayButtonHandler(user: MUser, customID: string, interaction:
 			}
 		});
 		giveawayCache.set(updatedGiveaway.id, updatedGiveaway);
-		updateGiveawayMessage(updatedGiveaway);
+		void updateGiveawayMessage(updatedGiveaway);
 		return { content: 'You are now entered in this giveaway.', ephemeral: true };
 	}
 	if (!giveaway.users_entered.includes(user.id)) {
@@ -117,7 +122,7 @@ async function giveawayButtonHandler(user: MUser, customID: string, interaction:
 		}
 	});
 	giveawayCache.set(updatedGiveaway.id, updatedGiveaway);
-	updateGiveawayMessage(updatedGiveaway);
+	void updateGiveawayMessage(updatedGiveaway);
 	return { content: 'You left the giveaway.', ephemeral: true };
 }
 
@@ -128,6 +133,12 @@ async function repeatTripHandler(user: MUser, id: string, interaction: OSInterac
 	const trips = await fetchRepeatTrips(user);
 	if (trips.length === 0) {
 		return { content: "Couldn't find a trip to repeat.", ephemeral: true };
+	}
+	if (id === InteractionID.Commands.RepeatAnyway) {
+		return repeatTrip(user, interaction, trips[0]);
+	}
+	if (id === InteractionID.Commands.RepeatTrip) {
+		return repeatTrip(user, interaction, trips[0], { showSlayerTaskIntervention: true });
 	}
 	const split = id.split('_');
 	const matchingActivity = trips.find(i => i.type === split[2]);
@@ -250,9 +261,18 @@ async function globalButtonInteractionHandler({
 	}
 
 	const user = interaction.user;
+	if (
+		id === InteractionID.Commands.RepeatAnyway ||
+		id.includes(InteractionID.Commands.RepeatTrip) ||
+		id.includes('REPEAT_TRIP')
+	) {
+		return repeatTripHandler(user, id, interaction);
+	}
+	if (id.startsWith('DISCO_RAVE_')) return handleDiscoRaveButton(user, id, interaction);
+	if (id.startsWith('DISCO_INQUIRE_')) return handleDiscoInquireButton(user, id, interaction);
 	if (id.includes(InteractionID.Commands.RepeatTrip)) return repeatTripHandler(user, id, interaction);
 
-	if (id.includes('GIVEAWAY_')) return giveawayButtonHandler(user, id, interaction);
+	if (id.startsWith('GW_')) return giveawayButtonHandler(user, id, interaction);
 	if (id.includes('DONATE_IC')) return ItemContracts.donateICHandler(interaction);
 	if (id.startsWith('GPE_')) return handleGearPresetEquip(user, id, interaction);
 	if (id.startsWith('PTR_')) return handlePinnedTripRepeat(user, id, interaction);
@@ -264,6 +284,9 @@ async function globalButtonInteractionHandler({
 	if (await user.getIsLocked()) {
 		return { content: 'You cannot use a command right now.', ephemeral: true };
 	}
+
+	const slotsResponse = getSlotsProvider().handleButton?.({ rng, interaction, user }, id);
+	if (slotsResponse) return slotsResponse;
 
 	const options: Pick<RunCommandArgs, 'user' | 'interaction' | 'continueDeltaMillis' | 'ignoreUserIsBusy'> = {
 		user,
@@ -493,11 +516,7 @@ async function globalButtonInteractionHandler({
 			});
 		}
 		case InteractionID.Commands.NewSlayerTask: {
-			return runCommand({
-				commandName: 'slayer',
-				args: { new_task: {} },
-				...options
-			});
+			return slayerNewTaskCommand({ user, interaction, showButtons: true, ephemeralButtonResponse: false });
 		}
 		case InteractionID.Commands.DoShootingStar: {
 			const validStar = await prisma.shootingStars.findFirst({
@@ -585,6 +604,22 @@ export async function globalButtonInteractionHandlerWrapper(
 ) {
 	const id = rawInteraction.data.custom_id;
 	if (!id) return;
+	if (id.startsWith('UNSHADOW_')) {
+		const staffId = id.slice('UNSHADOW_'.length);
+		if (interaction.userId !== staffId) {
+			await interaction.reply({ content: 'This button is not for you.', ephemeral: true });
+			return;
+		}
+		const removed = shadowSessions.delete(staffId);
+		await interaction.reply({
+			content: removed ? 'Shadow session ended.' : 'No active shadow session.',
+			ephemeral: true
+		});
+		return;
+	}
+	// These buttons are handled by the command's local interaction collectors.
+	// Letting the global handler process them can race the collector's button ack.
+	if (id.startsWith('CHRISTMAS_STORY_')) return;
 	if ((ignoredInteractionIDs as string[]).includes(id)) return;
 	if (['DYN_', 'LP_'].some(s => id.startsWith(s))) return;
 	const response = await globalButtonInteractionHandler({ interaction, id, rng: cryptoRng });

@@ -48,12 +48,14 @@ export async function createOrEditGearSetup(
 	}
 
 	const userPresets = await prisma.gearPreset.findMany({ where: { user_id: user.id } });
-	if (userPresets.some(pre => pre.name === name) && !isUpdating) {
+	const existingPreset = userPresets.find(pre => stringMatches(pre.name, name));
+	if (existingPreset && !isUpdating) {
 		return `You already have a gear preset called \`${name}\`.`;
 	}
-	if (!userPresets.some(pre => pre.name === name) && isUpdating) {
+	if (!existingPreset && isUpdating) {
 		return 'You cant update a gearpreset you dont have.';
 	}
+	if (existingPreset) name = existingPreset.name;
 
 	const max = await user.calcMaxGearPresets();
 	if (userPresets.length >= max && !isUpdating) {
@@ -65,7 +67,7 @@ export async function createOrEditGearSetup(
 	if (setupToCopy) {
 		gearSetup = user.gear[setupToCopy];
 	} else if (isUpdating) {
-		gearSetup = Gear.fromGearPreset(userPresets.find(pre => pre.name === name)!);
+		gearSetup = Gear.fromGearPreset(existingPreset!);
 	}
 
 	// This is required to enable removal of items while editing
@@ -120,15 +122,20 @@ const slotOptions = Object.values(EquipmentSlot).map(slot =>
 		name: slot,
 		description: `The item you want to put in the ${slot} slot in this gear setup.`,
 		required: false,
-		autocomplete: async ({ value }: StringAutoComplete) => {
-			const matchingItems = (
-				value
-					? allEquippableItems.filter(i => i.name.toLowerCase().includes(value.toLowerCase()))
-					: allEquippableItems
-			)
-				.filter(i => i.equipment?.slot === slot)
-				.slice(0, 20)
-				.map(i => ({ name: i.name, value: i.name }));
+		autocomplete: async ({ value, options }: StringAutoComplete) => {
+			const twoHandedItem = Items.getItem(options[EquipmentSlot.TwoHanded]);
+			const blockedByTwoHanded =
+				(slot === EquipmentSlot.Weapon || slot === EquipmentSlot.Shield) &&
+				twoHandedItem?.equipment?.slot === EquipmentSlot.TwoHanded;
+			const matchingItems = blockedByTwoHanded
+				? []
+				: (value
+						? allEquippableItems.filter(i => i.name.toLowerCase().includes(value.toLowerCase()))
+						: allEquippableItems
+					)
+						.filter(i => i.equipment?.slot === slot)
+						.slice(0, 20)
+						.map(i => ({ name: i.name, value: i.name }));
 			if (!value || 'none'.includes(value.toLowerCase())) {
 				matchingItems.unshift({ name: 'None', value: 'none' });
 				if (matchingItems.length > 20) matchingItems.pop();
@@ -142,12 +149,12 @@ const setupOption = choicesOf([...GearSetupTypes, 'reset']);
 
 export const gearPresetsCommand = defineCommand({
 	name: 'gearpresets',
-	description: 'Manage, equip, unequip your gear presets.',
+	description: 'Create, view, edit, equip, or delete gear presets.',
 	options: [
 		{
 			type: 'Subcommand',
 			name: 'view',
-			description: 'View your gear setups.',
+			description: 'View a saved or global gear preset.',
 			options: [
 				{
 					...gearPresetOption,
@@ -159,7 +166,7 @@ export const gearPresetsCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'equip',
-			description: 'Equip an item or preset to one of your gear setups.',
+			description: 'Equip a preset to one of your gear setups.',
 			options: [
 				{
 					...gearSetupOption,
@@ -223,6 +230,12 @@ export const gearPresetsCommand = defineCommand({
 							.map(i => ({ name: i.name, value: i.name }));
 					}
 				},
+				{
+					...gearSetupOption,
+					required: false,
+					name: 'copy_setup',
+					description: 'Pick a setup to copy over this preset.'
+				},
 				...slotOptions,
 				{
 					type: 'String',
@@ -258,9 +271,17 @@ export const gearPresetsCommand = defineCommand({
 					}
 				}
 			]
+		},
+		{
+			type: 'Subcommand',
+			name: 'help',
+			description: 'Learn how to use gear presets.'
 		}
 	],
 	run: async ({ options, user, interaction }) => {
+		if (options.help) {
+			return 'Use `/gearpresets create` to save a named loadout, `/gearpresets edit` to change it, and `/gearpresets equip` to put it in a gear setup. Presets can be deleted with `/gearpresets delete`; `/gearpresets view` previews one. Disco Bloodbath creates empty Fashion presets you can fill: `discofuture`, `discoragdoll`, and `discoanti`.';
+		}
 		if (options.create) {
 			return createOrEditGearSetup(
 				user,
@@ -274,7 +295,7 @@ export const gearPresetsCommand = defineCommand({
 		if (options.edit) {
 			return createOrEditGearSetup(
 				user,
-				undefined,
+				options.edit.copy_setup,
 				options.edit.gear_preset,
 				true,
 				options.edit,

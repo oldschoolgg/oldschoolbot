@@ -379,7 +379,7 @@ export async function shadesOfMortonStartCommand(user: MUser, channelId: string,
 
 	let str = `${
 		user.minionName
-	} is now off to do Shades of Mort'ton using ${cost} - the total trip will return in about ${formatTripDuration(user, duration)}.`;
+	} is now off to do Shades of Mort'ton using ${cost} - the total trip will return ${formatTripDuration(user, duration)}.`;
 	if (messages.length > 0) {
 		str += `\n**Messages:** ${messages.join(', ')}`;
 	}
@@ -417,7 +417,7 @@ export async function shadesOfMortonSacredOilCommand(user: MUser, channelId: str
 		type: 'ShadesOfMortonSacredOil'
 	});
 
-	return `${user.minionName} is now off to the Mort'ton temple to upgrade ${quantity}x ${oliveOilItem.name} into ${sacredOilItem.name} - trip will return in about ${formatTripDuration(user, duration)}.`;
+	return `${user.minionName} is now off to the Mort'ton temple to upgrade ${quantity}x ${oliveOilItem.name} into ${sacredOilItem.name} - trip will return ${formatTripDuration(user, duration)}.`;
 }
 
 export async function shadesOfMortonCreatePyreLogsCommand(
@@ -436,11 +436,6 @@ export async function shadesOfMortonCreatePyreLogsCommand(
 
 	const pyreLog = shadesLogs.find(l => l.normalLog.id === recipe.log.id);
 	if (!pyreLog) return 'Could not find pyre log data.';
-
-	const userStats = user.skillsAsLevels;
-	if (userStats.firemaking < pyreLog.fmLevel) {
-		return `You need ${pyreLog.fmLevel} Firemaking to create ${recipe.pyreLogs.name}.`;
-	}
 
 	const logsOwned = user.bank.amount(recipe.log.id);
 	const sacredOilOwned = user.bank.amount(sacredOilItem.id);
@@ -469,5 +464,5 @@ export async function shadesOfMortonCreatePyreLogsCommand(
 		logID: recipe.log.id
 	});
 
-	return `${user.minionName} is now off to apply sacred oil to ${finalQuantity}x ${recipe.log.name} - trip will return in about ${formatTripDuration(user, duration)}.`;
+	return `${user.minionName} is now off to apply sacred oil to ${finalQuantity}x ${recipe.log.name} - trip will return ${formatTripDuration(user, duration)}.`;
 }

@@ -15,10 +15,11 @@ import { colosseumCommand } from '@/lib/colosseum.js';
 import type { PvMMethod } from '@/lib/constants.js';
 import { trackLoot } from '@/lib/lootTrack.js';
 import { revenantMonsters } from '@/lib/minions/data/killableMonsters/revs.js';
-import type { MonsterActivityTaskOptions } from '@/lib/types/minions.js';
+import type { MonsterActivityTaskOptions, YamaActivityTaskOptions } from '@/lib/types/minions.js';
 import findMonster from '@/lib/util/findMonster.js';
 import { formatTripDuration } from '@/lib/util/minionUtils.js';
 import { generateDailyPeakIntervals } from '@/lib/util/peaks.js';
+import { calculateSimpleMonsterDeathChance } from '@/lib/util/smallUtils.js';
 import { newMinionKillCommand } from '@/mahoji/lib/abstracted_commands/minionKill/newMinionKill.js';
 import { nexCommand } from '@/mahoji/lib/abstracted_commands/nexCommand.js';
 import { nightmareCommand } from '@/mahoji/lib/abstracted_commands/nightmareCommand.js';
@@ -38,10 +39,11 @@ export async function minionKillCommand(
 	inputQuantity: number | undefined,
 	method: PvMMethod | undefined,
 	wilderness: boolean | undefined,
-	_solo: boolean | undefined,
-	onTask: boolean | undefined
+	_solo: boolean | undefined
 ): CommandResponse {
-	if (inputQuantity !== undefined && inputQuantity < 1) return 'Quantity must be greater than 0.';
+	if (inputQuantity !== undefined && (!Number.isSafeInteger(inputQuantity) || inputQuantity < 1)) {
+		return 'Quantity must be a positive whole number.';
+	}
 	if (await user.minionIsBusy()) {
 		return 'Your minion is busy.';
 	}
@@ -53,6 +55,7 @@ export async function minionKillCommand(
 		name = 'Ogress Warrior';
 	}
 	if (stringMatches(name, 'colosseum')) return colosseumCommand(interaction, inputQuantity);
+	if (stringMatches(name, 'doom')) return 'Use `/delves doom` to fight the Doom of Mokhaiotl.';
 	if (stringMatches(name, 'zalcano')) return zalcanoCommand(rng, user, channelId, inputQuantity);
 	if (stringMatches(name, 'tempoross')) return temporossCommand(user, channelId, inputQuantity);
 	if (name.toLowerCase().includes('nightmare')) return nightmareCommand(user, channelId, name, inputQuantity);
@@ -77,8 +80,8 @@ export async function minionKillCommand(
 
 	let monster = findMonster(name);
 
-	const matchedRevenantMonster = revenantMonsters.find(monster =>
-		monster.aliases.some(alias => stringMatches(alias, name))
+	const matchedRevenantMonster = revenantMonsters.find(revenantMonster =>
+		revenantMonster.aliases.some(alias => stringMatches(alias, name))
 	);
 	if (matchedRevenantMonster) {
 		monster = matchedRevenantMonster;
@@ -92,8 +95,6 @@ export async function minionKillCommand(
 	}
 
 	const slayerInfo = await user.fetchSlayerInfo();
-
-	if (slayerInfo.assignedTask === null && onTask) return 'You are no longer on a slayer task for this monster!';
 
 	const pkEvasionExperience = await user.fetchUserStat('pk_evasion_exp');
 
@@ -123,6 +124,7 @@ export async function minionKillCommand(
 		favoriteFood: user.user.favorite_food,
 		bitfield: user.bitfield,
 		disabledInventions: user.user.disabled_inventions,
+		hasWildyEliteDiary: user.hasDiary('wilderness.elite'),
 		currentPeak: generateDailyPeakIntervals().currentPeak,
 		islandUpgrades: (user.user.island_upgrades as IslandUpgradeTiers) ?? defaultIslandUpgrades,
 		rng
@@ -169,25 +171,51 @@ export async function minionKillCommand(
 	}
 
 	const { bob, usingCannon, cannonMulti, chinning, died, pkEncounters, hasWildySupplies } = result.currentTaskOptions;
-	await ActivityManager.startTrip<MonsterActivityTaskOptions>({
-		mi: monster.id,
-		userID: user.id,
-		channelId,
-		q: result.quantity,
-		iQty: inputQuantity,
-		duration: dtdResult ? Time.Second * 5 : result.duration,
-		type: 'MonsterKilling',
-		usingCannon: !usingCannon ? undefined : usingCannon,
-		cannonMulti: !cannonMulti ? undefined : cannonMulti,
-		chinning: !chinning ? undefined : chinning,
-		bob: !bob ? undefined : bob,
-		died,
-		pkEncounters,
-		hasWildySupplies,
-		isInWilderness: result.isInWilderness === true ? true : undefined,
-		attackStyles: result.attackStyles,
-		onTask: slayerInfo.assignedTask !== null
-	});
+	if (monster.id === Monsters.Yama.id) {
+		await ActivityManager.startTrip<YamaActivityTaskOptions>({
+			type: 'Yama',
+			userID: user.id,
+			channelId,
+			duration: dtdResult ? Time.Second * 5 : result.duration,
+			quantity: result.quantity,
+			iQty: inputQuantity,
+			leader: user.id,
+			users: [user.id],
+			solo: true,
+			perKillTime: result.duration / result.quantity,
+			teamMembers: [
+				{
+					id: user.id,
+					contribution: 100,
+					deathChance:
+						dtdResult || !monster.deathProps
+							? 0
+							: calculateSimpleMonsterDeathChance({ ...monster.deathProps, currentKC: kcForBonus }),
+					kc: kcForBonus ?? 0,
+					attackStyles: result.attackStyles
+				}
+			]
+		});
+	} else
+		await ActivityManager.startTrip<MonsterActivityTaskOptions>({
+			mi: monster.id,
+			userID: user.id,
+			channelId,
+			q: result.quantity,
+			iQty: inputQuantity,
+			duration: dtdResult ? Time.Second * 5 : result.duration,
+			type: 'MonsterKilling',
+			usingCannon: !usingCannon ? undefined : usingCannon,
+			cannonMulti: !cannonMulti ? undefined : cannonMulti,
+			chinning: !chinning ? undefined : chinning,
+			bob: !bob ? undefined : bob,
+			died,
+			pkEncounters,
+			hasWildySupplies,
+			isInWilderness: result.isInWilderness ? true : undefined,
+			attackStyles: result.attackStyles,
+			onTask: result.isOnTask
+		});
 
 	let response = `${minionName} is now killing ${result.quantity}x ${monster.name}, ${dtdResult ? `using a <:deathtouched_dart:822674661967265843> **Deathtouched dart**, it'll take around ${formatTripDuration(user, Time.Second * 5)}` : `It'll take around ${formatTripDuration(user, result.duration)} to finish`}. Attack styles used: ${result.attackStyles.join(', ')}.`;
 

@@ -130,7 +130,7 @@ const eagleEquippables: TameEquippable[] = [
 		tameSpecies: [TameSpeciesID.Eagle]
 	},
 	{
-		item: Items.getOrThrow('3rd age jibwings'),
+		item: Items.getOrThrow('Third age jibwings'),
 		slot: 'equipped_armor',
 		tameSpecies: [TameSpeciesID.Eagle]
 	},
@@ -145,7 +145,7 @@ const eagleEquippables: TameEquippable[] = [
 		tameSpecies: [TameSpeciesID.Eagle]
 	},
 	{
-		item: Items.getOrThrow('3rd age jibwings (e)'),
+		item: Items.getOrThrow('Third age jibwings (e)'),
 		slot: 'equipped_armor',
 		tameSpecies: [TameSpeciesID.Eagle]
 	},

@@ -1,3 +1,4 @@
+import type { Christmas2026Data } from '@/lib/bso/christmas2026.js';
 import type { Nursery } from '@/lib/bso/tames/tames.js';
 
 import type { GearSetup } from '@oldschoolgg/gear';
@@ -7,6 +8,7 @@ import type { ItemBank } from 'oldschooljs';
 import type { AutoFarmFilterEnum, bank_sort_method_enum, CropUpgradeType, Prisma } from '@/prisma/main.js';
 import type { PatchTypes } from '@/lib/skilling/skills/farming/index.js';
 import type { FarmingPatchSettingsKey } from '@/lib/skilling/skills/farming/utils/farmingHelpers.js';
+import type { FarmingPreferredSeeds } from '@/lib/skilling/skills/farming/utils/types.js';
 import type { SkillNameType } from '@/lib/skilling/types.js';
 import type { DegradeableItemColumns, GearColumns } from '@/lib/user/userTypes.js';
 
@@ -43,6 +45,7 @@ type PrismaIntKeys =
 	| 'carpenter_points'
 	| 'zeal_tokens'
 	| 'slayer_points'
+	| 'claimed_glamour_box'
 	| 'sacrificedValue'
 	| DegradeableItemColumns;
 
@@ -58,15 +61,19 @@ type PrismaNullableStringKeys =
 	| 'minion_icon'
 	| 'minion_name'
 	| 'bank_bg_hex'
+	| 'bank_bg_purple_color'
 	| 'username'
 	| 'RSN'
 	| 'username_with_badges'
 	| 'slayer_remember_master'
 	| 'icon_pack_id';
 
-type PrismaBooleanKeys = 'minion_defaultPay' | 'minion_ironman' | 'minion_hasBought';
+type PrismaBooleanKeys = 'minion_defaultPay' | 'minion_ironman' | 'minion_hasBought' | 'bloodbath_event_started';
+
+type PrismaNullableBooleanKeys = 'bank_bg_purple_glow';
 
 type BSOUserUpdateInput = {
+	christmas_2026: Christmas2026Data;
 	magic_words_guessed: string[];
 	painted_items_tuple: [number, number][];
 	nursery: Nursery;
@@ -106,9 +113,12 @@ export type FullUserUpdateInput = Partial<
 		minion_farmingContract: IFarmingContract | null;
 		minion_birdhouseTraps: IBirdhouseData | null;
 		bank_sort_method: bank_sort_method_enum | null;
+		animation_format: string | null;
 		auto_farm_filter: AutoFarmFilterEnum;
 		minion_defaultCompostToUse: CropUpgradeType;
 		bso_mystery_trail_current_step_id: number;
+		minion_farmingPreferredContract: boolean;
+		minion_farmingPreferredSeeds: FarmingPreferredSeeds | null;
 	} & Record<PrismaIntArrayKeys, PrismaArrayUpdateInput<number>> &
 		Record<PrismaStringArrayKeys, PrismaArrayUpdateInput<string>> &
 		Record<PrismaNullableIntKeys, number | null> &
@@ -119,6 +129,7 @@ export type FullUserUpdateInput = Partial<
 		Record<PrismaDateKeys, Date | null> &
 		Record<PrismaNullableStringKeys, string | null> &
 		Record<PrismaBooleanKeys, boolean> &
+		Record<PrismaNullableBooleanKeys, boolean | null> &
 		Record<GearColumns, GearSetup | null> &
 		BSOUserUpdateInput
 >;

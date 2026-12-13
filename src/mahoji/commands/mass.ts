@@ -66,7 +66,7 @@ export const massCommand = defineCommand({
 	attributes: {
 		requiresMinion: true,
 		requiresMinionNotBusy: true,
-		examples: ['/mass name:General graardor']
+		examples: ['/mass monster:General Graardor']
 	},
 	options: [
 		{

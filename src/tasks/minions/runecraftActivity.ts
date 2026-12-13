@@ -1,10 +1,12 @@
 import { MIN_LENGTH_FOR_PET } from '@/lib/bso/bsoConstants.js';
 import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
+import { customPetRolls } from '@/lib/bso/globalDroprates.js';
 
 import { increaseNumByPercent, Time } from '@oldschoolgg/toolkit';
 import { roll } from 'node-rng';
 import { Bank, EItem } from 'oldschooljs';
 
+import { getRiftGuardianUnlockQueries } from '@/lib/minions/functions/petMetamorphUnlocks.js';
 import { bloodEssence, raimentBonus } from '@/lib/skilling/functions/calcsRunecrafting.js';
 import Runecraft from '@/lib/skilling/skills/runecraft.js';
 import type { RunecraftActivityTaskOptions } from '@/lib/types/minions.js';
@@ -82,7 +84,12 @@ export const runecraftTask: MinionTask = {
 
 		if (duration >= MIN_LENGTH_FOR_PET) {
 			const minutes = duration / Time.Minute;
-			const droprate = clAdjustedDroprate(user, 'Obis', Math.floor(5000 / minutes), 1.5);
+			const droprate = clAdjustedDroprate(
+				user,
+				'Obis',
+				Math.floor(customPetRolls.obis.baseRate / minutes),
+				customPetRolls.obis.clIncrease
+			);
 			if (roll(droprate)) {
 				str +=
 					'\n**<:obis:787028036792614974> An enchantment guardian takes note of your prowess in runecrafting and elects to join you.**';
@@ -115,7 +122,8 @@ export const runecraftTask: MinionTask = {
 
 		await user.transactItems({
 			collectionLog: true,
-			itemsToAdd: loot
+			itemsToAdd: loot,
+			otherQueries: await getRiftGuardianUnlockQueries(user, rune.riftGuardian)
 		});
 
 		handleTripFinish({ user, channelId, message: str, data, loot });

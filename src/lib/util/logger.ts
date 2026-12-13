@@ -71,6 +71,68 @@ type RichErrorLogArgs = {
 	context?: AnyContextObj;
 };
 
+type ClockLogContext = {
+	duration: number;
+	source: string;
+	context?: LogContext;
+	stack?: string;
+};
+
+type NoteLogContext = {
+	event: string;
+	username: string;
+	userId: string;
+	interaction?: MInteraction;
+	messageId?: string;
+	data?: Record<string, unknown>;
+};
+
+async function logNote({ event, username, userId, interaction, messageId, data = {} }: NoteLogContext) {
+	const priorCount = await prisma.systemLogs.count({
+		where: {
+			type: 'NOTE',
+			AND: [{ data: { path: ['event'], equals: event } }, { data: { path: ['user_id'], equals: userId } }]
+		}
+	});
+	const occurrence = priorCount + 1;
+	const suffix = occurrence === 1 ? '1st' : occurrence === 2 ? '2nd' : occurrence === 3 ? '3rd' : `${occurrence}th`;
+	const msg = `${username} (${userId}) ${event} for the ${suffix} time.`;
+	const logData = {
+		...data,
+		event,
+		occurrence,
+		username,
+		user_id: userId,
+		guild_id: interaction?.guildId ?? null,
+		channel_id: interaction?.channelId ?? null,
+		message_id: messageId ?? null,
+		interaction_id: interaction?.id ?? null
+	};
+	console.log(msg);
+	return prisma.systemLogs.create({ data: { type: 'NOTE', msg, data: logData as any } });
+}
+
+function logClock({ source, duration, context, stack }: ClockLogContext) {
+	console.log(`${process.uptime()}s: ${source} took ${duration}ms`);
+	const ctx = {
+		source,
+		duration,
+		...(context ?? {}),
+		stack
+	};
+
+	return prisma.systemLogs
+		.create({
+			data: {
+				type: 'CLOCK',
+				msg: source,
+				stack,
+				data: ctx as any
+			}
+		})
+		.catch();
+}
+
 function toError(value: unknown): Error {
 	if (value instanceof Error) {
 		return value;
@@ -106,11 +168,26 @@ function logError(args: string | Error | RichErrorLogArgs, ctx?: LogContext): vo
 		return;
 	}
 
-	const type: SystemLogsType = err instanceof UserError ? 'USER_ERROR' : 'ERROR';
 	let context = richArgs?.context ?? {};
+	if (interaction) {
+		context = {
+			user_id: interaction.userId,
+			channel_id: interaction.channelId,
+			guild_id: interaction.guildId,
+			...context
+		};
+	}
 	if (ctx) context = { ...context, ...ctx };
 	const message = richArgs?.message ?? err.message;
 	const stack = richArgs?.stack ?? err.stack;
+	if (err instanceof UserError) {
+		logDebug(message, context);
+		void prisma.systemLogs
+			.create({ data: { type: 'DEBUG', msg: message, data: context as any } })
+			.catch(console.error);
+		return;
+	}
+	const type: SystemLogsType = 'ERROR';
 
 	const unknownInteraction = 'code' in err && err.code === 10062;
 
@@ -133,7 +210,7 @@ function logError(args: string | Error | RichErrorLogArgs, ctx?: LogContext): vo
 			requestBody.files = err.requestBody.files.map(file => ({ name: file.name }));
 		}
 		if (err.requestBody.json) {
-			requestBody.json = String(err.requestBody.json).slice(0, 10_000);
+			requestBody.json = JSON.stringify(err.requestBody.json).slice(0, 10_000);
 		}
 		context.requestBody = requestBody;
 	}
@@ -171,7 +248,9 @@ function logError(args: string | Error | RichErrorLogArgs, ctx?: LogContext): vo
 const LoggingGlobal = {
 	logError,
 	logDebug,
-	logPerf
+	logPerf,
+	logClock,
+	logNote
 };
 
 declare global {

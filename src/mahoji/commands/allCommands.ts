@@ -1,6 +1,7 @@
 import { bsoMinigamesCommand } from '@/lib/bso/commands/bsominigames.js';
 import { completionCommand } from '@/lib/bso/commands/completion.js';
 import { dgCommand } from '@/lib/bso/commands/dg.js';
+import { discoCommand } from '@/lib/bso/commands/disco.js';
 import { divinationCommand } from '@/lib/bso/commands/divination.js';
 import { dropRatesCommand } from '@/lib/bso/commands/droprates.js';
 import { icCommand } from '@/lib/bso/commands/ic.js';
@@ -15,6 +16,7 @@ import { ratesCommand } from '@/lib/bso/commands/rates.js';
 import { tamesCommand } from '@/lib/bso/commands/tames.js';
 import { testerShopCommand } from '@/lib/bso/commands/testershop.js';
 
+import { indexCommandPaths } from '@/discord/commands/commandPaths.js';
 import { globalConfig } from '@/lib/constants.js';
 import { activitiesCommand } from '@/mahoji/commands/activities.js';
 import { adminCommand } from '@/mahoji/commands/admin.js';
@@ -28,6 +30,7 @@ import { caCommand } from '@/mahoji/commands/ca.js';
 import { casketCommand } from '@/mahoji/commands/casket.js';
 import { chooseCommand } from '@/mahoji/commands/choose.js';
 import { chopCommand } from '@/mahoji/commands/chop.js';
+import { christmasCommand } from '@/mahoji/commands/christmas.js';
 import { collectionLogCommand } from '@/mahoji/commands/cl.js';
 import { claimCommand } from '@/mahoji/commands/claim.js';
 import { clueCommand } from '@/mahoji/commands/clue.js';
@@ -89,6 +92,7 @@ import { toolsCommand } from '@/mahoji/commands/tools.js';
 import { tradeCommand } from '@/mahoji/commands/trade.js';
 import { triviaCommand } from '@/mahoji/commands/trivia.js';
 import { mahojiUseCommand } from '@/mahoji/commands/use.js';
+import { delvesCommand } from '@/mahoji/lib/abstracted_commands/delveCommand.js';
 
 export const allCommandsDONTIMPORT: AnyCommand[] = [
 	adminCommand,
@@ -150,6 +154,7 @@ export const allCommandsDONTIMPORT: AnyCommand[] = [
 	stealCommand,
 	tradeCommand,
 	triviaCommand,
+	christmasCommand,
 	toolsCommand,
 	tksCommand,
 	mahojiUseCommand,
@@ -164,6 +169,7 @@ export const allCommandsDONTIMPORT: AnyCommand[] = [
 	gearPresetsCommand,
 	bsoMinigamesCommand,
 	completionCommand,
+	discoCommand,
 	dgCommand,
 	divinationCommand,
 	dropRatesCommand,
@@ -178,7 +184,8 @@ export const allCommandsDONTIMPORT: AnyCommand[] = [
 	tamesCommand,
 	testerShopCommand,
 	bsoLeaguesCommand,
-	islandUpgradeCommand
+	islandUpgradeCommand,
+	delvesCommand
 ];
 
 if (!globalConfig.isProduction && testPotatoCommand) {
@@ -192,3 +199,5 @@ for (const cmd of allCommandsDONTIMPORT) {
 	}
 	names.add(cmd.name);
 }
+
+indexCommandPaths(allCommandsDONTIMPORT);

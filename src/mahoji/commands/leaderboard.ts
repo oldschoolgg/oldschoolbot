@@ -1,9 +1,14 @@
+import { DISCO_AESTHETICS, type DiscoAesthetic } from '@/lib/bso/discoBloodbath.js';
+import { bsoChallengeLeaderboard } from '@/lib/bso/leaderboards/boxSpawnsLb.js';
+import { bsoCompletionistLb } from '@/lib/bso/leaderboards/completionistLb.js';
 import { bsoItemContractDonationGivenLb, bsoItemContractLb } from '@/lib/bso/leaderboards/itemContractsLb.js';
+import { bsoLeaguesLeaderboard } from '@/lib/bso/leaderboards/leaguesLb.js';
 import { bsoTamesHatchedLb } from '@/lib/bso/leaderboards/tamesHatchedLb.js';
 
 import { calcWhatPercent, formatDuration, stringMatches, toTitleCase } from '@oldschoolgg/toolkit';
 import { convertXPtoLVL } from 'oldschooljs';
 
+import { Prisma } from '@/prisma/main.js';
 import { choicesOf, defineOption } from '@/discord/index.js';
 import { ClueTiers } from '@/lib/clues/clueTiers.js';
 import { MAX_LEVEL, masteryKey } from '@/lib/constants.js';
@@ -17,6 +22,7 @@ import Hunter from '@/lib/skilling/skills/hunter/hunter.js';
 import { Skills } from '@/lib/skilling/skills/index.js';
 import { type SkillNameType, SkillsArray } from '@/lib/skilling/types.js';
 import { fetchCLLeaderboard, fetchTameCLLeaderboard } from '@/lib/util/clLeaderboard.js';
+import { LEADERBOARD_OVERFETCH } from '@/lib/util/leaderboardEligibility.js';
 import { userEventsToMap } from '@/lib/util/userEvents.js';
 
 async function kcLb(interaction: MInteraction, name: string, ironmanOnly: boolean, tame: boolean) {
@@ -49,10 +55,55 @@ async function kcLb(interaction: MInteraction, name: string, ironmanOnly: boolea
 	if (ironmanOnly) prefixParts.push('Ironman');
 	const prefix = prefixParts.length ? `${prefixParts.join(' ')} ` : '';
 	return doMenuWrapper({
+		limit: 2000,
 		ironmanOnly,
 		interaction,
 		users: list,
 		title: `${prefix}KC Leaderboard for ${monster.name}`
+	});
+}
+
+const delveActivities = {
+	doom_of_mokhaiotl: {
+		name: 'Doom of Mokhaiotl',
+		metrics: {
+			deepest: { name: 'Deepest Delve' },
+			deep: { name: 'Deep Delves' },
+			total: { name: 'Total Delves' }
+		}
+	}
+} as const;
+
+async function delvesLb(interaction: MInteraction, activity: string, metric: string, ironmanOnly: boolean) {
+	if (!(activity in delveActivities)) return "That's not a valid delve activity.";
+	const { name, metrics } = delveActivities[activity as keyof typeof delveActivities];
+	if (!(metric in metrics)) return "That's not a valid delve score.";
+	const { name: metricName } = metrics[metric as keyof typeof metrics];
+	const users = await prisma.$queryRaw<{ id: string; score: number }[]>`
+		 SELECT scores.id, scores.score
+		 FROM (
+			 SELECT user_id::text AS id, user_id,
+				 CASE ${metric}
+					 WHEN 'deepest' THEN doom_deepest_delve
+					 WHEN 'deep' THEN doom_deep_delves
+					 WHEN 'total' THEN doom_total_delves
+				 END AS score
+			 FROM user_stats
+		 ) scores
+		 WHERE scores.score > 0
+			 AND (NOT ${ironmanOnly} OR EXISTS (
+				 SELECT 1 FROM users
+				 WHERE users.id::bigint = scores.user_id AND users."minion.ironman" = true
+			 ))
+		 ORDER BY score DESC
+		 LIMIT ${2000 * LEADERBOARD_OVERFETCH};
+	`;
+	return doMenuWrapper({
+		limit: 2000,
+		ironmanOnly,
+		interaction,
+		users,
+		title: `${name} ${metricName} Leaderboard`
 	});
 }
 
@@ -63,9 +114,10 @@ async function farmingContractLb(interaction: MInteraction, ironmanOnly: boolean
 		 WHERE "minion.farmingContract" is not null and CAST ("minion.farmingContract"->>'contractsCompleted' AS INTEGER) >= 1
 		 ${ironmanOnly ? ' AND "minion.ironman" = true ' : ''}
 		 ORDER BY count DESC
-		 LIMIT 2000;`
+		 LIMIT ${2000 * LEADERBOARD_OVERFETCH};`
 	);
 	return doMenuWrapper({
+		limit: 2000,
 		ironmanOnly,
 		interaction,
 		users: list.map(u => ({ id: u.id, score: u.count })),
@@ -81,10 +133,11 @@ async function infernoLb(interaction: MInteraction) {
 		   AND data->>'deathTime' IS NULL
 		   AND completed = true
 		 ORDER BY duration ASC
-		 LIMIT 10;`
+		 LIMIT ${10 * LEADERBOARD_OVERFETCH};`
 	);
 	if (res.length === 0) return 'There are no users on this leaderboard.';
 	return doMenuWrapper({
+		limit: 10,
 		ironmanOnly: false,
 		interaction,
 		users: res.map(r => ({ id: r.user_id, score: r.duration })),
@@ -103,9 +156,10 @@ async function sacrificeLb(interaction: MInteraction, type: 'value' | 'unique', 
 			 WHERE "sacrificedValue" > 10000
 			 ${ironmanOnly ? 'AND "minion.ironman" = true' : ''}
 			 ORDER BY "sacrificedValue" DESC
-			 LIMIT 400;`
+			 LIMIT ${400 * LEADERBOARD_OVERFETCH};`
 		);
 		return doMenuWrapper({
+			limit: 400,
 			ironmanOnly,
 			interaction,
 			users: list.map(u => ({ id: u.id, score: Number(u.amount) })),
@@ -123,9 +177,10 @@ async function sacrificeLb(interaction: MInteraction, type: 'value' | 'unique', 
 		WHERE us.sacrificed_bank::text != '{}'
 		${ironmanOnly ? 'AND u."minion.ironman" = true' : ''}
 		ORDER BY sacbanklength DESC
-		LIMIT 10;`
+		LIMIT ${10 * LEADERBOARD_OVERFETCH};`
 	);
 	return doMenuWrapper({
+		limit: 10,
 		ironmanOnly,
 		interaction,
 		users: mostUniques.map(u => ({ id: u.id, score: u.sacbanklength })),
@@ -143,9 +198,10 @@ async function minigamesLb(interaction: MInteraction, name: string) {
 			 FROM user_stats
 			 WHERE "tithe_farms_completed" > 10
 			 ORDER BY "tithe_farms_completed" DESC
-			 LIMIT 10;`
+			 LIMIT ${10 * LEADERBOARD_OVERFETCH};`
 		);
 		return doMenuWrapper({
+			limit: 10,
 			ironmanOnly: false,
 			interaction,
 			users: tithe.map(t => ({ id: t.id, score: t.amount })),
@@ -155,9 +211,10 @@ async function minigamesLb(interaction: MInteraction, name: string) {
 	const res = await prisma.minigame.findMany({
 		where: { [minigame.column]: { gt: minigame.column === 'champions_challenge' ? 1 : 10 } },
 		orderBy: { [minigame.column]: 'desc' },
-		take: 10
+		take: 10 * LEADERBOARD_OVERFETCH
 	});
 	return doMenuWrapper({
+		limit: 10,
 		ironmanOnly: false,
 		interaction,
 		users: res.map(u => ({ id: u.user_id, score: u[minigame.column] })),
@@ -189,7 +246,7 @@ async function clLb(interaction: MInteraction, inputType: string, ironmenOnly: b
 		ironmanOnly: ironmenOnly,
 		interaction,
 		users: users.map(u => ({ id: u.id, score: u.qty })),
-		title: `${inputType} Collection Log Leaderboard`,
+		title: `${inputType} Collection Log L eaderboard`,
 		formatter: val => `${val.toLocaleString()} (${calcWhatPercent(val, items.size).toFixed(1)}%)`
 	});
 }
@@ -203,9 +260,10 @@ async function creaturesLb(interaction: MInteraction, creatureName: string) {
 	if (!creature) return 'Thats not a valid creature.';
 	const query = `SELECT user_id::text as id, ("creature_scores"->>'${creature.id}')::int as count
 				   FROM user_stats WHERE "creature_scores"->>'${creature.id}' IS NOT NULL
-				   ORDER BY count DESC LIMIT 50;`;
+				   ORDER BY count DESC LIMIT ${50 * LEADERBOARD_OVERFETCH};`;
 	const data: { id: string; count: number }[] = await prisma.$queryRawUnsafe(query);
 	return doMenuWrapper({
+		limit: 50,
 		ironmanOnly: false,
 		interaction,
 		users: data.map(d => ({ id: d.id, score: d.count })),
@@ -220,9 +278,10 @@ async function lapsLb(interaction: MInteraction, courseName: string) {
 		`SELECT user_id::text as id, ("laps_scores"->>'${course.id}')::int as count
 		 FROM user_stats
 		 WHERE "laps_scores"->>'${course.id}' IS NOT NULL
-		 ORDER BY count DESC LIMIT 50;`
+		 ORDER BY count DESC LIMIT ${50 * LEADERBOARD_OVERFETCH};`
 	);
 	return doMenuWrapper({
+		limit: 50,
 		ironmanOnly: false,
 		interaction,
 		users: data.map(d => ({ id: d.id, score: d.count })),
@@ -254,33 +313,14 @@ async function openLb(interaction: MInteraction, name: string, ironmanOnly: bool
 			${ironmanOnly ? 'INNER JOIN users ON users.id::bigint = user_stats.user_id' : ''}
 			WHERE ("openable_scores"->>'${entityID}')::int > 3
 			${ironmanOnly ? ' AND "minion.ironman" = true ' : ''}
-			ORDER BY qty DESC LIMIT 30;`
+			ORDER BY qty DESC LIMIT ${30 * LEADERBOARD_OVERFETCH};`
 	);
 	return doMenuWrapper({
+		limit: 30,
 		ironmanOnly,
 		interaction,
 		users: list.map(u => ({ id: u.id, score: u.qty })),
 		title: `${openableName} Opening Leaderboard`
-	});
-}
-
-async function gpLb(interaction: MInteraction, ironmanOnly: boolean) {
-	const users = (
-		await prisma.$queryRawUnsafe<{ id: string; GP: number }[]>(
-			`SELECT "id"::text as id, "GP"
-			 FROM users
-			 WHERE "GP" > 1000000
-			 ${ironmanOnly ? ' AND "minion.ironman" = true ' : ''}
-			 ORDER BY "GP" DESC
-			 LIMIT 100;`
-		)
-	).map(res => ({ id: res.id, score: Number(res.GP) }));
-	return doMenuWrapper({
-		ironmanOnly,
-		interaction,
-		users,
-		title: 'GP Leaderboard',
-		formatter: val => `${val.toLocaleString()} GP`
 	});
 }
 
@@ -301,7 +341,7 @@ async function skillsLb(interaction: MInteraction, inputSkill: string, type: 'xp
 		FROM users u
 		${ironmanOnly ? ' WHERE "minion.ironman" = true ' : ''}
 		ORDER BY totalxp DESC
-		LIMIT 2000;`;
+		LIMIT ${2000 * LEADERBOARD_OVERFETCH};`;
 		res =
 			await prisma.$queryRawUnsafe<
 				({ id: string; totalxp: bigint } & Record<`skills.${SkillNameType}`, bigint>)[]
@@ -325,13 +365,14 @@ async function skillsLb(interaction: MInteraction, inputSkill: string, type: 'xp
 				return 0;
 			});
 		}
-		const users = overallUsers.slice(0, 100).map(u => ({
+		const users = overallUsers.map(u => ({
 			id: u.id,
 			score: type === 'xp' ? u.totalXP : u.totalLevel,
 			extraLevel: u.totalLevel,
 			extraXP: u.totalXP
 		}));
 		return doMenuWrapper({
+			limit: 100,
 			ironmanOnly,
 			interaction,
 			users,
@@ -349,7 +390,7 @@ async function skillsLb(interaction: MInteraction, inputSkill: string, type: 'xp
 		FROM users u
 		${ironmanOnly ? ' WHERE "minion.ironman" = true ' : ''}
 		ORDER BY 1 DESC
-		LIMIT 2000;`;
+		LIMIT ${2000 * LEADERBOARD_OVERFETCH};`;
 	const rows = await prisma.$queryRawUnsafe<{ xp: number; id: string }[]>(query);
 
 	const events = await prisma.userEvent.findMany({
@@ -375,6 +416,7 @@ async function skillsLb(interaction: MInteraction, inputSkill: string, type: 'xp
 		return { id: r.id, score: Number(r.xp), level: lvl };
 	});
 	return doMenuWrapper({
+		limit: 2000,
 		ironmanOnly,
 		interaction,
 		users,
@@ -395,10 +437,11 @@ async function cluesLb(interaction: MInteraction, clueTierName: string, ironmanO
 			   AND ("collectionLogBank"->>'${id}')::int > 25
 			   ${ironmanOnly ? 'AND "minion.ironman" = true ' : ''}
 			 ORDER BY ("collectionLogBank"->>'${id}')::int DESC
-			 LIMIT 50;`
+			 LIMIT ${50 * LEADERBOARD_OVERFETCH};`
 		)
 	).map(res => ({ id: res.id, score: Number(res.score) }));
 	return doMenuWrapper({
+		limit: 50,
 		ironmanOnly,
 		interaction,
 		users,
@@ -426,8 +469,9 @@ async function globalLb(interaction: MInteraction, type: GlobalLbType) {
        FROM public.user
        WHERE osb_total_xp IS NOT NULL AND bso_total_xp IS NOT NULL
        ORDER BY average_percentage DESC
-       LIMIT 10;`;
+       LIMIT ${10 * LEADERBOARD_OVERFETCH};`;
 		return doMenuWrapper({
+			limit: 10,
 			ironmanOnly: false,
 			interaction,
 			users: result.map(r => ({
@@ -447,8 +491,9 @@ async function globalLb(interaction: MInteraction, type: GlobalLbType) {
 			 FROM public.user
 			 WHERE osb_mastery IS NOT NULL AND bso_mastery IS NOT NULL
 			 ORDER BY avg DESC
-			 LIMIT 10;`;
+			 LIMIT ${10 * LEADERBOARD_OVERFETCH};`;
 		return doMenuWrapper({
+			limit: 10,
 			ironmanOnly: false,
 			interaction,
 			users: result.map(r => ({ id: r.id, score: r.avg })),
@@ -462,8 +507,9 @@ async function globalLb(interaction: MInteraction, type: GlobalLbType) {
 		 FROM public.user
 		 WHERE osb_cl_percent IS NOT NULL AND bso_cl_percent IS NOT NULL
 		 ORDER BY total_cl_percent DESC
-		 LIMIT 20;`;
+		 LIMIT ${20 * LEADERBOARD_OVERFETCH};`;
 	return doMenuWrapper({
+		limit: 20,
 		ironmanOnly: false,
 		interaction,
 		users: result.map(r => ({ id: r.id, score: r.total_cl_percent })),
@@ -509,7 +555,7 @@ SELECT lc.user_id::text,
 FROM latest_count lc
 JOIN seven_days_ago_count sdac ON lc.user_id = sdac.user_id AND lc.date_row = 1 AND sdac.date_row = 1
 ORDER BY count_increase DESC
-LIMIT 10;`
+LIMIT ${10 * LEADERBOARD_OVERFETCH};`
 			: `WITH latest_count AS (
   SELECT user_id, cl_global_rank, cl_completion_percentage, cl_completion_count, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY date DESC) AS date_row
   FROM historical_data
@@ -532,9 +578,10 @@ SELECT CAST(lc.user_id AS TEXT) AS user_id,
 FROM latest_count lc
 JOIN seven_days_ago_count sdac ON lc.user_id = sdac.user_id AND lc.date_row = 1 AND sdac.date_row = 1
 ORDER BY score DESC
-LIMIT 10;`
+LIMIT ${10 * LEADERBOARD_OVERFETCH};`
 	);
 	return doMenuWrapper({
+		limit: 10,
 		ironmanOnly: false,
 		interaction,
 		users: result.map(r => ({
@@ -557,10 +604,11 @@ async function caLb(interaction: MInteraction) {
 			 FROM users
 			 WHERE CARDINALITY(completed_ca_task_ids) > 0
 			 ORDER BY CARDINALITY(completed_ca_task_ids) DESC
-			 LIMIT 50;`
+			 LIMIT ${50 * LEADERBOARD_OVERFETCH};`
 		)
 	).map(res => ({ id: res.id, score: Number(res.qty) }));
 	return doMenuWrapper({
+		limit: 50,
 		ironmanOnly: false,
 		interaction,
 		users,
@@ -574,16 +622,134 @@ async function masteryLb(interaction: MInteraction) {
 		await roboChimpClient.user.findMany({
 			where: { [masteryKey]: { not: null } },
 			orderBy: { [masteryKey]: 'desc' },
-			take: 50,
+			take: 50 * LEADERBOARD_OVERFETCH,
 			select: { id: true, osb_mastery: true, bso_mastery: true }
 		})
 	).map(u => ({ id: u.id.toString(), score: u[masteryKey] ?? 0 }));
 	return doMenuWrapper({
+		limit: 50,
 		interaction,
 		title: 'Mastery Leaderboard',
 		ironmanOnly: false,
 		users,
 		formatter: val => `${val.toFixed(3)}% mastery`
+	});
+}
+
+const discoRankingChoices = [
+	{ name: 'Combined', value: 'combined' },
+	{ name: 'Ragged Renegades', value: 'ragged_renegades' },
+	{ name: 'Neon Plushies', value: 'neon_plushies' },
+	{ name: 'Chrome Wreckers', value: 'chrome_wreckers' },
+	{ name: 'Futuristic', value: 'future' },
+	{ name: 'Ragdoll', value: 'ragdoll' },
+	{ name: 'Anti-Fashion', value: 'anti' }
+] as const;
+type DiscoRankingChoice = (typeof discoRankingChoices)[number]['value'];
+const discoRankings: Record<DiscoRankingChoice, { name: string; aesthetics: readonly DiscoAesthetic[] }> = {
+	combined: { name: 'Combined', aesthetics: DISCO_AESTHETICS },
+	ragged_renegades: { name: 'Ragged Renegades', aesthetics: ['Ragdoll', 'Anti-Fashion'] },
+	neon_plushies: { name: 'Neon Plushies', aesthetics: ['Futuristic', 'Ragdoll'] },
+	chrome_wreckers: { name: 'Chrome Wreckers', aesthetics: ['Futuristic', 'Anti-Fashion'] },
+	future: { name: 'Futuristic', aesthetics: ['Futuristic'] },
+	ragdoll: { name: 'Ragdoll', aesthetics: ['Ragdoll'] },
+	anti: { name: 'Anti-Fashion', aesthetics: ['Anti-Fashion'] }
+};
+
+async function discoLb(interaction: MInteraction, choice?: DiscoRankingChoice) {
+	const ranking = choice ? discoRankings[choice] : null;
+	const aesthetics = ranking ? ranking.aesthetics : DISCO_AESTHETICS;
+	const limit = choice ? 10 : 3;
+	const score = (aesthetics: readonly DiscoAesthetic[]) =>
+		aesthetics.map(aesthetic => `COALESCE((disco_stats->'points'->>'${aesthetic}')::integer, 0)`).join(' + ');
+	const leaderboards = await Promise.all(
+		(ranking ? [ranking] : aesthetics.map(aesthetic => ({ name: aesthetic, aesthetics: [aesthetic] }))).map(
+			async ranking => {
+				const total = score(ranking.aesthetics);
+				return {
+					aesthetic: ranking.name,
+					users: await prisma.$queryRaw<{ id: string; score: number }[]>`
+						SELECT user_id::text AS id, (${Prisma.raw(total)})::integer AS score
+						FROM user_stats
+						WHERE (${Prisma.raw(total)}) > 0
+						ORDER BY score DESC, user_id
+						LIMIT ${limit};
+					`
+				};
+			}
+		)
+	);
+
+	if (ranking) {
+		return doMenuWrapper({
+			interaction,
+			ironmanOnly: false,
+			users: leaderboards[0].users,
+			title: `Disco Bloodbath ${ranking.name} Leaderboard`
+		});
+	}
+
+	return doMenuWrapper({
+		interaction,
+		ironmanOnly: false,
+		users: leaderboards.flatMap(({ aesthetic, users }) =>
+			users.map((user, index) => ({ ...user, aesthetic, aestheticRank: index + 1 }))
+		),
+		title: 'Disco Bloodbath Leaderboard',
+		render: (user, username) => `**${user.aesthetic} #${user.aestheticRank}:** ${username} — ${user.score}`
+	});
+}
+
+async function giantsFoundryLb(interaction: MInteraction, ironmanOnly: boolean, sortByTotal: boolean) {
+	const stats = await prisma.userStats.findMany({
+		select: { user_id: true, gf_weapons_made: true }
+	});
+
+	const minigames = await prisma.minigame.findMany({
+		select: { user_id: true, giants_foundry: true }
+	});
+
+	const minigameMap = new Map(minigames.map(m => [m.user_id.toString(), m.giants_foundry ?? 0]));
+
+	let rows = stats
+		.map(s => {
+			const json = (s.gf_weapons_made ?? {}) as Record<string, number>;
+			const uniques = Object.keys(json).length;
+			const totalJson = Object.values(json).reduce((a, b) => a + (typeof b === 'number' ? b : 0), 0);
+			const total = Math.max(totalJson, minigameMap.get(s.user_id.toString()) ?? 0);
+			return { id: s.user_id.toString(), uniques, total };
+		})
+		.filter(r => r.uniques > 0 || r.total > 0);
+
+	if (rows.length === 0) return 'There are no users on this leaderboard.';
+
+	if (ironmanOnly) {
+		const irons = await prisma.user.findMany({ where: { minion_ironman: true }, select: { id: true } });
+		const ironSet = new Set(irons.map(i => i.id.toString()));
+		rows = rows.filter(r => ironSet.has(r.id));
+	}
+
+	rows.sort((a, b) => (sortByTotal ? b.total - a.total : b.uniques - a.uniques));
+
+	const top = rows;
+
+	return doMenuWrapper({
+		limit: 10,
+		ironmanOnly,
+		interaction,
+		users: top.map(t => ({ id: t.id, score: sortByTotal ? t.total : t.uniques })),
+		title: sortByTotal
+			? `Giant’s Foundry – Total Weapons${ironmanOnly ? ' (Ironmen Only)' : ''}`
+			: `Giant’s Foundry – Unique Weapons${ironmanOnly ? ' (Ironmen Only)' : ''}`,
+		render: (u, name) => {
+			const row = top.find(r => r.id === u.id);
+
+			if (sortByTotal) {
+				return `**${name}:** ${row?.total.toLocaleString()} total (${row?.uniques.toLocaleString()} uniques)`;
+			}
+
+			return `**${name}:** ${row?.uniques.toLocaleString()} uniques (${row?.total.toLocaleString()} total)`;
+		}
 	});
 }
 
@@ -596,405 +762,552 @@ const ironmanOnlyOption = defineOption({
 
 export const leaderboardCommand = defineCommand({
 	name: 'lb',
-	description: 'Simulate killing monsters.',
+	description: 'Leaderboards',
 	options: [
 		{
-			type: 'Subcommand',
-			name: 'kc',
-			description: 'Check the kc leaderboard.',
+			type: 'SubcommandGroup',
+			name: 'combat_challenges',
+			description: 'Combat and challenges.',
 			options: [
 				{
-					type: 'String',
-					name: 'monster',
-					description: 'The monster you want to check the leaderboard of.',
-					required: true,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						return effectiveMonsters
-							.filter(m => (!value ? true : m.name.toLowerCase().includes(value.toLowerCase())))
-							.map(i => ({ name: i.name, value: i.name }));
-					}
-				},
-				ironmanOnlyOption,
-				{
-					type: 'Boolean',
-					name: 'tame',
-					description: 'Show tame kill counts',
-					required: false
-				}
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'farming_contracts',
-			description: 'Check the farming contracts leaderboard.',
-			options: [ironmanOnlyOption]
-		},
-		{
-			type: 'Subcommand',
-			name: 'inferno',
-			description: 'Check the inferno leaderboard.'
-		},
-		{
-			type: 'Subcommand',
-			name: 'challenges',
-			description: 'Check the BSO challenges won leaderboard.'
-		},
-		{
-			type: 'Subcommand',
-			name: 'sacrifice',
-			description: 'Check the sacrifice leaderboard.',
-			options: [
-				{
-					type: 'String',
-					name: 'type',
-					description: 'The particular sacrifice leaderboard you want to check.',
-					required: true,
-					choices: [
-						{ name: 'Most Value Sacrificed', value: 'value' },
-						{ name: 'Unique Items Sacrificed', value: 'unique' }
+					type: 'Subcommand',
+					name: 'kc',
+					description: 'Check the kc leaderboard.',
+					options: [
+						{
+							type: 'String',
+							name: 'monster',
+							description: 'The monster you want to check the leaderboard of.',
+							required: true,
+							autocomplete: async ({ value }: StringAutoComplete) => {
+								return effectiveMonsters
+									.filter(m => (!value ? true : m.name.toLowerCase().includes(value.toLowerCase())))
+									.map(i => ({ name: i.name, value: i.name }));
+							}
+						},
+						ironmanOnlyOption,
+						{
+							type: 'Boolean',
+							name: 'tame',
+							description: 'Show tame kill counts',
+							required: false
+						}
 					]
 				},
-				ironmanOnlyOption
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'minigames',
-			description: 'Check the minigames leaderboard.',
-			options: [
 				{
-					type: 'String',
-					name: 'minigame',
-					description: 'The particular minigame leaderboard you want to check.',
-					required: true,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						return Minigames.filter(i =>
-							!value
-								? true
-								: [i.name, ...i.aliases].some(str => str.toLowerCase().includes(value.toLowerCase()))
-						).map(i => ({ name: i.name, value: i.name }));
-					}
-				}
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'hunter_catches',
-			description: 'Check the hunter catch leaderboard.',
-			options: [
-				{
-					type: 'String',
-					name: 'creature',
-					description: 'The particular creature you want to check.',
-					required: true,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						return Hunter.Creatures.filter(i =>
-							!value
-								? true
-								: [i.name, ...i.aliases].some(str => str.toLowerCase().includes(value.toLowerCase()))
-						).map(i => ({ name: i.name, value: i.name }));
-					}
-				}
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'agility_laps',
-			description: 'Check the agility laps leaderboard.',
-			options: [
-				{
-					type: 'String',
-					name: 'course',
-					description: 'The particular creature you want to check.',
-					required: true,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						return Agility.Courses.filter(i =>
-							!value
-								? true
-								: [i.name, ...i.aliases].some(str => str.toLowerCase().includes(value.toLowerCase()))
-						).map(i => ({ name: i.name, value: i.name }));
-					}
-				}
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'gp',
-			description: 'Check the GP leaderboard.',
-			options: [ironmanOnlyOption]
-		},
-		{
-			type: 'Subcommand',
-			name: 'skills',
-			description: 'Check the skills/xp/levels leaderboards.',
-			options: [
-				{
-					type: 'String',
-					name: 'skill',
-					description: 'The skill you want to select.',
-					required: true,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						return [
-							{ name: 'Overall', value: 'overall' },
-							...SkillsArray.map(i => ({ name: toTitleCase(i), value: i }))
-						].filter(i => (!value ? true : i.name.toLowerCase().includes(value.toLowerCase())));
-					}
-				},
-				{
-					type: 'Boolean',
-					name: 'xp',
-					description: 'Show XP instead of levels.',
-					required: false
-				},
-				ironmanOnlyOption
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'opens',
-			description: 'Check the opening leaderboards.',
-			options: [
-				{
-					type: 'String',
-					name: 'openable',
-					description: 'The openable you want to select.',
-					required: true,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						return allOpenables
-							.filter(i =>
-								!value
-									? true
-									: [i.name, ...i.aliases].some(str =>
-											str.toLowerCase().includes(value.toLowerCase())
-										)
-							)
-							.map(i => ({ name: i.name, value: i.name }));
-					}
-				},
-				ironmanOnlyOption
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'cl',
-			description: 'Check the collection log leaderboards.',
-			options: [
-				{
-					type: 'String',
-					name: 'cl',
-					description: 'The cl you want to select.',
-					required: true,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						return [
-							{ name: 'Overall (Main Leaderboard)', value: 'overall' },
-							...['overall+', ...allClNames.map(i => i)].map(i => ({
-								name: toTitleCase(i),
-								value: i
+					type: 'Subcommand',
+					name: 'delves',
+					description: 'Check delve leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'activity',
+							description: 'The delve activity to rank.',
+							required: true,
+							choices: Object.entries(delveActivities).map(([value, activity]) => ({
+								name: activity.name,
+								value
 							}))
-						].filter(o => (!value ? true : o.name.toLowerCase().includes(value.toLowerCase())));
-					}
+						},
+						{
+							type: 'String',
+							name: 'metric',
+							description: 'The delve score to rank (defaults to Deepest Delve).',
+							required: false,
+							choices: Object.entries(delveActivities.doom_of_mokhaiotl.metrics).map(
+								([value, metric]) => ({
+									name: metric.name,
+									value
+								})
+							)
+						},
+						ironmanOnlyOption
+					]
 				},
-				ironmanOnlyOption,
 				{
-					type: 'Boolean',
-					name: 'tames',
-					description: 'If you want to view the tame CL leaderboard.',
-					required: false
-				}
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'item_contract_streak',
-			description: 'The item contract streak leaderboard.',
-			options: [ironmanOnlyOption]
-		},
-		{
-			type: 'Subcommand',
-			name: 'tames_hatched',
-			description: 'Check the leaderboard for most tames hatched.',
-			options: [ironmanOnlyOption]
-		},
-		{
-			type: 'Subcommand',
-			name: 'total_ic_donation_given',
-			description: 'Total item contract donations given leaderboard.'
-		},
-		{
-			type: 'Subcommand',
-			name: 'unique_ic_donation_given',
-			description: 'Unique item contract donations given leaderboard.'
-		},
-		{
-			type: 'Subcommand',
-			name: 'leagues',
-			description: 'Check the Leagues leaderboards.',
-			options: [
-				{
-					type: 'String',
-					name: 'type',
-					description: 'The leagues lb you want to select.',
-					required: true,
-					choices: choicesOf(['points', 'tasks', 'hardest_tasks'])
-				}
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'clues',
-			description: 'Check the clue leaderboards.',
-			options: [
-				{
-					type: 'String',
-					name: 'clue',
-					description: 'The clue you want to select.',
-					required: true,
-					choices: ClueTiers.map(i => ({ name: i.name, value: i.name }))
+					type: 'Subcommand',
+					name: 'inferno',
+					description: 'Check the inferno leaderboard.'
 				},
-				ironmanOnlyOption
-			]
-		},
-		{
-			type: 'Subcommand',
-			name: 'movers',
-			description: 'Check the movers leaderboards.',
-			options: [
 				{
-					type: 'String',
-					name: 'type',
-					description: 'The type of movers you want to check.',
-					required: true,
-					choices: gainersTypes.map(i => ({ name: i, value: i }))
+					type: 'Subcommand',
+					name: 'challenges',
+					description: 'Check the BSO challenges won leaderboard.'
+				},
+				{
+					type: 'Subcommand',
+					name: 'combat_achievements',
+					description: 'Check the combat achievements leaderboards.',
+					options: []
 				}
 			]
 		},
 		{
-			type: 'Subcommand',
-			name: 'global',
-			description: 'Check the global (OSB+BSO) leaderboards.',
+			type: 'SubcommandGroup',
+			name: 'skills_training',
+			description: 'Skills and training.',
 			options: [
 				{
-					type: 'String',
-					name: 'type',
-					description: 'The global leaderboard type you want to check.',
-					required: true,
-					choices: globalLbTypes.map(i => ({ name: i, value: i }))
+					type: 'Subcommand',
+					name: 'hunter_catches',
+					description: 'Check the hunter catch leaderboard.',
+					options: [
+						{
+							type: 'String',
+							name: 'creature',
+							description: 'The particular creature you want to check.',
+							required: true,
+							autocomplete: async ({ value }: StringAutoComplete) => {
+								return Hunter.Creatures.filter(i =>
+									!value
+										? true
+										: [i.name, ...i.aliases].some(str =>
+												str.toLowerCase().includes(value.toLowerCase())
+											)
+								).map(i => ({ name: i.name, value: i.name }));
+							}
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'agility_laps',
+					description: 'Check the agility laps leaderboard.',
+					options: [
+						{
+							type: 'String',
+							name: 'course',
+							description: 'The Agility course to rank by laps completed.',
+							required: true,
+							autocomplete: async ({ value }: StringAutoComplete) => {
+								return Agility.Courses.filter(i =>
+									!value
+										? true
+										: [i.name, ...i.aliases].some(str =>
+												str.toLowerCase().includes(value.toLowerCase())
+											)
+								).map(i => ({ name: i.name, value: i.name }));
+							}
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'skills',
+					description: 'Check the skills/xp/levels leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'skill',
+							description: 'The skill you want to select.',
+							required: true,
+							autocomplete: async ({ value }: StringAutoComplete) => {
+								return [
+									{ name: 'Overall', value: 'overall' },
+									...SkillsArray.map(i => ({ name: toTitleCase(i), value: i }))
+								].filter(i => (!value ? true : i.name.toLowerCase().includes(value.toLowerCase())));
+							}
+						},
+						{
+							type: 'Boolean',
+							name: 'xp',
+							description: 'Show XP instead of levels.',
+							required: false
+						},
+						ironmanOnlyOption
+					]
 				}
 			]
 		},
 		{
-			type: 'Subcommand',
-			name: 'completion',
-			description: 'Check the completion leaderboard.',
+			type: 'SubcommandGroup',
+			name: 'collection_progression',
+			description: 'Collection and progression.',
 			options: [
-				ironmanOnlyOption,
 				{
-					type: 'Boolean',
-					name: 'untrimmed',
-					description: 'Show only untrimmed completion.',
-					required: false
+					type: 'Subcommand',
+					name: 'cl',
+					description: 'Check the collection log leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'cl',
+							description: 'The cl you want to select.',
+							required: true,
+							autocomplete: async ({ value }: StringAutoComplete) => {
+								return [
+									{ name: 'Overall (Main Leaderboard)', value: 'overall' },
+									...['overall+', ...allClNames.map(i => i)].map(i => ({
+										name: toTitleCase(i),
+										value: i
+									}))
+								].filter(o => (!value ? true : o.name.toLowerCase().includes(value.toLowerCase())));
+							}
+						},
+						ironmanOnlyOption,
+						{
+							type: 'Boolean',
+							name: 'tames',
+							description: 'If you want to view the tame CL leaderboard.',
+							required: false
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'tames_hatched',
+					description: 'Check the leaderboard for most tames hatched.',
+					options: [ironmanOnlyOption]
+				},
+				{
+					type: 'Subcommand',
+					name: 'completion',
+					description: 'Check the completion leaderboard.',
+					options: [
+						ironmanOnlyOption,
+						{
+							type: 'Boolean',
+							name: 'untrimmed',
+							description: 'Show only untrimmed completion.',
+							required: false
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'mastery',
+					description: 'Check the mastery leaderboard.',
+					options: []
 				}
 			]
 		},
 		{
-			type: 'Subcommand',
-			name: 'combat_achievements',
-			description: 'Check the combat achievements leaderboards.',
-			options: []
+			type: 'SubcommandGroup',
+			name: 'activities_rewards',
+			description: 'Activities and rewards.',
+			options: [
+				{
+					type: 'Subcommand',
+					name: 'farming_contracts',
+					description: 'Check the farming contracts leaderboard.',
+					options: [ironmanOnlyOption]
+				},
+				{
+					type: 'Subcommand',
+					name: 'sacrifice',
+					description: 'Check the sacrifice leaderboard.',
+					options: [
+						{
+							type: 'String',
+							name: 'type',
+							description: 'The particular sacrifice leaderboard you want to check.',
+							required: true,
+							choices: [
+								{ name: 'Most Value Sacrificed', value: 'value' },
+								{ name: 'Unique Items Sacrificed', value: 'unique' }
+							]
+						},
+						ironmanOnlyOption
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'minigames',
+					description: 'Check the minigames leaderboard.',
+					options: [
+						{
+							type: 'String',
+							name: 'minigame',
+							description: 'The particular minigame leaderboard you want to check.',
+							required: true,
+							autocomplete: async ({ value }: StringAutoComplete) => {
+								return Minigames.filter(i =>
+									!value
+										? true
+										: [i.name, ...i.aliases].some(str =>
+												str.toLowerCase().includes(value.toLowerCase())
+											)
+								).map(i => ({ name: i.name, value: i.name }));
+							}
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'opens',
+					description: 'Check the opening leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'openable',
+							description: 'The openable you want to select.',
+							required: true,
+							autocomplete: async ({ value }: StringAutoComplete) => {
+								return allOpenables
+									.filter(i =>
+										!value
+											? true
+											: [i.name, ...i.aliases].some(str =>
+													str.toLowerCase().includes(value.toLowerCase())
+												)
+									)
+									.map(i => ({ name: i.name, value: i.name }));
+							}
+						},
+						ironmanOnlyOption
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'clues',
+					description: 'Check the clue leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'clue',
+							description: 'The clue you want to select.',
+							required: true,
+							choices: ClueTiers.map(i => ({ name: i.name, value: i.name }))
+						},
+						ironmanOnlyOption
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'giants_foundry',
+					description: "Check the Giant's Foundry unique weapons leaderboard.",
+					options: [
+						{
+							type: 'Boolean',
+							name: 'total_weapons',
+							description: 'Sort by total weapons made instead.',
+							required: false
+						},
+						ironmanOnlyOption
+					]
+				}
+			]
 		},
 		{
-			type: 'Subcommand',
-			name: 'mastery',
-			description: 'Check the mastery leaderboard.',
-			options: []
+			type: 'SubcommandGroup',
+			name: 'economy_community',
+			description: 'Economy and community.',
+			options: [
+				{
+					type: 'Subcommand',
+					name: 'item_contract_streak',
+					description: 'The item contract streak leaderboard.',
+					options: [ironmanOnlyOption]
+				},
+				{
+					type: 'Subcommand',
+					name: 'total_ic_donation_given',
+					description: 'Total item contract donations given leaderboard.'
+				},
+				{
+					type: 'Subcommand',
+					name: 'unique_ic_donation_given',
+					description: 'Unique item contract donations given leaderboard.'
+				},
+				{
+					type: 'Subcommand',
+					name: 'leagues',
+					description: 'Check the Leagues leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'type',
+							description: 'The leagues lb you want to select.',
+							required: true,
+							choices: choicesOf(['points', 'tasks', 'hardest_tasks'])
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'movers',
+					description: 'Check the movers leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'type',
+							description: 'The type of movers you want to check.',
+							required: true,
+							choices: gainersTypes.map(i => ({ name: i, value: i }))
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'global',
+					description: 'Check the global (OSB+BSO) leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'type',
+							description: 'The global leaderboard type you want to check.',
+							required: true,
+							choices: globalLbTypes.map(i => ({ name: i, value: i }))
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'disco',
+					description: 'Check Disco Bloodbath aesthetic leaderboards.',
+					options: [
+						{
+							type: 'String',
+							name: 'aesthetic',
+							description: 'Show one Disco Bloodbath ranking top 10.',
+							required: false,
+							choices: discoRankingChoices
+						}
+					]
+				}
+			]
 		}
 	],
 	run: async ({ options, interaction }) => {
 		await interaction.defer();
 
-		if (options.kc) {
-			return kcLb(interaction, options.kc.monster, Boolean(options.kc.ironmen_only), Boolean(options.kc.tame));
-		}
-
-		if (options.farming_contracts) {
-			return farmingContractLb(interaction, Boolean(options.farming_contracts.ironmen_only));
-		}
-
-		if (options.inferno) {
-			return infernoLb(interaction);
-		}
-
-		if (options.sacrifice) {
-			return sacrificeLb(interaction, options.sacrifice.type, Boolean(options.sacrifice.ironmen_only));
-		}
-
-		if (options.minigames) {
-			return minigamesLb(interaction, options.minigames.minigame);
-		}
-
-		if (options.hunter_catches) {
-			return creaturesLb(interaction, options.hunter_catches.creature);
-		}
-
-		if (options.agility_laps) {
-			return lapsLb(interaction, options.agility_laps.course);
-		}
-
-		if (options.gp) {
-			return gpLb(interaction, Boolean(options.gp.ironmen_only));
-		}
-
-		if (options.skills) {
-			return skillsLb(
+		if (options.combat_challenges?.kc) {
+			return kcLb(
 				interaction,
-				options.skills.skill,
-				options.skills.xp ? 'xp' : 'level',
-				Boolean(options.skills.ironmen_only)
+				options.combat_challenges?.kc.monster,
+				Boolean(options.combat_challenges?.kc.ironmen_only),
+				Boolean(options.combat_challenges?.kc.tame)
 			);
 		}
 
-		if (options.opens) {
-			return openLb(interaction, options.opens.openable, Boolean(options.opens.ironmen_only));
+		if (options.combat_challenges?.delves) {
+			return delvesLb(
+				interaction,
+				options.combat_challenges?.delves.activity,
+				options.combat_challenges?.delves.metric ?? 'deepest',
+				Boolean(options.combat_challenges?.delves.ironmen_only)
+			);
 		}
 
-		if (options.cl) {
-			return clLb(interaction, options.cl.cl, Boolean(options.cl.ironmen_only), Boolean(options.cl.tames));
+		if (options.activities_rewards?.farming_contracts) {
+			return farmingContractLb(interaction, Boolean(options.activities_rewards?.farming_contracts.ironmen_only));
 		}
 
-		if (options.item_contract_streak) {
-			return bsoItemContractLb(interaction, Boolean(options.item_contract_streak.ironmen_only));
+		if (options.combat_challenges?.inferno) {
+			return infernoLb(interaction);
+		}
+		if (options.combat_challenges?.challenges) {
+			return bsoChallengeLeaderboard(interaction);
 		}
 
-		if (options.tames_hatched) {
-			return bsoTamesHatchedLb(interaction, Boolean(options.tames_hatched.ironmen_only));
+		if (options.activities_rewards?.sacrifice) {
+			return sacrificeLb(
+				interaction,
+				options.activities_rewards?.sacrifice.type,
+				Boolean(options.activities_rewards?.sacrifice.ironmen_only)
+			);
 		}
 
-		if (options.total_ic_donation_given) {
+		if (options.activities_rewards?.minigames) {
+			return minigamesLb(interaction, options.activities_rewards?.minigames.minigame);
+		}
+
+		if (options.skills_training?.hunter_catches) {
+			return creaturesLb(interaction, options.skills_training?.hunter_catches.creature);
+		}
+
+		if (options.skills_training?.agility_laps) {
+			return lapsLb(interaction, options.skills_training?.agility_laps.course);
+		}
+
+		if (options.skills_training?.skills) {
+			return skillsLb(
+				interaction,
+				options.skills_training?.skills.skill,
+				options.skills_training?.skills.xp ? 'xp' : 'level',
+				Boolean(options.skills_training?.skills.ironmen_only)
+			);
+		}
+
+		if (options.activities_rewards?.opens) {
+			return openLb(
+				interaction,
+				options.activities_rewards?.opens.openable,
+				Boolean(options.activities_rewards?.opens.ironmen_only)
+			);
+		}
+
+		if (options.collection_progression?.cl) {
+			return clLb(
+				interaction,
+				options.collection_progression?.cl.cl,
+				Boolean(options.collection_progression?.cl.ironmen_only),
+				Boolean(options.collection_progression?.cl.tames)
+			);
+		}
+		if (options.collection_progression?.completion) {
+			return bsoCompletionistLb(
+				interaction,
+				Boolean(options.collection_progression.completion.untrimmed),
+				Boolean(options.collection_progression.completion.ironmen_only)
+			);
+		}
+
+		if (options.economy_community?.item_contract_streak) {
+			return bsoItemContractLb(
+				interaction,
+				Boolean(options.economy_community?.item_contract_streak.ironmen_only)
+			);
+		}
+
+		if (options.collection_progression?.tames_hatched) {
+			return bsoTamesHatchedLb(interaction, Boolean(options.collection_progression?.tames_hatched.ironmen_only));
+		}
+
+		if (options.economy_community?.total_ic_donation_given) {
 			return bsoItemContractDonationGivenLb(interaction, true);
 		}
 
-		if (options.unique_ic_donation_given) {
+		if (options.economy_community?.unique_ic_donation_given) {
 			return bsoItemContractDonationGivenLb(interaction, false);
 		}
 
-		if (options.clues) {
-			return cluesLb(interaction, options.clues.clue, Boolean(options.clues.ironmen_only));
+		if (options.activities_rewards?.clues) {
+			return cluesLb(
+				interaction,
+				options.activities_rewards?.clues.clue,
+				Boolean(options.activities_rewards?.clues.ironmen_only)
+			);
 		}
 
-		if (options.movers) {
-			return gainersLB(interaction, options.movers.type);
+		if (options.economy_community?.movers) {
+			return gainersLB(interaction, options.economy_community?.movers.type);
 		}
 
-		if (options.global) {
-			return globalLb(interaction, options.global.type);
+		if (options.economy_community?.global) {
+			return globalLb(interaction, options.economy_community?.global.type);
+		}
+		if (options.economy_community?.leagues) {
+			return bsoLeaguesLeaderboard(interaction, options.economy_community.leagues.type);
 		}
 
-		if (options.combat_achievements) {
+		if (options.combat_challenges?.combat_achievements) {
 			return caLb(interaction);
 		}
 
-		if (options.mastery) {
+		if (options.collection_progression?.mastery) {
 			return masteryLb(interaction);
+		}
+
+		if (options.economy_community?.disco) {
+			return discoLb(interaction, options.economy_community?.disco.aesthetic);
+		}
+		if (options.activities_rewards?.giants_foundry) {
+			return giantsFoundryLb(
+				interaction,
+				Boolean(options.activities_rewards?.giants_foundry.ironmen_only),
+				Boolean(options.activities_rewards?.giants_foundry.total_weapons)
+			);
 		}
 
 		return 'Invalid input.';
