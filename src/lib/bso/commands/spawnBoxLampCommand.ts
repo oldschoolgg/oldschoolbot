@@ -113,15 +113,11 @@ export async function spawnLampCommand(user: MUser, interaction: MInteraction): 
 		winnerId = winner.id;
 		result = `${winner} got it, and won **${loot}**! ${explainAnswer}`;
 	}
-	if (confirmedLimit) {
-		await interaction.followUp({
+	if (confirmedLimit || winnerId) {
+		await globalClient.sendMessage(interaction.channelId, {
 			content: result,
 			allowedMentions: winnerId ? { users: [winnerId] } : undefined
 		});
-		return SpecialResponse.RespondedManually;
-	}
-	if (winnerId) {
-		await interaction.followUp({ content: result, allowedMentions: { users: [winnerId] } });
 		return SpecialResponse.RespondedManually;
 	}
 	return result;
@@ -163,7 +159,7 @@ ${bold(question)}`,
 
 	const loot = new Bank().add(MysteryBoxes.roll());
 	await winner.addItemsToBank({ items: loot, collectionLog: false });
-	await interaction.followUp({
+	await globalClient.sendMessage(interaction.channelId, {
 		content: `Congratulations, ${winner}! You received: **${loot}**. ${explainAnswer}`,
 		allowedMentions: { users: [winner.id] }
 	});
