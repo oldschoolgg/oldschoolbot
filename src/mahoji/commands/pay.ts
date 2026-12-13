@@ -1,3 +1,4 @@
+import { SpecialResponse } from '@oldschoolgg/discord';
 import { Events, sleep } from '@oldschoolgg/toolkit';
 import { Bank } from 'oldschooljs';
 
@@ -102,6 +103,10 @@ export const payCommand = defineCommand({
 		globalClient.emit(Events.EconomyLog, `${user.mention} paid ${amount} GP to ${recipient.mention}.`);
 		await ClientSettings.addToGPTaxBalance(user, amount);
 
-		return `You sent ${amount.toLocaleString()} GP to ${recipient}.`;
+		await interaction.followUp({
+			content: `You sent ${amount.toLocaleString()} GP to ${recipient.mention}.`,
+			allowedMentions: { users: [recipient.id] }
+		});
+		return SpecialResponse.RespondedManually;
 	}
 });

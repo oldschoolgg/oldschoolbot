@@ -1,3 +1,4 @@
+import { SpecialResponse } from '@oldschoolgg/discord';
 import { Emoji, Events, sleep } from '@oldschoolgg/toolkit';
 import { Bank, toKMB } from 'oldschooljs';
 
@@ -95,8 +96,14 @@ export async function duelCommand(
 		return "That person doesn't have enough GP to duel that much.";
 	}
 
+	// Separate ping message: mentions in interaction replies that are edits (after a defer/reply) never notify, and #7157's defer removal alone still didn't ping live.
+	await globalClient.sendMessage(interaction.channelId, {
+		content: `${duelTargetUser.mention} you've been challenged to a duel for ${toKMB(amount)} GP!`,
+		allowedMentions: { users: [duelTargetUser.id] }
+	});
+
 	await interaction.confirmation({
-		content: `${duelTargetUser}, do you accept the duel for ${toKMB(amount)} GP?`,
+		content: `${duelTargetUser.badgedUsername}, do you accept the duel for ${toKMB(amount)} GP?`,
 		users: [duelTargetUser.id]
 	});
 	const [sourceUserUsername, targetUserUsername] = await Cache.getBadgedUsernames([
@@ -151,5 +158,9 @@ export async function duelCommand(
 		`${winner.mention} won ${amountGPWinnerReceives} GP in a duel with ${loser.mention}.`
 	);
 
-	return `Congratulations ${winner.badgedUsername}! You won ${toKMB(amountGPWinnerReceives)}, and paid ${toKMB(taxPaid)} tax.`;
+	await interaction.followUp({
+		content: `Congratulations ${winner.mention}! You won ${toKMB(amountGPWinnerReceives)}, and paid ${toKMB(taxPaid)} tax.`,
+		allowedMentions: { users: [winner.id, loser.id] }
+	});
+	return SpecialResponse.RespondedManually;
 }
