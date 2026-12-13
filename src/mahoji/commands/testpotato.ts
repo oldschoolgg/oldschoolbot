@@ -778,6 +778,11 @@ export const testPotatoCommand = globalConfig.isProduction
 					options: [
 						{
 							type: 'String',
+							name: 'items',
+							description: 'Spawn many items at once using a bank string.'
+						},
+						{
+							type: 'String',
 							name: 'preset',
 							description: 'Choose from some preset things to spawn.',
 							choices: spawnPresets.map(i => ({ name: i[0], value: i[0] }))
@@ -803,11 +808,6 @@ export const testPotatoCommand = globalConfig.isProduction
 									value: i.id.toString()
 								}));
 							}
-						},
-						{
-							type: 'String',
-							name: 'items',
-							description: 'Spawn many items at once using a bank string.'
 						}
 					]
 				},

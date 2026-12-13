@@ -1201,7 +1201,7 @@ export const adminCommand = defineCommand({
 					name: 'shadow',
 					description: 'Shadow a user, or end your session.',
 					options: [
-						{ type: 'User', name: 'user', description: 'User to shadow.', required: false },
+						{ type: 'User', name: 'target', description: 'User to shadow.', required: false },
 						{
 							type: 'Boolean',
 							name: 'covert',
@@ -1673,13 +1673,13 @@ export const adminCommand = defineCommand({
 		if (options.shadow) {
 			const end = options.shadow.unshadow;
 			const start = options.shadow.shadow;
-			const targetId = end?.user?.user.id ?? (!start?.user ? userId : undefined);
+			const targetId = end?.user?.user.id ?? (!start?.target ? userId : undefined);
 			if (targetId) {
 				const removed = shadowSessions.delete(targetId);
 				return { content: removed ? 'Shadow session ended.' : 'No active shadow session.', ephemeral: true };
 			}
-			if (start?.user) {
-				const target = await mUserFetch(start.user.user.id);
+			if (start?.target) {
+				const target = await mUserFetch(start.target.user.id);
 				if (!canShadow(adminUser, target)) return { content: 'You cannot shadow this user.', ephemeral: true };
 				shadowSessions.set(userId, {
 					staffId: userId,
@@ -1687,7 +1687,7 @@ export const adminCommand = defineCommand({
 					covert: start.covert ?? false,
 					staffPermissions: start.staff_permissions ?? false
 				});
-				return { content: `Now shadowing ${start.user.user.username}.`, ephemeral: true };
+				return { content: `Now shadowing ${start.target.user.username}.`, ephemeral: true };
 			}
 		}
 		if (viewingCustomPetChances) await interaction.defer({ ephemeral: true });
