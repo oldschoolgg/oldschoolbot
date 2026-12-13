@@ -36,9 +36,12 @@ export const farmingPlantNameAutoComplete = cachedAutocomplete({
 		return Farming.Plants.filter(plant => user.skillsAsLevels.farming >= plant.level);
 	},
 	match(candidates, { value }) {
-		return candidates
-			.filter(plant => !value || plant.name.toLowerCase().includes(value.toLowerCase()))
-			.map(plant => ({ name: plant.name, value: plant.name }));
+		return [
+			{ name: 'Auto Farm', value: 'Auto Farm' },
+			...candidates
+				.filter(plant => !value || plant.name.toLowerCase().includes(value.toLowerCase()))
+				.map(plant => ({ name: plant.name, value: plant.name }))
+		].filter(option => !value || option.name.toLowerCase().includes(value.toLowerCase()));
 	}
 });
 

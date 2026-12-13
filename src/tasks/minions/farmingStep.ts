@@ -7,6 +7,7 @@ import type { CropUpgradeType } from '@/prisma/main/enums.js';
 import chatHeadImage from '@/lib/canvas/chatHeadImage.js';
 import { combatAchievementTripEffect } from '@/lib/combat_achievements/combatAchievements.js';
 import { BitField } from '@/lib/constants.js';
+import { sampleConsecutiveEvents } from '@/lib/skilling/functions/geometricRoll.js';
 import { Farming, type PatchTypes } from '@/lib/skilling/skills/farming/index.js';
 import {
 	farmingBoostMessages,
@@ -287,20 +288,17 @@ function calculateAlivePlants(
 	patchType: PatchTypes.IPatchData,
 	survivalModifiers: PatchSurvivalModifiers
 ): number {
+	const scaled = Math.floor(plantToHarvest.chanceOfDeath * survivalModifiers.chanceOfDeathReduction);
+	const rollThreshold = Math.min(1, Math.max(0, scaled / 128));
+	const survivalChance = 1 - rollThreshold;
+	const stages = Math.max(0, plantToHarvest.numOfStages - 1);
 	let quantityDead = 0;
-	for (let i = 0; i < patchType.lastQuantity; i++) {
-		for (let j = 0; j < plantToHarvest.numOfStages - 1; j++) {
-			const deathRoll = rng.randFloat(0, 1);
-			const scaled = Math.floor(plantToHarvest.chanceOfDeath * survivalModifiers.chanceOfDeathReduction);
-			const rollThreshold = scaled / 128;
-			if (deathRoll < rollThreshold) {
-				quantityDead++;
-				break;
-			}
-		}
+	for (let plantIndex = 0; plantIndex < patchType.lastQuantity; plantIndex++) {
+		const survivedStages = Math.min(stages, sampleConsecutiveEvents(survivalChance, rng));
+		if (survivedStages < stages) quantityDead++;
 	}
 
-	return patchType.lastQuantity - quantityDead;
+	return Math.max(0, patchType.lastQuantity - quantityDead);
 }
 
 async function calculateHarvestLoot(options: {
@@ -367,17 +365,15 @@ async function calculateHarvestLoot(options: {
 		const chanceToSaveLife = (plantChanceFactor + 1) / 256;
 		if (plantToHarvest.seedType === 'bush') lives = 4;
 		cropYield = 0;
-		const livesHolder = lives;
 		for (let k = 0; k < alivePlants; k++) {
-			lives = livesHolder;
-			for (let _n = 0; lives > 0; _n++) {
-				if (rng.randFloat(0, 1) > chanceToSaveLife) {
-					lives -= 1;
-					cropYield += 1;
-				} else {
-					cropYield += 1;
+			let savedLives = 0;
+			if (chanceToSaveLife > 0) {
+				// Each life has an independent chance to be saved again, so count that streak directly.
+				for (let life = 0; life < lives; life++) {
+					savedLives += sampleConsecutiveEvents(chanceToSaveLife, rng);
 				}
 			}
+			cropYield += lives + savedLives;
 		}
 	}
 
@@ -498,14 +494,10 @@ function calculateWoodcuttingOutcome(options: {
 	let totalLogs = 0;
 	const cappedLogsPerTree = Math.max(1, logsPerTreeCap);
 
+	const chanceToContinue = Math.min(1, Math.max(0, 1 - depletionChance));
 	for (let treeIndex = 0; treeIndex < alivePlants; treeIndex++) {
-		let logsFromTree = 0;
-		while (logsFromTree < cappedLogsPerTree) {
-			logsFromTree += 1;
-			if (rng.randFloat(0, 1) < depletionChance) {
-				break;
-			}
-		}
+		const continuingLogs = sampleConsecutiveEvents(chanceToContinue, rng);
+		const logsFromTree = Math.min(cappedLogsPerTree, continuingLogs + 1);
 		totalLogs += logsFromTree;
 	}
 

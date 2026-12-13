@@ -2,6 +2,7 @@ import { syncBlacklists } from '@/lib/syncBlacklists.js';
 import './discord/client.js';
 
 import { globalConfig } from '@/constants.js';
+import { patreonTask } from '@/lib/patreon.js';
 import { startServer } from './http/server.js';
 import { initPrismaClients } from './lib/prisma.js';
 
@@ -45,6 +46,19 @@ async function main() {
 	await initPrismaClients();
 	if (globalConfig.isProduction) {
 		await globalClient.login();
+		setInterval(
+			async () => {
+				try {
+					await patreonTask.run();
+					//
+					//  const result =
+					// if (result) console.log(result.join('\n'));
+				} catch (err) {
+					console.error('Patreon sync failed:', err);
+				}
+			},
+			15 * 60 * 1000
+		);
 	}
 
 	setTimeout(async () => {

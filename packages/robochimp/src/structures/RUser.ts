@@ -40,7 +40,7 @@ export class RUser {
 		return this._user.github_id;
 	}
 
-	private get activePremium(): { tier: number; expiry: bigint } | null {
+	private get activePremium(): { tier: number; isCyr: boolean; expiry: bigint } | null {
 		return this.premiumEntitlements[0] ?? null;
 	}
 
@@ -67,6 +67,10 @@ export class RUser {
 
 	get premiumExpiry(): bigint | null {
 		return this.activePremium?.expiry ?? null;
+	}
+
+	get premiumIsCyr(): boolean | undefined {
+		return this.activePremium?.isCyr;
 	}
 
 	get perkTierDetails() {

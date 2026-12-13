@@ -681,6 +681,7 @@ export function parseStrToTier(str: string) {
 }
 
 class PatreonTask {
+	private running: Promise<string[] | undefined> | undefined;
 	public enabled = globalConfig.isProduction;
 
 	private async fetchUsersToReconcile(extraUserIDs: readonly string[] = []) {
@@ -1067,7 +1068,16 @@ class PatreonTask {
 		});
 	}
 
-	async run() {
+	run() {
+		if (!this.running) {
+			this.running = this.runSync().finally(() => {
+				this.running = undefined;
+			});
+		}
+		return this.running;
+	}
+
+	private async runSync() {
 		if (!globalConfig.isProduction) {
 			console.log('Skipping patreon task run because not production');
 			return;
