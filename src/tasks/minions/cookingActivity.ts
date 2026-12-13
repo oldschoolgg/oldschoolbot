@@ -71,9 +71,9 @@ export const cookingTask: MinionTask = {
 			str += `\n\n${burnedAmount}x ${cookable.name} failed to cook.`;
 		}
 
-		const loot = new Bank({ [cookable.id]: quantity });
-		loot.remove(cookable.id, burnedAmount);
-		loot.add(cookable.burntCookable, burnedAmount);
+		const loot = new Bank({ [cookable.id]: quantity * (cookable.outputQuantity ?? 1) });
+		loot.remove(cookable.id, burnedAmount * (cookable.outputQuantity ?? 1));
+		loot.add(cookable.burntCookable, burnedAmount * (cookable.burntQuantity ?? 1));
 
 		str += `\nYou received: ${loot}.`;
 

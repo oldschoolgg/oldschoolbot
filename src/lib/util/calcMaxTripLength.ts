@@ -1,8 +1,7 @@
-import { calcPercentOfNum, calcWhatPercent, Time } from '@oldschoolgg/toolkit';
+import { calcPercentOfNum, calcWhatPercent, getCyrTripBonus, RoboChimpBit, Time } from '@oldschoolgg/toolkit';
 
 import type { activity_type_enum } from '@/prisma/main/enums.js';
 import { PerkTier } from '@/lib/constants.js';
-import { getCyrTripBonus, RobochimpBitfieldEnum } from '@/lib/perkTiers.js';
 import type { RobochimpUser } from '@/lib/roboChimp.js';
 
 export function patronMaxTripBonus(perkTier: PerkTier | 0) {
@@ -26,7 +25,7 @@ export function calcMaxTripLengthSync(user: MUser, roboUser: RobochimpUser, acti
 		})
 	);
 
-	if (roboBits.includes(RobochimpBitfieldEnum.BonusMinute)) {
+	if (roboBits.includes(RoboChimpBit.BonusMinute)) {
 		max += Time.Minute * 3;
 	}
 

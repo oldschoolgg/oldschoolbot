@@ -1,3 +1,4 @@
+import { EItem } from '../../EItem.js';
 import LootTable from '../../structures/LootTable.js';
 import { BlessingTable, PrayerPageTable, TeleportScrollTable } from './General.js';
 
@@ -99,9 +100,9 @@ export const MediumRareTable: LootTable = new LootTable()
 	.add('Ancient mitre')
 	.add('Armadyl mitre')
 	.add('Bandos mitre')
-	.add('Saradomin cloak')
+	.add(EItem.SARADOMIN_CLOAK_CASKET)
 	.add('Guthix cloak')
-	.add('Zamorak cloak')
+	.add(EItem.ZAMORAK_CLOAK_CASKET)
 	.add('Ancient cloak')
 	.add('Armadyl cloak')
 	.add('Bandos cloak')

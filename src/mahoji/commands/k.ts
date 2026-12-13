@@ -66,12 +66,12 @@ export const minionKCommand = defineCommand({
 			name: 'quantity',
 			description: 'The amount you want to kill.',
 			required: false,
-			min_value: 0
+			min_value: 1
 		},
 		{
 			type: 'String',
 			name: 'method',
-			description: 'If you want to cannon/barrage/burst.',
+			description: 'Choose a combat method: barrage, cannon, burst, chinning, or none.',
 			required: false,
 			choices: choicesOf(PVM_METHODS)
 		},
@@ -96,7 +96,7 @@ export const minionKCommand = defineCommand({
 	],
 	run: async ({ options, user, channelId, interaction, rng }) => {
 		if (options.show_info) {
-			return interaction.returnStringOrFile(await monsterInfo(user, options.name));
+			return await monsterInfo(user, options.name);
 		}
 		return minionKillCommand(
 			user,

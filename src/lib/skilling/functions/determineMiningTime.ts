@@ -1,5 +1,6 @@
 import { Time } from '@oldschoolgg/toolkit';
 
+import { sampleFailedAttempts } from '@/lib/skilling/functions/geometricRoll.js';
 import type { Ore } from '@/lib/skilling/types.js';
 import type { GearBank } from '@/lib/structures/GearBank.js';
 
@@ -75,9 +76,9 @@ export function determineMiningTime({
 	let remainingNoDeplete = glovesEffect;
 
 	while (timeElapsed < userMaxTripTicks) {
-		while (!rng.percentChance(chanceOfSuccess)) {
-			timeElapsed += effectiveTicksBetween;
-		}
+		const failedAttempts = sampleFailedAttempts(chanceOfSuccess, rng);
+		if (!Number.isFinite(failedAttempts)) break;
+		timeElapsed += failedAttempts * effectiveTicksBetween;
 		if (remainingNoDeplete <= 0) {
 			timeElapsed += respawnTimeOrPick;
 			remainingNoDeplete = glovesEffect;

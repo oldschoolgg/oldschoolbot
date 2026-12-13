@@ -16,7 +16,11 @@ import {
 	selectCandidateForPatch,
 	tryRepeatPreviousTrip
 } from '@/lib/minions/functions/autoFarmHelpers.js';
-import { getPlantsForPatch, parsePreferredSeeds } from '@/lib/skilling/skills/farming/autoFarm/preferences.js';
+import {
+	getFarmingTripDetails,
+	getPlantsForPatch,
+	parsePreferredSeeds
+} from '@/lib/skilling/skills/farming/autoFarm/preferences.js';
 import { plants } from '@/lib/skilling/skills/farming/index.js';
 import { formatFarmingBoosts, formatItemsUsed } from '@/lib/skilling/skills/farming/utils/farmingFormatters.js';
 import type { FarmingPatchName } from '@/lib/skilling/skills/farming/utils/farmingHelpers.js';
@@ -225,6 +229,7 @@ export async function autoFarm(
 	}
 
 	const channelId = interaction.channelId;
+	const tripDetails = getFarmingTripDetails(user.user.minion_farmingPreferredSeeds);
 	const firstTask = {
 		userID: user.id,
 		type: 'Farming',
@@ -239,7 +244,7 @@ export async function autoFarm(
 		treeChopFeePlanned: firstStep.treeChopFeePlanned,
 		planting: firstStep.planting,
 		autoFarmed: true,
-		autoFarmCombined: autoFarmPlan.length > 1,
+		autoFarmCombined: autoFarmPlan.length > 1 || tripDetails !== 'image',
 		autoFarmPlan,
 		currentDate: firstStep.currentDate,
 		patchName: firstStep.patchName
@@ -290,10 +295,7 @@ export async function autoFarm(
 	const patchGroupCount = summaryLines.length;
 	let response = `${user.minionName} is now auto farming ${patchGroupCount.toLocaleString()} patch group${
 		patchGroupCount === 1 ? '' : 's'
-	}, the trip will return in about ${formatTripDuration(
-		user,
-		totalDuration
-	)}:\n\n**Patches:**\n${summaryLines.join('\n')}`;
+	}, the trip will return ${formatTripDuration(user, totalDuration)}:\n\n**Patches:**\n${summaryLines.join('\n')}`;
 
 	const itemsUsed = formatItemsUsed(totalCost);
 	if (itemsUsed.length > 0) {

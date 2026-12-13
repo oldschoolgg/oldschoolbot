@@ -22,8 +22,8 @@ export enum Emoji {
 	Search = '🔎',
 	FancyLoveheart = '💝',
 	Gift = '🎁',
-	Sad = '<:RSSad:380915244652036097>',
-	Happy = '<:RSHappy:380915244760825857>',
+	Sad = '<:RSSad:1566584259580526657>',
+	Happy = '<:RSHappy:1566584225342300370>',
 	PeepoOSBot = '<:peepoOSBot:601695641088950282>',
 	PeepoSlayer = '<:peepoSlayer:644411576425775104>',
 	PeepoRanger = '<:peepoRanger:663096705746731089>',
@@ -53,12 +53,12 @@ export enum Emoji {
 	Crafting = '<:crafting:630911040460161047>',
 	EasterEgg = '<:easterEgg:695473553314938920>',
 	TzRekJad = '<:Tzrekjad:324127379188613121>',
-	Phoenix = '<:Phoenix:324127378223792129>',
+	Phoenix = '<:Phoenix:1566593746240278538>',
 	TinyTempor = '<:TinyTempor:824483631694217277>',
 	AnimatedFireCape = '<a:FireCape:394692985184583690>',
 	Fletching = '<:fletching:630911040544309258>',
 	Farming = '<:farming:630911040355565599>',
-	Tangleroot = '<:tangleroot:324127378978635778>',
+	Tangleroot = '<:tangleroot:1566593767090299020>',
 	Herblore = '<:herblore:630911040535658496>',
 	Purple = '🟪',
 	Green = '🟩',
@@ -87,6 +87,7 @@ export enum Emoji {
 	CombatAchievements = '<:combatAchievements:1145015804040065184>',
 	Stopwatch = '⏱️',
 	Smokey = '<:Smokey:886284971914969149>',
+	Booala = '<:kool_ala:1559015952216236093>',
 	ItemContract = '<:Item_contract:988422348434718812>',
 	// Badges,
 	BigOrangeGem = '<:bigOrangeGem:778418736188489770>',
@@ -114,6 +115,7 @@ export enum Emoji {
 	BSO = '<:BSO:863823820435619890>',
 	Kuro = '<:kuro:1032277900579319888>',
 	SOTWTrophy = '<:SOTWtrophy:842938096097820693>',
+	ClueScroll = '<:Clue_scroll:365003979840552960>',
 
 	DragonTrophy = '<:DragonTrophy:1152881074259624007>',
 	RuneTrophy = '<:RuneTrophy:1152881071445254164>',
@@ -123,3 +125,13 @@ export enum Emoji {
 	IronTrophy = '<:IronTrophy:1152881060972085279>',
 	BronzeTrophy = '<:BronzeTrophy:1152881057788592188>'
 }
+
+export const CHANNELS = {
+	BLACKLIST_LOGS: '782459317218967602',
+	MODERATORS_OTHER: '830145040495411210',
+	MODERATORS: '655880227469131777',
+	TESTING_AWARDS: '1195579189714243685',
+	DEVELOPERS: '648196527294251020',
+	ALL_SUPPORT_STAFF: '1482212223085580442',
+	MODERATORS_COMMANDS: '1457789366330986608'
+};

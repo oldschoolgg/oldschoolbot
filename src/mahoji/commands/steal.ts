@@ -2,6 +2,7 @@ import { bold } from '@oldschoolgg/discord';
 import { formatDuration, stringMatches, Time, UserError } from '@oldschoolgg/toolkit';
 import { Bank } from 'oldschooljs';
 
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { quests } from '@/lib/minions/data/quests.js';
 import removeFoodFromUser from '@/lib/minions/functions/removeFoodFromUser.js';
 import { Thieving } from '@/lib/skilling/skills/thieving/index.js';
@@ -25,16 +26,17 @@ export const stealCommand = defineCommand({
 			name: 'name',
 			description: 'The object you try to steal from.',
 			required: true,
-			autocomplete: async ({ value, user }: StringAutoComplete) => {
-				const conLevel = user.skillLevel('thieving');
-				return Thieving.stealables
-					.filter(i => (!value ? true : i.name.toLowerCase().includes(value.toLowerCase())))
-					.filter(c => c.level <= conLevel)
-					.map(i => ({
-						name: i.name,
-						value: i.name
-					}));
-			}
+			autocomplete: cachedAutocomplete({
+				async load({ getUser }) {
+					const user = await getUser();
+					return Thieving.stealables.filter(item => item.level <= user.skillLevel('thieving'));
+				},
+				match(candidates, { value }) {
+					return candidates
+						.filter(i => !value || i.name.toLowerCase().includes(value.toLowerCase()))
+						.map(i => ({ name: i.name, value: i.name }));
+				}
+			})
 		},
 		{
 			type: 'Integer',
@@ -129,7 +131,7 @@ export const stealCommand = defineCommand({
 
 		let str = `${user.minionName} is now going to ${
 			stealable.type === 'pickpockable' ? 'pickpocket' : 'steal from'
-		} a ${stealable.name} ${quantity}x times, it'll take around ${formatTripDuration(user, duration)} to finish.`;
+		} a ${stealable.name} ${quantity}x times, they are expected to finish ${formatTripDuration(user, duration)}.`;
 
 		const isRoguesCastleChest = stealable.name === "Rogues' Castle chest";
 		const potionsToRemove = new Bank();

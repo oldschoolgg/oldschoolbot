@@ -486,7 +486,12 @@ export const mainBoostEffects: (Boost | Boost[])[] = [
 				const insteadHasDegradeableItem = monster.degradeableItemUsage?.some(
 					deg =>
 						deg.gearSetup === boostSet.gearSetup &&
-						deg.items.some(g => gearBank.gear[boostSet.gearSetup].hasEquipped(g.itemID))
+						deg.items.some(
+							g =>
+								gearBank.gear[boostSet.gearSetup].hasEquipped(g.itemID) &&
+								(monster.id !== Monsters.MoonsofPeril.id ||
+									boostSet.items.some(item => item.itemID === g.itemID))
+						)
 				);
 				if (!equippedInThisSet && boostSet.required && !insteadHasDegradeableItem) {
 					return `You need to have one of these items equipped in your ${boostSet.gearSetup} setup: ${boostSet.items.map(i => Items.itemNameFromId(i.itemID)).join(', ')}.`;

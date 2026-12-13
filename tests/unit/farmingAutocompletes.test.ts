@@ -11,6 +11,12 @@ import {
 } from '@/lib/skilling/skills/farming/autocompletes.js';
 import { mockMUser } from './userutil.js';
 
+async function matchPlants(user: MUser, value: string) {
+	const context = { userId: user.id, guildId: null, options: {}, value };
+	const match = await farmingPlantNameAutoComplete.prepare({ ...context, getUser: async () => user });
+	return match(context);
+}
+
 describe('farming autocompletes', () => {
 	it('farmingPlantNameAutoComplete respects farming level and search term', async () => {
 		const highLevelUser = mockMUser({
@@ -20,8 +26,8 @@ describe('farming autocompletes', () => {
 			skills_farming: convertLVLtoXP(5)
 		});
 
-		const highLevelResults = await farmingPlantNameAutoComplete({ value: 'tree', user: highLevelUser } as any);
-		const lowLevelResults = await farmingPlantNameAutoComplete({ value: 'tree', user: lowLevelUser } as any);
+		const highLevelResults = await matchPlants(highLevelUser, 'tree');
+		const lowLevelResults = await matchPlants(lowLevelUser, 'tree');
 
 		expect(highLevelResults.some(option => option.name === 'Magic tree')).toBe(true);
 		expect(lowLevelResults.some(option => option.name === 'Magic tree')).toBe(false);
@@ -32,7 +38,7 @@ describe('farming autocompletes', () => {
 			skills_farming: convertLVLtoXP(80)
 		});
 
-		const results = await farmingPlantNameAutoComplete({ value: 'no-such-plant', user } as any);
+		const results = await matchPlants(user, 'no-such-plant');
 
 		expect(results).toEqual([]);
 	});

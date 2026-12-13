@@ -269,6 +269,18 @@
 		"wesley": true
 	},
 	{
+		"item": "Coconut milk",
+		"level": 1,
+		"xp": 0,
+		"input_items": {
+			"229": 1,
+			"5976": 1
+		},
+		"tick_rate": 1,
+		"bank_time_per_potion": 0,
+		"zahur": true
+	},
+	{
 		"item": "Combat mix(2)",
 		"level": 40,
 		"xp": 28,
@@ -561,6 +573,17 @@
 		"tick_rate": 2,
 		"bank_time_per_potion": 1.5,
 		"zahur": false
+	},
+	{
+		"item": "Half coconut",
+		"level": 1,
+		"xp": 0,
+		"input_items": {
+			"5974": 1
+		},
+		"tick_rate": 1,
+		"bank_time_per_potion": 0,
+		"wesley": true
 	},
 	{
 		"item": "Harralander",

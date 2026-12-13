@@ -1,8 +1,9 @@
 import { EmbedBuilder, userMention } from '@oldschoolgg/discord';
-import { noOp, stringMatches, Time } from '@oldschoolgg/toolkit';
+import { noOp, objectEntries, stringMatches, Time } from '@oldschoolgg/toolkit';
 import { Bank, convertLVLtoXP, ItemGroups, Items, itemID, MAX_INT_JAVA, resolveItems } from 'oldschooljs';
 
 import { xp_gains_skill_enum } from '@/prisma/main.js';
+import { invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import {
 	bitfieldCanUserManipulate,
 	changeBitFieldForUser,
@@ -16,12 +17,16 @@ import { spiritAnglerOutfit } from '@/lib/data/CollectionsExport.js';
 import { COXMaxMageGear, COXMaxMeleeGear, COXMaxRangeGear } from '@/lib/data/cox.js';
 import { leaguesCreatables } from '@/lib/data/creatables/leagueCreatables.js';
 import { Eatables } from '@/lib/data/eatables.js';
+import { herbloreItems } from '@/lib/data/filterables.js';
 import { TOBMaxMageGear, TOBMaxMeleeGear, TOBMaxRangeGear } from '@/lib/data/tob.js';
+import { type Diary, diaries } from '@/lib/diaries.js';
 import { effectiveMonsters } from '@/lib/minions/data/killableMonsters/index.js';
 import potions from '@/lib/minions/data/potions.js';
 import { MAX_QP, quests } from '@/lib/minions/data/quests.js';
+import { DiaryID, type DiaryTierName } from '@/lib/minions/types.js';
 import { allOpenables } from '@/lib/openables.js';
-import { Minigames } from '@/lib/settings/minigames.js';
+import { type MinigameName, Minigames } from '@/lib/settings/minigames.js';
+import Agility from '@/lib/skilling/skills/agility.js';
 import { Farming } from '@/lib/skilling/skills/farming/index.js';
 import {
 	farmingPatchNames,
@@ -36,6 +41,7 @@ import { SlayerRewardsShop } from '@/lib/slayer/slayerUnlocks.js';
 import { allSlayerMonsters } from '@/lib/slayer/tasks/index.js';
 import { Gear } from '@/lib/structures/Gear.js';
 import type { SafeUserUpdateInput } from '@/lib/user/update.js';
+import type { HasDiaryDiaryKey } from '@/lib/user/userTypes.js';
 import { parseStringBank } from '@/lib/util/parseStringBank.js';
 import { fetchBingosThatUserIsInvolvedIn } from '@/mahoji/commands/bingo.js';
 import { gearViewCommand } from '@/mahoji/lib/abstracted_commands/gearCommands.js';
@@ -219,6 +225,7 @@ const thingsToReset = [
 			await prisma.minigame.deleteMany({ where: { user_id: user.id } }).catch(noOp);
 			await prisma.playerOwnedHouse.deleteMany({ where: { user_id: user.id } }).catch(noOp);
 			await prisma.user.deleteMany({ where: { id: user.id } }).catch(noOp);
+			invalidateAutocompleteCache(user.id);
 			return 'Reset all your data.';
 		}
 	},
@@ -233,6 +240,7 @@ const thingsToReset = [
 					bank: {}
 				}
 			});
+			invalidateAutocompleteCache(user.id);
 			return 'Reset your bank.';
 		}
 	}
@@ -246,6 +254,7 @@ async function setMinigameKC(user: MUser, _minigame: string, kc: number) {
 			},
 			data: Object.fromEntries(Minigames.map(game => [game.column, kc]))
 		});
+		invalidateAutocompleteCache(user.id);
 		await user.statsUpdate({
 			tithe_farms_completed: kc
 		});
@@ -261,6 +270,7 @@ async function setMinigameKC(user: MUser, _minigame: string, kc: number) {
 			[minigame.column]: kc
 		}
 	});
+	if (minigame.column === 'corrupted_gauntlet') invalidateAutocompleteCache(user.id);
 	if (minigame.column === 'tithe_farm') {
 		await user.statsUpdate({
 			tithe_farms_completed: kc
@@ -330,6 +340,10 @@ for (const food of Eatables.map(food => food.id)) {
 	foodPreset.addItem(food, 100_000);
 }
 
+const herblorePreset = new Bank();
+for (const item of herbloreItems) {
+	herblorePreset.add(item, 100_000);
+}
 const anglerOutfit = resolveItems(['Angler hat', 'Angler top', 'Angler waders', 'Angler boots']);
 const fishingPreset = new Bank()
 	.add('Fish sack barrel')
@@ -476,6 +490,7 @@ const spawnPresets = [
 	['potions', potionsPreset],
 	['food', foodPreset],
 	['runes', runePreset],
+	['herblore', herblorePreset],
 	['bossing', bossingPreset],
 	['doom', doomPreset],
 	['yama', yamaPreset],
@@ -494,6 +509,69 @@ const thingsToWipe = [
 	'birdhouses',
 	'giveaways'
 ] as const;
+
+const diaryTierChoices = ['easy', 'medium', 'hard', 'elite', 'all'] as const;
+type TestPotatoDiaryTier = (typeof diaryTierChoices)[number];
+const diaryTierNames = ['easy', 'medium', 'hard', 'elite'] as const;
+
+function formatDiaryKey(diaryName: string, tier: (typeof diaryTierNames)[number]): HasDiaryDiaryKey {
+	return `${diaryName}.${tier}`.replace(/\s/g, '').toLowerCase() as HasDiaryDiaryKey;
+}
+
+async function fulfilDiaryRequirements(user: MUser, diary: Diary, tiers: readonly DiaryTierName[]) {
+	const [stats, minigameScores] = await Promise.all([user.fetchMStats(), user.fetchMinigames()]);
+	const updates: SafeUserUpdateInput = {};
+	const minigameUpdates: Partial<Record<MinigameName, number>> = {};
+	const monsterScores = { ...stats.monsterScores };
+	const lapsScores = { ...stats.lapsScores };
+	const items = new Bank();
+	let qp = user.QP;
+	let honourLevel = stats.userStats.honour_level;
+
+	for (const tierName of tiers) {
+		const tier = diary[tierName];
+		for (const [skill, level] of objectEntries(tier.skillReqs)) {
+			if (level === undefined || user.skillsAsLevels[skill] >= level) continue;
+			const key = `skills_${skill}` as const;
+			updates[key] = Math.max(Number(updates[key] ?? 0), convertLVLtoXP(level));
+		}
+		qp = Math.max(qp, tier.qp ?? 0);
+
+		for (const item of tier.collectionLogReqs ?? []) {
+			if (!user.cl.has(item) && !items.has(item)) items.add(item);
+		}
+		for (const item of tier.ownedItems ?? []) {
+			if (!user.bank.has(item) && !items.has(item)) items.add(item);
+		}
+		for (const [minigame, score] of objectEntries(tier.minigameReqs ?? {})) {
+			minigameUpdates[minigame] = Math.max(minigameUpdates[minigame] ?? minigameScores[minigame], score!);
+		}
+		for (const [monster, score] of objectEntries(tier.monsterScores ?? {})) {
+			monsterScores[monster] = Math.max(monsterScores[monster] ?? 0, score!);
+		}
+		for (const [courseName, score] of Object.entries(tier.lapsReqs ?? {})) {
+			const course = Agility.Courses.find(c => c.name === courseName)!;
+			lapsScores[course.id] = Math.max(lapsScores[course.id] ?? 0, score);
+		}
+
+		if (tier.customReq && !tier.customReq(user, false, stats)[0]) {
+			if (diary.id === DiaryID.Falador) {
+				qp = MAX_QP;
+				if (!user.bank.has('Quest point cape')) items.add('Quest point cape');
+			}
+			if (diary.id === DiaryID.Kandarin) honourLevel = Math.max(honourLevel, 5);
+		}
+	}
+
+	await user.update({ ...updates, QP: qp });
+	if (items.length > 0) await user.addItemsToBank({ items, collectionLog: true, filterLoot: false });
+	await user.statsUpdate({ monster_scores: monsterScores, laps_scores: lapsScores, honour_level: honourLevel });
+	if (Object.keys(minigameUpdates).length > 0) {
+		await prisma.minigame.update({ where: { user_id: user.id }, data: minigameUpdates });
+		if (minigameUpdates.corrupted_gauntlet !== undefined) invalidateAutocompleteCache(user.id);
+	}
+	await user.syncCompletedAchievementDiaries();
+}
 
 export const testPotatoCommand = globalConfig.isProduction
 	? null
@@ -606,7 +684,7 @@ export const testPotatoCommand = globalConfig.isProduction
 				{
 					type: 'Subcommand',
 					name: 'setxp',
-					description: 'Set skill kc.',
+					description: 'Set your XP in a skill.',
 					options: [
 						{
 							type: 'String',
@@ -778,6 +856,27 @@ export const testPotatoCommand = globalConfig.isProduction
 				},
 				{
 					type: 'Subcommand',
+					name: 'setdiarytier',
+					description: 'Set an achievement diary tier as complete.',
+					options: [
+						{
+							type: 'String',
+							name: 'diary',
+							description: 'The achievement diary.',
+							required: true,
+							choices: diaries.map(diary => ({ name: diary.name, value: diary.name }))
+						},
+						{
+							type: 'String',
+							name: 'tier',
+							description: 'The diary tier to complete.',
+							required: true,
+							choices: diaryTierChoices.map(tier => ({ name: tier, value: tier }))
+						}
+					]
+				},
+				{
+					type: 'Subcommand',
 					name: 'irontoggle',
 					description: 'Toggle being an ironman on/off.'
 				},
@@ -864,11 +963,13 @@ export const testPotatoCommand = globalConfig.isProduction
 							name: 'monster',
 							description: 'The monster you want to set your task as.',
 							required: true,
-							autocomplete: async ({ value }: StringAutoComplete) => {
-								const filteredMonsters = [...new Set(allSlayerMonsters)].filter(monster => {
+							autocomplete: async ({ value, options }: StringAutoComplete) => {
+								const master = slayerMasters.find(master => stringMatches(master.name, options.master));
+								const monsters = master ? master.tasks.map(task => task.monster) : allSlayerMonsters;
+								const filteredMonsters = [...new Set(monsters)].filter(monster => {
 									if (!value) return true;
-									return [monster.name.toLowerCase(), ...monster.aliases].some(aliases =>
-										aliases.includes(value.toLowerCase())
+									return [monster.name, ...monster.aliases].some(alias =>
+										alias.toLowerCase().includes(value.toLowerCase())
 									);
 								});
 								return filteredMonsters.map(monster => ({
@@ -1085,6 +1186,7 @@ export const testPotatoCommand = globalConfig.isProduction
 							// @ts-expect-error
 							bank: {}
 						});
+						invalidateAutocompleteCache(user.id);
 						return 'Reset your bank.';
 					}
 					if (thing === 'cl') {
@@ -1120,6 +1222,7 @@ export const testPotatoCommand = globalConfig.isProduction
 								collectionLogBank: {}
 							}
 						});
+						invalidateAutocompleteCache(user.id);
 						return `Your QP, and completed quests, have been reset. You can set your QP to a certain number using ${globalClient.mentionCommand(
 							'testpotato',
 							'set'
@@ -1231,6 +1334,20 @@ export const testPotatoCommand = globalConfig.isProduction
 				}
 				if (options.setxp) {
 					return setXP(user, options.setxp.skill, options.setxp.xp);
+				}
+				if (options.setdiarytier) {
+					const diary = diaries.find(d => stringMatches(d.name, options.setdiarytier?.diary ?? ''));
+					if (!diary) return 'Invalid diary.';
+
+					const tier = options.setdiarytier.tier as TestPotatoDiaryTier;
+					const tiersToSet = tier === 'all' ? diaryTierNames : [tier];
+					await fulfilDiaryRequirements(user, diary, tiersToSet);
+					if (tiersToSet.some(tierToSet => !user.hasDiary(formatDiaryKey(diary.name, tierToSet)))) {
+						return `Couldn't fulfil all requirements for your ${diary.name} diary.`;
+					}
+
+					const tierName = tier === 'all' ? 'all tiers' : diary[tier].name;
+					return `Set your ${diary.name} ${tierName} diary as complete.`;
 				}
 				if (options.spawn) {
 					const { preset, collectionlog, item, items } = options.spawn;

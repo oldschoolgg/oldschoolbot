@@ -23,9 +23,10 @@ const sha256HexRegex = /^[a-f\d]{64}$/i;
 type CyrPaymentPerk = { number: number; isCyr: boolean; isGift?: true };
 
 function verifyCyrPaymentSignature(raw: string, signature: string | undefined) {
-	if (!signature?.startsWith('sha256=')) return false;
+	const secret = globalConfig.cyrPaymentWebhookSecret;
+	if (!secret || !signature?.startsWith('sha256=')) return false;
 
-	const expected = createHmac('sha256', globalConfig.cyrPaymentWebhookSecret).update(raw).digest('hex');
+	const expected = createHmac('sha256', secret).update(raw).digest('hex');
 	const received = signature.slice('sha256='.length);
 	if (!sha256HexRegex.test(received)) return false;
 	return timingSafeEqual(Buffer.from(received, 'hex'), Buffer.from(expected, 'hex'));

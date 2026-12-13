@@ -1,26 +1,42 @@
 import type { APIApplicationCommandOptionChoice } from '@oldschoolgg/discord';
 import { GearSetupTypes } from '@oldschoolgg/gear';
+import type { IAutoCompleteInteractionOption } from '@oldschoolgg/schemas';
 import { stringSearch, toTitleCase, truncateString, uniqueArr } from '@oldschoolgg/toolkit';
 import { Bank, type Item, type ItemBank, Items } from 'oldschooljs';
 
 import type { GearPreset } from '@/prisma/main.js';
+import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { choicesOf, defineOption } from '@/discord/index.js';
-import { BitFieldData } from '@/lib/constants.js';
+import { BitFieldData, globalConfig } from '@/lib/constants.js';
 import { baseFilters, filterableTypes } from '@/lib/data/filterables.js';
 import { type GlobalPreset, globalPresets } from '@/lib/gear/gearPresets.js';
 import { effectiveMonsters } from '@/lib/minions/data/killableMonsters/index.js';
 import { SkillsArray } from '@/lib/skilling/types.js';
 import { Gear } from '@/lib/structures/Gear.js';
 
+export function getOption(
+	rawOptions: readonly IAutoCompleteInteractionOption[] | undefined,
+	name: string
+): string | undefined {
+	for (const option of rawOptions ?? []) {
+		if (option.name === name && 'value' in option && option.value != null) return String(option.value);
+		if ('options' in option) {
+			const value = getOption(option.options, name);
+			if (value !== undefined) return value;
+		}
+	}
+	return undefined;
+}
+
 export const adminBitfieldOption = defineOption({
 	type: 'String',
 	name: 'bitfield',
 	description: 'A field of wonderous bits',
 	required: false,
-	autocomplete: async ({ value, user }: StringAutoComplete) => {
+	autocomplete: async ({ value, userId }: StringAutoComplete) => {
 		return Object.entries(BitFieldData)
 			.filter(bf => {
-				if (bf[1].protected && !user.isAdmin()) return false;
+				if (bf[1].protected && !globalConfig.adminUserIDs.includes(userId)) return false;
 				if (!value) return true;
 				return stringSearch(value, bf[1].name);
 			})
@@ -87,7 +103,7 @@ export const skillOption = defineOption({
 export const gearSetupOption = defineOption({
 	type: 'String',
 	name: 'gear_setup',
-	description: 'The gear setup want to select.',
+	description: 'The gear setup you want to select.',
 	required: false,
 	choices: choicesOf(GearSetupTypes)
 });
@@ -97,24 +113,30 @@ export const equippedItemOption = defineOption({
 	name: 'item',
 	description: 'The item you want to pick.',
 	required: false,
-	autocomplete: async ({ value, userId }: StringAutoComplete) => {
-		const results = [];
-		const user = await mUserFetch(userId);
-		const entries: [string, Item[]][] = Object.entries(user.gear).map(entry => [
-			entry[0],
-			entry[1].allItems(false).map(id => Items.getOrThrow(id))
-		]);
-		for (const item of uniqueArr(entries.map(i => i[1]).flat(2))) {
-			if (results.length >= 15) break;
-			if (value && !item.name.toLowerCase().includes(value.toLowerCase())) continue;
-			const equippedIn = entries.filter(i => i[1].includes(item));
-			results.push({
-				name: `${item.name} (${equippedIn.map(i => i[0]).join(', ')})`,
-				value: item.name
-			});
+	autocomplete: cachedAutocomplete({
+		async load({ getUser }) {
+			const user = await getUser();
+			const entries = Object.entries(user.gear).map(([setup, gear]) => ({
+				setup,
+				items: gear.allItems(false).map(id => Items.getOrThrow(id))
+			}));
+			return uniqueArr(entries.flatMap(entry => entry.items)).map(item => ({
+				item,
+				setups: entries.filter(entry => entry.items.includes(item)).map(entry => entry.setup)
+			}));
+		},
+		match(candidates, { value, options }) {
+			if (options.all === 'true') return [];
+			return candidates
+				.filter(item => !options.gear_setup || item.setups.includes(options.gear_setup))
+				.filter(({ item }) => !value || item.name.toLowerCase().includes(value.toLowerCase()))
+				.slice(0, 15)
+				.map(({ item, setups }) => ({
+					name: options.gear_setup ? item.name : `${item.name} (${setups.join(', ')})`,
+					value: item.name
+				}));
 		}
-		return results;
-	}
+	})
 });
 
 export const ownedItemOption = (filter?: (item: Item) => boolean) =>
@@ -123,19 +145,19 @@ export const ownedItemOption = (filter?: (item: Item) => boolean) =>
 		name: 'item',
 		description: 'The item you want to pick.',
 		required: false,
-		autocomplete: async ({
-			value,
-			userId
-		}: StringAutoComplete): Promise<APIApplicationCommandOptionChoice<string>[]> => {
-			const q = value.toLowerCase();
-			const user = await mUserFetch(userId);
-			let items = user.bank.items() as Array<[Item, number]>;
-			if (filter) items = items.filter(([it]) => filter(it));
-			return items
-				.filter(([it]) => it.name.toLowerCase().includes(q))
-				.slice(0, 25)
-				.map(([it]) => ({ name: it.name, value: it.name }));
-		}
+		autocomplete: cachedAutocomplete({
+			async load({ getUser }) {
+				const user = await getUser();
+				const items = user.bank.items();
+				return filter ? items.filter(([item]) => filter(item)) : items;
+			},
+			match(candidates, { value }) {
+				return candidates
+					.filter(([item]) => item.name.toLowerCase().includes(value.toLowerCase()))
+					.slice(0, 25)
+					.map(([item]) => ({ name: item.name, value: item.name }));
+			}
+		})
 	});
 
 export const gearPresetOption: CommandOption = {

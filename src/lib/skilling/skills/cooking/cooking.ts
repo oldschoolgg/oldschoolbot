@@ -11,6 +11,37 @@ export enum CookingMethodEnum {
 export const Cookables: Cookable[] = [
 	{
 		level: 1,
+		xp: 0,
+		id: itemID('Soda ash'),
+		name: 'Seaweed',
+		inputCookables: { [itemID('Seaweed')]: 1 },
+		stopBurnAt: 1,
+		burntCookable: itemID('Soda ash'),
+		burntQuantity: 0
+	},
+	{
+		level: 1,
+		xp: 0,
+		id: itemID('Soda ash'),
+		name: 'Giant seaweed',
+		inputCookables: { [itemID('Giant seaweed')]: 1 },
+		stopBurnAt: 51,
+		burntCookable: itemID('Soda ash'),
+		outputQuantity: 6,
+		burntQuantity: 1
+	},
+	{
+		level: 13,
+		xp: 90,
+		id: itemID('Cooked t-bone steak'),
+		name: 'T-bone steak',
+		inputCookables: { [itemID('Raw t-bone steak')]: 1 },
+		stopBurnAt: 49,
+		burnKourendBonus: [46, 46, 46, 46],
+		burntCookable: itemID('Burnt t-bone steak')
+	},
+	{
+		level: 1,
 		xp: 30,
 		id: itemID('Cooked meat'),
 		name: 'Beef',

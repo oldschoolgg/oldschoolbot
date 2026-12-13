@@ -34,7 +34,7 @@ export const statsCommand = defineCommand({
 		{
 			type: 'Boolean',
 			name: 'virtual',
-			description: 'Show virtual stats? (Up to level 120)',
+			description: 'Show virtual skill levels up to 126.',
 			required: false
 		}
 	],

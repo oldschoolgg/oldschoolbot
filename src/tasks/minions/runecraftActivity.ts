@@ -1,6 +1,7 @@
 import { Emoji, Events } from '@oldschoolgg/toolkit';
-import { Bank, EItem } from 'oldschooljs';
+import { Bank, EItem, itemID } from 'oldschooljs';
 
+import { getRiftGuardianUnlockQueries } from '@/lib/minions/functions/petMetamorphUnlocks.js';
 import { bloodEssence, raimentBonus } from '@/lib/skilling/functions/calcsRunecrafting.js';
 import Runecraft from '@/lib/skilling/skills/runecraft.js';
 import type { RunecraftActivityTaskOptions } from '@/lib/types/minions.js';
@@ -57,9 +58,12 @@ export const runecraftTask: MinionTask = {
 		}
 
 		const loot = new Bank().add(rune.id, runeQuantity);
+		let collectionLog: true | Bank = true;
 		const { petDropRate } = skillingPetDropRate(user, 'runecraft', 1_795_758);
 		if (rng.roll(Math.ceil(petDropRate / essenceQuantity))) {
-			loot.add('Rift guardian');
+			loot.add(rune.riftGuardian);
+			const basePetId = itemID('Rift guardian');
+			if (rune.riftGuardian !== basePetId) collectionLog = loot.clone().add(basePetId);
 			globalClient.emit(
 				Events.ServerNotification,
 				`${Emoji.Runecraft} **${user.badgedUsername}'s** minion, ${
@@ -89,8 +93,9 @@ export const runecraftTask: MinionTask = {
 		}
 
 		await user.transactItems({
-			collectionLog: true,
-			itemsToAdd: loot
+			collectionLog,
+			itemsToAdd: loot,
+			otherQueries: await getRiftGuardianUnlockQueries(user, rune.riftGuardian)
 		});
 
 		handleTripFinish({ user, channelId, message: str, data, loot });

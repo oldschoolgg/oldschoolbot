@@ -25,6 +25,8 @@ model Activity {
   all_user_ids   BigInt[]           @default([])
 
   @@index([user_id, completed, finish_date])
+  @@index([type])
+  @@index([user_id, type])
   @@map("activity")
 }
 
@@ -67,6 +69,7 @@ model ClientStorage {
   sold_items_bank              Json     @default("{}") @db.Json
   herblore_cost_bank           Json     @default("{}") @db.Json
   construction_cost_bank       Json     @default("{}") @db.Json
+  mastering_mixology_cost_bank Json     @default("{}") @db.Json
   farming_cost_bank            Json     @default("{}") @db.Json
   farming_loot_bank            Json     @default("{}") @db.Json
   buy_cost_bank                Json     @default("{}") @db.Json
@@ -134,6 +137,8 @@ model ClientStorage {
   ourania_loot                 Json     @default("{}") @db.Json
   colo_cost                    Json     @default("{}") @db.Json
   colo_loot                    Json     @default("{}") @db.Json
+  doom_cost                    Json     @default("{}") @db.Json
+  doom_loot                    Json     @default("{}") @db.Json
   vt_cost                      Json     @default("{}") @db.Json
   vt_loot                      Json     @default("{}") @db.Json
   shutdown                     Boolean  @default(false)
@@ -255,7 +260,7 @@ model GearPreset {
 }
 
 model Giveaway {
-  id            Int      @id
+  id            String   @id @db.VarChar(19)
   user_id       String   @db.VarChar(19)
   start_date    DateTime @db.Timestamp(6)
   finish_date   DateTime @db.Timestamp(6)
@@ -278,6 +283,7 @@ model Guild {
   id                String   @id @db.VarChar(19)
   disabledCommands  String[] @default([])
   petchannel        String?  @db.VarChar(19)
+  bingoAdminRole    String?  @db.VarChar(19)
   staffOnlyChannels String[] @default([]) @db.VarChar(19)
 
   // BSO
@@ -350,31 +356,34 @@ model User {
 
   sacrificedValue BigInt @default(0)
 
-  GP                     BigInt    @default(0)
-  QP                     Int       @default(0)
-  bank                   Json      @default("{}") @db.Json
-  collectionLogBank      Json      @default("{}") @db.JsonB
-  blowpipe               Json      @default("{\"scales\":0,\"dartID\":null,\"dartQuantity\":0}") @db.Json
-  slayer_unlocks         Int[]     @default([]) @map("slayer.unlocks")
-  slayer_blocked_ids     Int[]     @default([]) @map("slayer.blocked_ids")
-  slayer_last_task       Int       @default(0) @map("slayer.last_task")
-  badges                 Int[]     @default([])
-  bitfield               Int[]     @default([])
-  temp_cl                Json      @default("{}") @db.Json
-  last_temp_cl_reset     DateTime? @db.Timestamp(6)
-  minion_equippedPet     Int?      @map("minion.equippedPet")
-  minion_farmingContract Json?     @map("minion.farmingContract") @db.Json
-  minion_birdhouseTraps  Json?     @map("minion.birdhouseTraps") @db.Json
-  finished_quest_ids     Int[]     @default([])
+  GP                              BigInt    @default(0)
+  QP                              Int       @default(0)
+  bank                            Json      @default("{}") @db.Json
+  collectionLogBank               Json      @default("{}") @db.JsonB
+  blowpipe                        Json      @default("{\"scales\":0,\"dartID\":null,\"dartQuantity\":0}") @db.Json
+  slayer_unlocks                  Int[]     @default([]) @map("slayer.unlocks")
+  slayer_blocked_ids              Int[]     @default([]) @map("slayer.blocked_ids")
+  slayer_last_task                Int       @default(0) @map("slayer.last_task")
+  badges                          Int[]     @default([])
+  bitfield                        Int[]     @default([])
+  temp_cl                         Json      @default("{}") @db.Json
+  last_temp_cl_reset              DateTime? @db.Timestamp(6)
+  minion_equippedPet              Int?      @map("minion.equippedPet")
+  minion_farmingContract          Json?     @map("minion.farmingContract") @db.Json
+  minion_farmingPreferredContract Boolean   @default(false) @map("minion.farmingPreferredContract")
+  minion_farmingPreferredSeeds    Json?     @map("minion.farmingPreferredSeeds") @db.Json
+  minion_birdhouseTraps           Json?     @map("minion.birdhouseTraps") @db.Json
+  finished_quest_ids              Int[]     @default([])
 
   // Relations
-  farmedCrops    FarmedCrop[]
-  botItemSell    BotItemSell[]
+  farmedCrops         FarmedCrop[]
+  botItemSell         BotItemSell[]
   discoBloodbathTrips DiscoBloodbathTrip[]
-  pinnedTrip     PinnedTrip[]
-  historicalData HistoricalData[]
-  minigame       Minigame?
-  slayer_tasks   SlayerTask[]
+  pinnedTrip          PinnedTrip[]
+  historicalData      HistoricalData[]
+  minigame            Minigame?
+  slayer_tasks        SlayerTask[]
+  gpTaxHistory        GPTaxHistory[]
 
   // Configs/Settings
   minion_defaultCompostToUse CropUpgradeType    @default(compost) @map("minion.defaultCompostToUse")
@@ -442,6 +451,7 @@ model User {
   serp_helm_charges      Int @default(0)
   blood_fury_charges     Int @default(0)
   tum_shadow_charges     Int @default(0)
+  ayak_charges           Int @default(0)
   blood_essence_charges  Int @default(0)
   trident_charges        Int @default(0)
   venator_bow_charges    Int @default(0)
@@ -546,15 +556,35 @@ model User {
   completed_achievement_diaries String[] @default([])
   rp_bestow_bank                Json?    @db.JsonB
 
+  notifications Notification[]
+
   @@index([id, last_command_date])
   @@map("users")
+}
+
+model GPTaxHistory {
+  id          BigInt   @id @default(autoincrement())
+  user_id     String   @db.VarChar(19)
+  instance_id String   @db.VarChar(19)
+  tax_percent Decimal  @db.Decimal(6, 5)
+  tax_floor   BigInt
+  pre_tax_gp  BigInt?
+  post_tax_gp BigInt?
+  amount      BigInt
+  created_at  DateTime @default(now()) @db.Timestamp(6)
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([user_id, created_at])
+  @@index([instance_id, created_at])
+  @@map("gp_tax_history")
 }
 
 model Gamble {
   id Int @id @default(autoincrement())
 
   user_id String @db.VarChar(19)
-  user    User   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  user    User   @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
   game        String @db.VarChar(32)
   bet_amount  BigInt
@@ -590,6 +620,8 @@ model DiscoBloodbathTrip {
   club                String
   good_aesthetics     String[]
   bad_aesthetics      String[]
+  is_crashing         Boolean  @default(false)
+  popularity          Int?
   is_rave             Boolean  @default(false)
 
   @@index([user_id, timestamp])
@@ -672,6 +704,7 @@ enum XpGainSource {
   MonsterKilling
   BrimstoneDistillery
   ConstructionContracts
+  MasteringMixology
 }
 
 model XPGain {
@@ -745,6 +778,8 @@ model Minigame {
   shades_of_morton        Int    @default(0)
   tombs_of_amascut        Int    @default(0)
   colosseum               Int    @default(0)
+  mastering_mixology      Int    @default(0)
+  doom_of_mokhaiotl       Int    @default(0)
 
   // BSO
   ourania_delivery_service Int  @default(0)
@@ -952,7 +987,10 @@ model StashUnit {
 }
 
 model UserStats {
+  thanksgiving_2026      Json   @default("{}") @db.JsonB
   user_id                BigInt @id
+  metamorph_unlocks      Json   @default("{}") @db.JsonB
+  metamorph_tracking     Json   @default("{}") @db.JsonB
   sell_gp                BigInt @default(0)
   items_sold_bank        Json   @default("{}") @db.Json
   puropuro_implings_bank Json   @default("{}") @db.Json
@@ -1018,6 +1056,10 @@ model UserStats {
 
   gp_from_agil_pyramid Int @default(0)
 
+  mixology_mox_points Int @default(0)
+  mixology_aga_points Int @default(0)
+  mixology_lye_points Int @default(0)
+
   random_event_completions_bank Json @default("{}") @db.Json
 
   death_touched_darts_used Int @default(0)
@@ -1078,6 +1120,7 @@ model UserStats {
 
   last_daily_timestamp           BigInt @default(0)
   last_tears_of_guthix_timestamp BigInt @default(0)
+  last_guthixian_cache_timestamp BigInt @default(0)
 
   herbs_cleaned_while_farming_bank Json @default("{}") @db.Json
 
@@ -1119,6 +1162,13 @@ model UserStats {
   colo_loot      Json @default("{}") @db.Json
   colo_kc_bank   Json @default("{}") @db.Json
   colo_max_glory Int?
+
+  doom_cost             Json @default("{}") @db.Json
+  doom_loot             Json @default("{}") @db.Json
+  doom_deepest_delve    Int  @default(0)
+  doom_deep_delves      Int  @default(0)
+  doom_total_delves     Int  @default(0)
+  doom_wave_completions Json @default("{}") @db.Json
 
   quivers_sacrificed Int @default(0)
 
@@ -1214,6 +1264,7 @@ enum activity_type_enum {
   Cooking
   MonsterKilling
   GroupMonsterKilling
+  Yama
   ClueCompletion
   Fishing
   Mining
@@ -1266,12 +1317,15 @@ enum activity_type_enum {
   DriftNet
   MahoganyHomes
   Nex
+  MasteringMixologyContract
+  MixologyPasteCreation
   GnomeRestaurant
   SoulWars
   RoguesDenMaze
   KalphiteKing
   Gauntlet
   Dungeoneering
+  DoomOfMokhaiotl
   CastleWars
   MageArena
   Collecting
@@ -1455,7 +1509,8 @@ model GEBank {
 }
 
 model Bingo {
-  id Int @id @default(autoincrement())
+  id    Int     @id @default(autoincrement())
+  theme String? @db.VarChar(16)
 
   creator    User   @relation(fields: [creator_id], references: [id])
   creator_id String @db.VarChar(19)
@@ -1611,6 +1666,7 @@ model UserCounter {
 }
 
 enum command_name_enum {
+  thanksgiving
   cache_refresh
   buried_treasure
   testpotato
@@ -1684,6 +1740,7 @@ enum command_name_enum {
   decant
   defaultfarming
   defender
+  delves
   diary
   dice
   dicebank
@@ -1749,7 +1806,7 @@ enum command_name_enum {
   invite
   ironman
   is
-  islandupgrade
+  island
   itemtrivia
   jmodcomments
   jmodtweets
@@ -2039,6 +2096,7 @@ enum SystemLogsType {
   ERROR
   USER_ERROR
   DEBUG
+  CLOCK
 }
 
 model SystemLogs {
@@ -2075,4 +2133,19 @@ model UserLog {
 
   @@index([user_id, date])
   @@map("user_logs")
+}
+
+model Notification {
+  id Int @id @default(autoincrement())
+
+  user_id        String    @db.VarChar(19)
+  user           User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  message        String
+  reminded_count Int       @default(0)
+  next_reminder  DateTime?
+  mention        Boolean   @default(false)
+  reply          Boolean   @default(true)
+  ephermeral     Boolean   @default(false)
+  on_return      Boolean   @default(false)
+  meta_data      Json?     @db.JsonB
 }

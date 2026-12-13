@@ -87,7 +87,7 @@ describe('Gear', () => {
 		await user.equip('melee', TEST_GEAR);
 		await user.setBank(new Bank().add(EItem.TWISTED_BOW).add(EItem.HERBI));
 		await promiseAllRandom([
-			() => user.runCommand('gear', { pet: { equip: 'herbi' } }),
+			() => user.runCommand('gear', { pet: { equip: { pet: String(EItem.HERBI) } } }),
 			() => user.runCommand('gear', { equip: { gear_setup: 'melee', item: 'twisted bow' } })
 		]);
 

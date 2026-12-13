@@ -5,7 +5,7 @@ export const kcCommand = defineCommand({
 	name: 'kc',
 	description: 'See your OSRS kc for a monster/boss.',
 	attributes: {
-		examples: ['/kc name:General Graardor']
+		examples: ['/kc rsn:Magnaboy boss:General Graardor']
 	},
 	options: [
 		{

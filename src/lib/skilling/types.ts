@@ -46,6 +46,7 @@ export interface Ore {
 	petChance?: number;
 	minerals?: number;
 	clueScrollChance?: number;
+	moonKeyHalfCatchRate?: MoonKeyHalfCatchRate;
 	aliases?: string[];
 	outputId?: number;
 	outputMultiplier?: number;
@@ -69,6 +70,7 @@ export interface Log {
 	petChance?: number;
 	qpRequired: number;
 	clueScrollChance?: number;
+	moonKeyHalfCatchRate?: MoonKeyHalfCatchRate;
 	clueNestsOnly?: boolean;
 }
 
@@ -146,6 +148,10 @@ export interface Cookable {
 	// Burn level with hosidius/diary: [ noGauntletsHosidius, noGauntletsElite, gauntletsHosidius, gauntletsElite ]
 	burnKourendBonus?: number[];
 	burntCookable: number;
+	/** Amount of cooked items produced per input (default 1). */
+	outputQuantity?: number;
+	/** Amount of burnt items produced per failed input (default 1). */
+	burntQuantity?: number;
 	alias?: string[];
 }
 

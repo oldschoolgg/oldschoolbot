@@ -6,12 +6,12 @@ import { UserIndentity } from '@/components/UserIdentity.js';
 
 function formatTimestamp(timestamp: string | null) {
 	if (!timestamp) {
-		return '—';
+		return '-';
 	}
 
 	const date = new Date(timestamp);
 	if (Number.isNaN(date.getTime())) {
-		return '—';
+		return '-';
 	}
 
 	return date.toLocaleString();
@@ -51,7 +51,7 @@ function ActivityCountdown({ finishesAt }: { finishesAt: string | null }) {
 	}, [finishesAt]);
 
 	if (!finishesAt) {
-		return <span className="text-gray-300">—</span>;
+		return <span className="text-gray-300">-</span>;
 	}
 
 	if (remainingMs <= 0) {
@@ -106,13 +106,13 @@ export function MinionInfo({ data }: { data: FullMinionData }) {
 				<div className="flex justify-between">
 					<span className="font-extrabold text-white">Started:</span>
 					<span className="text-gray-300">
-						{hasCurrentActivityData ? formatTimestamp(currentActivity?.started_at ?? null) : '—'}
+						{hasCurrentActivityData ? formatTimestamp(currentActivity?.started_at ?? null) : '-'}
 					</span>
 				</div>
 				<div className="flex justify-between">
 					<span className="font-extrabold text-white">Ends:</span>
 					<span className="text-gray-300">
-						{hasCurrentActivityData ? formatTimestamp(currentActivity?.finishes_at ?? null) : '—'}
+						{hasCurrentActivityData ? formatTimestamp(currentActivity?.finishes_at ?? null) : '-'}
 					</span>
 				</div>
 				<div className="flex justify-between">
@@ -120,7 +120,7 @@ export function MinionInfo({ data }: { data: FullMinionData }) {
 					{hasCurrentActivityData ? (
 						<ActivityCountdown finishesAt={currentActivity?.finishes_at ?? null} />
 					) : (
-						<span className="text-gray-300">—</span>
+						<span className="text-gray-300">-</span>
 					)}
 				</div>
 			</div>

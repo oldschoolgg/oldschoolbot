@@ -1,10 +1,11 @@
 import { type APIChatInputApplicationCommandInteraction, SpecialResponse } from '@oldschoolgg/discord';
-import { UserError } from '@oldschoolgg/toolkit';
+import { Time, UserError } from '@oldschoolgg/toolkit';
 import { cryptoRng } from 'node-rng/crypto';
 
 import { convertAPIOptionsToCommandOptions } from '@/discord/index.js';
 import { preCommand } from '@/discord/preCommand.js';
-import { busyImmuneCommands, SILENT_ERROR } from '@/lib/constants.js';
+import { sendCommandResponse } from '@/discord/sendCommandResponse.js';
+import { BitField, busyImmuneCommands, SILENT_ERROR } from '@/lib/constants.js';
 import { RawSQL } from '@/lib/rawSql.js';
 
 export async function rawCommandHandlerInner({
@@ -12,13 +13,17 @@ export async function rawCommandHandlerInner({
 	command,
 	options,
 	ignoreUserIsBusy,
-	rng
+	rng,
+	isContinue,
+	continueDeltaMs
 }: {
 	interaction: OSInteraction;
 	command: AnyCommand;
 	options: CommandOptions;
 	ignoreUserIsBusy?: true;
 	rng: RNGProvider;
+	isContinue?: boolean;
+	continueDeltaMs?: number | null;
 }): CommandResponse {
 	// Permissions
 	if (command.requiredPermissions) {
@@ -33,14 +38,12 @@ export async function rawCommandHandlerInner({
 		}
 	}
 	const user = interaction.user;
+	if (command.flags?.includes('GAMBLING_BANNED') && user.bitfield.includes(BitField.BannedFromGambling)) {
+		return 'You are barred from gambling.';
+	}
 	RawSQL.updateUserLastCommandDate({ userId: interaction.userId }).catch(err => Logging.logError(err));
 
-	// TODO: remove later
-	if (user.user.completed_achievement_diaries.length === 0) {
-		user.syncCompletedAchievementDiaries().catch(err => Logging.logError(err));
-	}
-
-	const shouldIgnoreBusy = ignoreUserIsBusy || busyImmuneCommands.includes(command.name);
+	const shouldIgnoreBusy = user.isAdmin || ignoreUserIsBusy || busyImmuneCommands.includes(command.name);
 
 	if (!shouldIgnoreBusy && (await user.getIsLocked())) {
 		return {
@@ -57,7 +60,9 @@ export async function rawCommandHandlerInner({
 			command,
 			interaction,
 			options,
-			user
+			user,
+			isContinue,
+			continueDeltaMs
 		});
 		if (inhibitedResponse) {
 			return {
@@ -79,11 +84,12 @@ export async function rawCommandHandlerInner({
 			});
 
 		const requiresLock = Boolean('flags' in command && command.flags?.includes('REQUIRES_LOCK'));
-		if (requiresLock) {
-			await interaction.defer();
-		}
+		const petOptions = options.pet;
+		const isPetChange = command.name === 'gear' && typeof petOptions === 'object' && 'change' in petOptions;
+		// Each of the 20 retries can wait 10 seconds for a click and 10 seconds to reveal the result.
+		const lockTimeoutMs = isPetChange ? 8 * Time.Minute : undefined;
 		const response: Awaited<CommandResponse> = requiresLock
-			? await user.withLock(command.name, runClosure)
+			? await user.withLock(command.name, runClosure, lockTimeoutMs)
 			: await runClosure();
 		return response;
 	} catch (err) {
@@ -140,5 +146,5 @@ export async function commandHandler(
 	) {
 		return;
 	}
-	await interaction.reply(response);
+	await sendCommandResponse(interaction, response);
 }

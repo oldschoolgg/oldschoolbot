@@ -87,6 +87,7 @@ export type PatreonPerk = {
 export type PremiumPerk = {
 	tier: PerkTier;
 	source: 'premium';
+	beneficiary: 'cyr' | null;
 	expires: PerkTierExpiry;
 };
 
@@ -279,6 +280,7 @@ export function getPerkTierDetails(user: PerkTierInput, options: PerkTierOptions
 			details.push({
 				tier: premium.tier as PerkTier,
 				source: 'premium',
+				beneficiary: premium.isCyr ? 'cyr' : null,
 				expires: {
 					date: new Date(premiumExpiry),
 					ttl: BigInt(Math.max(0, premiumExpiry - now))

@@ -14,6 +14,7 @@ export async function collectCommand(
 	quantity?: number,
 	no_stams?: boolean
 ) {
+	const messages: string[] = [];
 	const collectable = collectables.find(c => stringMatches(c.item.name, objectName));
 	if (!collectable) {
 		return `That's not something your minion can collect, you can collect these things: ${collectables
@@ -40,15 +41,21 @@ export async function collectCommand(
 			collectable.duration = Time.Minute * 2;
 		}
 	}
+	let durationPerCollection = collectable.duration;
+
+	if (collectable.item.name === 'Bucket of milk' && user.hasEquippedOrInBank('Cowbell amulet')) {
+		durationPerCollection -= Time.Second * 0.6;
+		messages.push('Cowbell amulet helping you honk... or Moo. 🐮');
+	}
 
 	if (no_stams === undefined) {
 		no_stams = false;
 	}
 
 	if (!quantity) {
-		quantity = Math.floor(maxTripLength / collectable.duration);
+		quantity = Math.floor(maxTripLength / durationPerCollection);
 	}
-	let duration = collectable.duration * quantity;
+	let duration = durationPerCollection * quantity;
 	if (duration > maxTripLength) {
 		return `${user.minionName} can't go on a trip longer than ${formatDuration(
 			maxTripLength
@@ -89,12 +96,12 @@ export async function collectCommand(
 		type: 'Collecting'
 	});
 
-	return `${user.minionName} is now collecting ${quantity * collectable.quantity}x ${
+	let resultMsg = `${user.minionName} is now collecting ${quantity * collectable.quantity}x ${
 		collectable.item.name
-	}, it'll take around ${formatTripDuration(user, duration)} to finish.${
-		cost.toString().length > 0
-			? `
-Removed ${cost} from your bank.`
-			: ''
-	}${no_stams ? '\n50% longer trip due to not using Stamina potions.' : ''}`;
+	}, they are expected to finish ${formatTripDuration(user, duration)}.`;
+	resultMsg += `${cost.toString().length > 0 ? `\nRemoved ${cost} from your bank.` : ''}`;
+	resultMsg += `${messages.length > 0 ? `\n\n**Boosts:** ${messages.join(',')}` : ''}`;
+	resultMsg += `${no_stams ? '\n50% longer trip due to not using Stamina potions.' : ''}`;
+
+	return resultMsg;
 }

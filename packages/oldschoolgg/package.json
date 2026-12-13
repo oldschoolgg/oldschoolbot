@@ -16,7 +16,7 @@
 		"@oldschoolgg/util": "workspace:*",
 		"@tailwindcss/vite": "^4.1.17",
 		"@tanstack/react-table": "^8.21.3",
-		"astro": "7.2.8",
+		"astro": "7.3.2",
 		"lucide-react": "^0.555.0",
 		"oldschooljs": "workspace:*",
 		"react": "^19.2.0",
@@ -25,7 +25,9 @@
 		"tailwindcss": "^4.1.17",
 		"vite": "^6.4.1",
 		"wretch": "^3.0.5",
-		"zustand": "^5.0.9"
+		"zustand": "^5.0.9",
+		"@oldschoolgg/toolkit": "workspace:*",
+		"node-rng": "workspace:*"
 	},
 	"devDependencies": {
 		"@types/react": "^19.2.6",

@@ -76,10 +76,10 @@ export const giftCommand = defineCommand({
 					name: 'gift',
 					description: 'The gift to send.',
 					required: true,
-					autocomplete: async ({ value, user }: StringAutoComplete) => {
+					autocomplete: async ({ value, userId }: StringAutoComplete) => {
 						const gifts = await prisma.giftBox.findMany({
 							where: {
-								creator_id: user.id,
+								creator_id: userId,
 								status: GiftBoxStatus.Created
 							}
 						});

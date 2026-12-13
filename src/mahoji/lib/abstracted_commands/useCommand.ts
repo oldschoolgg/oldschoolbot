@@ -2,6 +2,8 @@ import { notEmpty } from '@oldschoolgg/toolkit';
 import { Bank, type Item, Items } from 'oldschooljs';
 
 import { BitField } from '@/lib/constants.js';
+import { unlockPetMetamorph } from '@/lib/minions/functions/unlockPetMetamorph.js';
+import { getPetVariation, petUnlockItemIds } from '@/lib/petVariations.js';
 import { assert } from '@/lib/util/logError.js';
 import { flowerTable } from '@/mahoji/lib/abstracted_commands/hotColdCommand.js';
 
@@ -139,7 +141,33 @@ for (const genericU of genericUsables) {
 		}
 	});
 }
-export const allUsableItems = new Set(usables.map(i => i.items.map(i => i.id)).flat(2));
+export const allUsableItems = new Set([
+	...usables.flatMap(usable => usable.items.map(item => item.id)),
+	...petUnlockItemIds
+]);
+
+export function getUseItemPartners(user: MUser, item: Item) {
+	const equipped = user.user.minion_equippedPet;
+	const variation = equipped === null ? undefined : getPetVariation(equipped);
+
+	if (petUnlockItemIds.has(item.id)) {
+		return equipped !== null && variation?.metamorphs.some(form => form.requires === item.id)
+			? [Items.getOrThrow(equipped)]
+			: [];
+	}
+
+	if (variation && getPetVariation(item.id)?.base === variation.base) {
+		const unlockIds = new Set(variation.metamorphs.map(form => form.requires).filter(notEmpty));
+		return [...unlockIds].filter(id => user.bank.has(id)).map(id => Items.getOrThrow(id));
+	}
+
+	return genericUsables.flatMap(usable => {
+		if (usable.items.length !== 2) return [];
+		const [first, second] = usable.items;
+		const partner = first.id === item.id ? second : second.id === item.id ? first : undefined;
+		return partner && user.bank.has(partner.id) ? [partner] : [];
+	});
+}
 
 export async function useCommand(user: MUser, _firstItem: string, _secondItem?: string) {
 	const firstItem = Items.getItem(_firstItem);
@@ -148,12 +176,30 @@ export async function useCommand(user: MUser, _firstItem: string, _secondItem?: 
 	const items = [firstItem, secondItem].filter(notEmpty);
 	assert(items.length === 1 || items.length === 2);
 
-	const { bank } = user;
-	const checkBank = new Bank();
-	for (const i of items) checkBank.add(i.id);
-	if (!bank.has(checkBank)) return `You don't own ${checkBank}.`;
+	const unlockItem = items.find(item => petUnlockItemIds.has(item.id));
+	if (unlockItem) {
+		const equipped = user.user.minion_equippedPet;
+		if (equipped === null) return `Equip a pet that can use ${unlockItem.name}.`;
+		const variation = getPetVariation(equipped);
+		if (variation && variation.metamorphs.some(form => form.requires === unlockItem.id)) {
+			const otherItem = firstItem === unlockItem ? secondItem : firstItem;
+			const targetsEquippedPet =
+				items.length === 1 || (otherItem && getPetVariation(otherItem.id)?.base === variation.base);
+			if (targetsEquippedPet) {
+				return (await unlockPetMetamorph(user, equipped, unlockItem.id)).message;
+			}
+			return `Use ${unlockItem.name} on your equipped ${Items.getOrThrow(equipped).name}.`;
+		}
+		return `Equip a pet that can use ${unlockItem.name}.`;
+	}
 
-	const usable = usables.find(i => i.items.length === items.length && i.items.every(t => items.includes(t)));
+	const checkBank = new Bank();
+	for (const item of items) checkBank.add(item.id);
+	if (!user.bank.has(checkBank)) return `You don't own ${checkBank}.`;
+
+	const usable = usables.find(
+		i => i.items.length === items.length && i.items.every(t => items.some(item => item.id === t.id))
+	);
 	if (!usable) return `That's not a usable ${items.length === 1 ? 'item' : 'combination'}.`;
 	return usable.run(user);
 }

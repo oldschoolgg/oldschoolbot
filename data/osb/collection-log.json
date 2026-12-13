@@ -363,6 +363,38 @@
 					"Verac's plateskirt"
 				]
 			},
+			"brutus": {
+				"kc_activity": {
+					"default": ["Brutus", "Demonic Brutus"],
+					"brutus": "Brutus",
+					"demonic_brutus": "Demonic Brutus"
+				},
+				"all_items": [
+					"Acorn",
+					"Air rune",
+					"Beef",
+					"Bottomless milk bucket (empty)",
+					"Brutus slippers",
+					"Bull bones",
+					"Chaos rune",
+					"Clue scroll (beginner)",
+					"Clue scroll (easy)",
+					"Cow slippers",
+					"Cowhide",
+					"Iron arrow",
+					"Iron full helm",
+					"Iron platebody",
+					"Iron platelegs",
+					"Iron plateskirt",
+					"Logs",
+					"Mind rune",
+					"Mooleta",
+					"Oak logs",
+					"Potato seed",
+					"Raw t-bone steak"
+				],
+				"items": ["Beef", "Bottomless milk bucket (empty)", "Cow slippers", "Mooleta"]
+			},
 			"bryophyta": {
 				"all_items": [
 					"Adamant arrow",
@@ -2727,19 +2759,6 @@
 				]
 			},
 			"yama": {
-				"items": [
-					"Barrel of demonic tallow (full)",
-					"Chasm teleport scroll",
-					"Dossier",
-					"Forgotten lockbox",
-					"Oathplate chest",
-					"Oathplate helm",
-					"Oathplate legs",
-					"Oathplate shards",
-					"Rite of vile transference",
-					"Soulflame horn",
-					"Yami"
-				],
 				"all_items": [
 					"Aether catalyst",
 					"Barrel of demonic tallow (full)",
@@ -2763,6 +2782,7 @@
 					"Onyx bolt tips",
 					"Pineapple pizza",
 					"Prayer potion(3)",
+					"Rite of vile transference",
 					"Ruby",
 					"Rune chainbody",
 					"Rune platebody",
@@ -2775,6 +2795,19 @@
 					"Wrath rune",
 					"Yami",
 					"Zamorak mix(2)"
+				],
+				"items": [
+					"Barrel of demonic tallow (full)",
+					"Chasm teleport scroll",
+					"Dossier",
+					"Forgotten lockbox",
+					"Oathplate chest",
+					"Oathplate helm",
+					"Oathplate legs",
+					"Oathplate shards",
+					"Rite of vile transference",
+					"Soulflame horn",
+					"Yami"
 				]
 			},
 			"zalcano": {
@@ -5067,6 +5100,18 @@
 				],
 				"is_activity": true
 			},
+			"mastering_mixology": {
+				"items": [
+					"Alchemist gloves",
+					"Alchemist labcoat",
+					"Alchemist pants",
+					"Alchemist's amulet",
+					"Chugging barrel (disassembled)",
+					"Prescription goggles",
+					"Reagent pouch"
+				],
+				"is_activity": true
+			},
 			"pest_control": {
 				"items": [
 					"Elite void robe",
@@ -5197,10 +5242,11 @@
 				"items": [
 					"Abyssal orphan",
 					"Abyssal protector",
-					"Baby chinchompa",
+					"Baby chinchompa (red)",
 					"Baby mole",
 					"Baron",
 					"Beaver",
+					"Beef",
 					"Bloodhound",
 					"Bran",
 					"Butch",
@@ -5240,7 +5286,7 @@
 					"Pet zilyana",
 					"Phoenix",
 					"Prince black dragon",
-					"Rift guardian",
+					"Rift guardian (air)",
 					"Rock golem",
 					"Rocky",
 					"Scorpia's offspring",
@@ -5788,11 +5834,11 @@
 			},
 			"skilling_pets": {
 				"items": [
-					"Baby chinchompa",
+					"Baby chinchompa (red)",
 					"Beaver",
 					"Giant squirrel",
 					"Heron",
-					"Rift guardian",
+					"Rift guardian (air)",
 					"Rock golem",
 					"Rocky",
 					"Tangleroot"
@@ -6904,7 +6950,6 @@
 					"Avernic treads (pr)(et)",
 					"Avernic treads (pr)(pe)",
 					"Babi",
-					"Baby mole-rat",
 					"Banana",
 					"Bananas(5)",
 					"Bandos dragonhide set",
@@ -6916,6 +6961,7 @@
 					"Bandosian components",
 					"Barronite mace",
 					"Basilisk jaw",
+					"Beaver (fox)",
 					"Bellator icon",
 					"Bellator ring",
 					"Berserker icon",
@@ -6945,7 +6991,6 @@
 					"Blue dragonhide set",
 					"Bone mace",
 					"Bone shortbow",
-					"Bone squirrel",
 					"Bone staff",
 					"Book of balance",
 					"Book of balance (or)",
@@ -6961,6 +7006,7 @@
 					"Book of war page set",
 					"Boots of brimstone",
 					"Bottled dragonbreath",
+					"Bottomless milk bucket",
 					"Bow of faerdhinen (c)",
 					"Bow of faerdhinen (inactive)",
 					"Bracelet of ethereum",
@@ -6992,7 +7038,6 @@
 					"Combat potion set",
 					"Confliction gauntlets",
 					"Cooking apple",
-					"Corrupted youngllef",
 					"Craw's bow",
 					"Craw's bow (u)",
 					"Crystal axe",
@@ -7015,7 +7060,6 @@
 					"Dark infinity bottoms",
 					"Dark infinity hat",
 					"Dark infinity top",
-					"Dark squirrel",
 					"Dark totem",
 					"Desert camo legs",
 					"Desert camo top",
@@ -7034,6 +7078,7 @@
 					"Dragon felling axe",
 					"Dragon full helm (g)",
 					"Dragon harpoon (or)",
+					"Dragon hasta",
 					"Dragon hunter crossbow (b)",
 					"Dragon hunter crossbow (t)",
 					"Dragon hunter lance",
@@ -7053,6 +7098,7 @@
 					"Dragonfire ward",
 					"Dragonstone armour set",
 					"Dwarf cannon set",
+					"Echo boots",
 					"Ecumenical key",
 					"Eldritch nightmare staff",
 					"Elidinis' damaged guardian",
@@ -7064,14 +7110,15 @@
 					"Emberlight",
 					"Enhanced crystal key",
 					"Enhanced crystal weapon seed",
+					"Enraged tektiny",
 					"Eternal boots",
 					"Eternal teleport crystal",
 					"Ferocious gloves",
 					"Fire max cape",
 					"Fire max hood",
 					"Fish sack barrel",
+					"Flying vespina",
 					"Forestry basket",
-					"Fox",
 					"Frozen abyssal whip",
 					"Frozen key",
 					"Ghommal's avernic defender 5",
@@ -7102,7 +7149,6 @@
 					"Granite maul (or) (ornate handle)",
 					"Granite maul (ornate handle)",
 					"Great blue heron",
-					"Greatish guardian",
 					"Green dragonhide set",
 					"Green slayer helmet",
 					"Green slayer helmet (i)",
@@ -7213,7 +7259,6 @@
 					"Masori chaps (f)",
 					"Masori mask (f)",
 					"Medium pouch",
-					"Midnight",
 					"Mithril felling axe",
 					"Mithril gold-trimmed set (lg)",
 					"Mithril gold-trimmed set (sk)",
@@ -7284,7 +7329,6 @@
 					"Purple slayer helmet",
 					"Purple slayer helmet (i)",
 					"Rax",
-					"Red",
 					"Red dragonhide set",
 					"Red slayer helmet",
 					"Red slayer helmet (i)",
@@ -7412,7 +7456,6 @@
 					"Tzhaar-ket-om (t)",
 					"Tzkal slayer helmet",
 					"Tzkal slayer helmet (i)",
-					"Tzrek-zuk",
 					"Tztok slayer helmet",
 					"Tztok slayer helmet (i)",
 					"Ultor icon",
@@ -7469,7 +7512,6 @@
 					"Zamorakian hasta",
 					"Zaryte crossbow",
 					"Zebo",
-					"Ziggy",
 					"Zombie axe",
 					"Zombie helmet"
 				]
@@ -7510,7 +7552,7 @@
 			"skilling": {
 				"counts": false,
 				"items": [
-					"Baby chinchompa",
+					"Baby chinchompa (red)",
 					"Beaver",
 					"Big bass",
 					"Big shark",
@@ -7542,7 +7584,7 @@
 					"Prospector helmet",
 					"Prospector jacket",
 					"Prospector legs",
-					"Rift guardian",
+					"Rift guardian (air)",
 					"Rock golem",
 					"Rocky",
 					"Small pouch",

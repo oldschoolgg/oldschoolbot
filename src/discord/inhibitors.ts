@@ -1,6 +1,9 @@
+import { InteractionType } from '@oldschoolgg/discord';
 import { PerkTier } from '@oldschoolgg/toolkit';
 
+import { ADMIN_COMMAND_NAME, commandPathIndex, findDisabledCommandPath } from '@/discord/commands/commandPaths.js';
 import type { InhibitorResult } from '@/discord/preCommand.js';
+import { mentionCommand } from '@/discord/utils.js';
 import { BadgesEnum, Channel, globalConfig } from '@/lib/constants.js';
 import { minionBuyButton } from '@/lib/sharedComponents.js';
 
@@ -8,6 +11,7 @@ type InhibitorRunOptions = {
 	user: MUser;
 	command: AnyCommand;
 	interaction: MInteraction;
+	options: CommandOptions;
 };
 interface Inhibitor {
 	name: string;
@@ -55,13 +59,42 @@ const inhibitors: Inhibitor[] = [
 	},
 	{
 		name: 'disabled',
-		run: async ({ command, interaction, user }) => {
-			const disabledCommands = await Cache.getDisabledCommands();
-			if (
-				!globalConfig.adminUserIDs.includes(user.id) &&
-				(command.attributes?.enabled === false || disabledCommands.includes(command.name))
-			) {
-				return { content: 'This command is globally disabled.' };
+		run: async ({ command, interaction, options, user }) => {
+			if (command.name === ADMIN_COMMAND_NAME) return false;
+			if (!globalConfig.adminUserIDs.includes(user.id)) {
+				const disabledCommands = await Cache.getDisabledCommands();
+				if (command.attributes?.enabled === false) {
+					return { content: 'This command is globally disabled.' };
+				}
+				if (disabledCommands.length > 0) {
+					const disabled = findDisabledCommandPath(
+						commandPathIndex.get(command.name),
+						options,
+						new Set(disabledCommands)
+					);
+					if (disabled) {
+						const [, ...subcommands] = disabled.path.split(':');
+						const option = disabled.type === 'option' ? subcommands.pop() : undefined;
+						const raw = interaction.rawInteraction;
+						const id =
+							raw.type === InteractionType.ApplicationCommand && raw.data.name === command.name
+								? raw.data.id
+								: undefined;
+						const mention = mentionCommand({ name: command.name, id }, ...subcommands);
+						if (option) {
+							return {
+								content: `The \`${option}\` option for ${mention} is globally disabled. You can still run the command without it.`
+							};
+						}
+						const label =
+							disabled.type === 'group'
+								? 'Subcommand group'
+								: disabled.type === 'subcommand'
+									? 'Subcommand'
+									: 'Command';
+						return { content: `${label} ${mention} is globally disabled.` };
+					}
+				}
 			}
 			if (!interaction.guildId) return false;
 			const cachedSettings = await Cache.getGuild(interaction.guildId);
@@ -96,7 +129,7 @@ const inhibitors: Inhibitor[] = [
 			}
 
 			// Allow contributors + moderators to use disabled channels in SupportServer
-			if (interaction.guildId === globalConfig.supportServerID && user.isModOrAdmin()) {
+			if (interaction.guildId === globalConfig.supportServerID && user.isModOrAdmin) {
 				return false;
 			}
 

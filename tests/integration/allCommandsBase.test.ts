@@ -47,12 +47,17 @@ export async function generateCommandInputs(
 				break;
 			case 'String':
 				if ('autocomplete' in option && option.autocomplete) {
-					const autoCompleteResults = await option.autocomplete({
+					const context = {
 						value: '',
-						user: mockedUser,
+						options: {},
 						userId: mockedUser.id,
 						guildId: cryptoRng.pick(['940758552425955348', null])
-					});
+					};
+					const matcher =
+						typeof option.autocomplete === 'function'
+							? option.autocomplete
+							: await option.autocomplete.prepare({ ...context, getUser: async () => mockedUser });
+					const autoCompleteResults = await matcher(context);
 					allPossibleOptions[option.name] = rng.shuffle(autoCompleteResults.map(c => c.value));
 				} else if (option.choices) {
 					allPossibleOptions[option.name] = rng.shuffle(option.choices.map(c => c.value));
