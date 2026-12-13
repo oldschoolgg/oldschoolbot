@@ -98,18 +98,17 @@ export async function duelCommand(
 	}
 
 	// The question goes first, without a ping: Discord only notifies the newest message in a burst from the same webhook.
-	const challenge = await interaction.followUp({
+	await interaction.followUp({
 		content: `${duelTargetUser.username}, you're been challenged to a duel for ${toKMB(amount)}?`
 	});
 
-	// The ping rides on the buttons reply so it actually notifies.
+	// The ping must be on the newest message: mentions in edits never notify.
 	const confirmation = await interaction.followUp({
 		content: `${duelTargetUser.mention} do you accept this duel?\nyou have 15 seconds to confirm.`,
 		components: [
 			new ButtonBuilder().setCustomId('DUEL_CONFIRM').setLabel('Confirm').setStyle(ButtonStyle.Primary),
 			new ButtonBuilder().setCustomId('DUEL_CANCEL').setLabel('Cancel').setStyle(ButtonStyle.Secondary)
 		],
-		messageReference: { message_id: challenge.id },
 		allowedMentions: { users: [duelTargetUser.id] }
 	});
 
