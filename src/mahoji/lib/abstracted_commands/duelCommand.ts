@@ -102,7 +102,9 @@ export async function duelCommand(
 	});
 
 	const confirmation = await interaction.followUp({
-		content: `${duelTargetUser.mention} do you accept this duel?\nYou have 15 seconds to confirm.`,
+		content: `${duelTargetUser.mention}, you've been challenged to a duel for ${toKMB(
+			amount
+		)}. Do you accept?\nyou have 15 seconds to decide.`,
 		components: [
 			new ButtonBuilder().setCustomId('DUEL_CONFIRM').setLabel('Confirm').setStyle(ButtonStyle.Primary),
 			new ButtonBuilder().setCustomId('DUEL_CANCEL').setLabel('Cancel').setStyle(ButtonStyle.Secondary)
