@@ -103,16 +103,25 @@ export async function spawnLampCommand(user: MUser, interaction: MInteraction): 
 	});
 
 	let result: string;
+	let winnerId: string | undefined;
 	if (!messages[0]) {
 		result = `Nobody got it. ${explainAnswer}`;
 	} else {
 		const winner = await mUserFetch(messages[0].author.id);
 		const loot = LampTable.roll();
 		await winner.addItemsToBank({ items: loot, collectionLog: false });
+		winnerId = winner.id;
 		result = `${winner} got it, and won **${loot}**! ${explainAnswer}`;
 	}
 	if (confirmedLimit) {
-		await interaction.followUp({ content: result });
+		await interaction.followUp({
+			content: result,
+			allowedMentions: winnerId ? { users: [winnerId] } : undefined
+		});
+		return SpecialResponse.RespondedManually;
+	}
+	if (winnerId) {
+		await interaction.followUp({ content: result, allowedMentions: { users: [winnerId] } });
 		return SpecialResponse.RespondedManually;
 	}
 	return result;
@@ -154,7 +163,11 @@ ${bold(question)}`,
 
 	const loot = new Bank().add(MysteryBoxes.roll());
 	await winner.addItemsToBank({ items: loot, collectionLog: false });
-	return `Congratulations, ${winner}! You received: **${loot}**. ${explainAnswer}`;
+	await interaction.followUp({
+		content: `Congratulations, ${winner}! You received: **${loot}**. ${explainAnswer}`,
+		allowedMentions: { users: [winner.id] }
+	});
+	return SpecialResponse.RespondedManually;
 }
 
 export async function giveBox(user: MUser, _recipient: MahojiUserOption) {
@@ -180,5 +193,8 @@ export async function giveBox(user: MUser, _recipient: MahojiUserOption) {
 
 	await recipient.addItemsToBank({ items: boxToReceive, collectionLog: false });
 
-	return `Gave **${boxToReceive}** to ${recipient}.`;
+	return {
+		content: `Gave **${boxToReceive}** to ${recipient.mention}.`,
+		allowedMentions: { users: [recipient.id] }
+	};
 }
