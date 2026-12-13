@@ -261,7 +261,7 @@ ${items}`
 				},
 				select: { id: true }
 			});
-			await interaction.followUp({
+			await globalClient.sendMessage(interaction.channelId, {
 				content: `You sent the gift box to ${recipient.mention}!`,
 				allowedMentions: { users: [recipient.id] }
 			});

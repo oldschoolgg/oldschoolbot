@@ -102,14 +102,21 @@ export async function duelCommand(
 		content: `${duelTargetUser.username}, you're been challenged to a duel for ${toKMB(amount)}?`
 	});
 
-	// The ping must be on the newest message: mentions in edits never notify.
+	// Send a separate message with the actual ping for the target user - this ensures notification
+	// The buttons will be on a followUp to this, but buttons don't need to be on the pinging message
+	const challengeMsg = await globalClient.sendMessage(interaction.channelId, {
+		content: `${duelTargetUser.mention} you've been challenged to a duel for ${toKMB(amount)} GP!`,
+		allowedMentions: { users: [duelTargetUser.id] }
+	});
+
+	// Confirmation message with buttons - reply to the challenge message
 	const confirmation = await interaction.followUp({
-		content: `${duelTargetUser.mention} do you accept this duel?\nyou have 15 seconds to confirm.`,
+		content: `${duelTargetUser.badgedUsername}, do you accept this duel?\nYou have 15 seconds to confirm.`,
 		components: [
 			new ButtonBuilder().setCustomId('DUEL_CONFIRM').setLabel('Confirm').setStyle(ButtonStyle.Primary),
 			new ButtonBuilder().setCustomId('DUEL_CANCEL').setLabel('Cancel').setStyle(ButtonStyle.Secondary)
 		],
-		allowedMentions: { users: [duelTargetUser.id] }
+		messageReference: { messageId: challengeMsg.id }
 	});
 
 	const clicked = await collectSingleInteraction({
@@ -129,7 +136,6 @@ export async function duelCommand(
 			.catch(() => null);
 		return SpecialResponse.RespondedManually;
 	}
-	await clicked.silentButtonAck();
 	const [sourceUserUsername, targetUserUsername] = await Cache.getBadgedUsernames([
 		duelSourceUser.id,
 		duelTargetUser.id
@@ -187,7 +193,7 @@ export async function duelCommand(
 		`${winner.mention} won ${amountGPWinnerReceives} GP in a duel with ${loser.mention}.`
 	);
 
-	await interaction.followUp({
+	await globalClient.sendMessage(interaction.channelId, {
 		content: `Congratulations ${winner.mention}! You won ${toKMB(amountGPWinnerReceives)}, and paid ${toKMB(taxPaid)} tax.`,
 		allowedMentions: { users: [winner.id, loser.id] }
 	});

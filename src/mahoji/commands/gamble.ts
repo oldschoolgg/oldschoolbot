@@ -247,7 +247,7 @@ export const gambleCommand = defineCommand({
 			const debug = new Bank();
 			for (const t of bank) debug.add(t[0].id);
 
-			await interaction.followUp({
+			await globalClient.sendMessage(interaction.channelId, {
 				content: `You gave ${qty.toLocaleString()}x ${item.name} to ${recipientuser.mention}.`,
 				allowedMentions: { users: [recipientuser.id] }
 			});

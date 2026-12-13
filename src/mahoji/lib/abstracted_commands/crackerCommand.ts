@@ -58,7 +58,7 @@ export async function crackerCommand({
 	await loser.addItemsToBank({ items: loserLoot, collectionLog: true });
 	await addToOpenablesScores(owner, new Bank().add('Christmas cracker', 1).freeze());
 
-	await interaction.followUp({
+	await globalClient.sendMessage(interaction.channelId, {
 		content: `${Emoji.ChristmasCracker} ${owner} pulled a Christmas cracker with ${otherPerson} and....\n\n ${winner} received ${winnerLoot}, ${loser} received ${loserLoot}.`,
 		allowedMentions: { users: [owner.id, otherPerson.id] }
 	});

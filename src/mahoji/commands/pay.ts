@@ -103,7 +103,7 @@ export const payCommand = defineCommand({
 		globalClient.emit(Events.EconomyLog, `${user.mention} paid ${amount} GP to ${recipient.mention}.`);
 		await ClientSettings.addToGPTaxBalance(user, amount);
 
-		await interaction.followUp({
+		await globalClient.sendMessage(interaction.channelId, {
 			content: `You sent ${amount.toLocaleString()} GP to ${recipient.mention}.`,
 			allowedMentions: { users: [recipient.id] }
 		});
