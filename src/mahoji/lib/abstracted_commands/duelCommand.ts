@@ -97,26 +97,17 @@ export async function duelCommand(
 		return "That person doesn't have enough GP to duel that much.";
 	}
 
-	// The question goes first, without a ping: Discord only notifies the newest message in a burst from the same webhook.
-	await interaction.followUp({
+	const challenge = await interaction.followUp({
 		content: `${duelTargetUser.username}, you're been challenged to a duel for ${toKMB(amount)}?`
 	});
 
-	// Send a separate message with the actual ping for the target user - this ensures notification
-	// The buttons will be on a followUp to this, but buttons don't need to be on the pinging message
-	const challengeMsg = await globalClient.sendMessage(interaction.channelId, {
-		content: `${duelTargetUser.mention} you've been challenged to a duel for ${toKMB(amount)} GP!`,
-		allowedMentions: { users: [duelTargetUser.id] }
-	});
-
-	// Confirmation message with buttons - reply to the challenge message
 	const confirmation = await interaction.followUp({
 		content: `${duelTargetUser.badgedUsername}, do you accept this duel?\nYou have 15 seconds to confirm.`,
 		components: [
 			new ButtonBuilder().setCustomId('DUEL_CONFIRM').setLabel('Confirm').setStyle(ButtonStyle.Primary),
 			new ButtonBuilder().setCustomId('DUEL_CANCEL').setLabel('Cancel').setStyle(ButtonStyle.Secondary)
 		],
-		messageReference: { messageId: challengeMsg.id }
+		messageReference: { message_id: challenge.id }
 	});
 
 	const clicked = await collectSingleInteraction({
@@ -136,6 +127,7 @@ export async function duelCommand(
 			.catch(() => null);
 		return SpecialResponse.RespondedManually;
 	}
+	await clicked.silentButtonAck();
 	const [sourceUserUsername, targetUserUsername] = await Cache.getBadgedUsernames([
 		duelSourceUser.id,
 		duelTargetUser.id
@@ -151,18 +143,19 @@ export async function duelCommand(
 	await Promise.all([duelSourceUser.removeItemsFromBank(cost), duelTargetUser.removeItemsFromBank(cost)]);
 
 	try {
-		// Standalone messages: never edit/reply to the confirmation (buttons) message.
-		await interaction.followUp({
-			content: `${targetUserUsername} accepted the duel. You both enter the duel arena...`
+		// The challenge reply is the single duel message; update it through each step.
+		await interaction.editFollowUp(confirmation.id, {
+			content: `${targetUserUsername} accepted the duel. You both enter the duel arena...`,
+			components: []
 		});
 		await sleep(2000);
 
-		await interaction.followUp({
+		await interaction.editFollowUp(confirmation.id, {
 			content: `${sourceUserUsername} and ${targetUserUsername} begin fighting...`
 		});
 		await sleep(2000);
 
-		await interaction.followUp({ content: 'The fight is almost over...' });
+		await interaction.editFollowUp(confirmation.id, { content: 'The fight is almost over...' });
 		await sleep(2000);
 	} catch (err) {
 		Logging.logError({
@@ -193,8 +186,11 @@ export async function duelCommand(
 		`${winner.mention} won ${amountGPWinnerReceives} GP in a duel with ${loser.mention}.`
 	);
 
-	await globalClient.sendMessage(interaction.channelId, {
-		content: `Congratulations ${winner.mention}! You won ${toKMB(amountGPWinnerReceives)}, and paid ${toKMB(taxPaid)} tax.`,
+	await interaction.editFollowUp(confirmation.id, {
+		content: `Congratulations ${winner.mention}! You won ${toKMB(
+			amountGPWinnerReceives
+		)}, and paid ${toKMB(taxPaid)} tax.`,
+		components: [],
 		allowedMentions: { users: [winner.id, loser.id] }
 	});
 	return SpecialResponse.RespondedManually;
