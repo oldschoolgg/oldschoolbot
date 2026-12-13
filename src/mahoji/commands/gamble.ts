@@ -1,3 +1,4 @@
+import { SpecialResponse } from '@oldschoolgg/discord';
 import { Bank } from 'oldschooljs';
 
 import { choicesOf } from '@/discord/index.js';
@@ -246,7 +247,11 @@ export const gambleCommand = defineCommand({
 			const debug = new Bank();
 			for (const t of bank) debug.add(t[0].id);
 
-			return `You gave ${qty.toLocaleString()}x ${item.name} to ${recipientuser.usernameOrMention}.`;
+			await interaction.followUp({
+				content: `You gave ${qty.toLocaleString()}x ${item.name} to ${recipientuser.mention}.`,
+				allowedMentions: { users: [recipientuser.id] }
+			});
+			return SpecialResponse.RespondedManually;
 		}
 
 		return 'Invalid command.';
