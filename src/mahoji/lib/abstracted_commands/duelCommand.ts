@@ -146,18 +146,18 @@ export async function duelCommand(
 	await Promise.all([duelSourceUser.removeItemsFromBank(cost), duelTargetUser.removeItemsFromBank(cost)]);
 
 	try {
-		await interaction.editFollowUp(confirmation.id, {
-			content: `${targetUserUsername} accepted the duel. You both enter the duel arena...`,
-			components: []
+		// Standalone messages: never edit/reply to the confirmation (buttons) message.
+		await interaction.followUp({
+			content: `${targetUserUsername} accepted the duel. You both enter the duel arena...`
 		});
 		await sleep(2000);
 
-		await interaction.editFollowUp(confirmation.id, {
+		await interaction.followUp({
 			content: `${sourceUserUsername} and ${targetUserUsername} begin fighting...`
 		});
 		await sleep(2000);
 
-		await interaction.editFollowUp(confirmation.id, { content: 'The fight is almost over...' });
+		await interaction.followUp({ content: 'The fight is almost over...' });
 		await sleep(2000);
 	} catch (err) {
 		Logging.logError({
