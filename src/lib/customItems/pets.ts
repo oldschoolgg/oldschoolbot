@@ -430,7 +430,8 @@ setCustomItem(
 		tradeable_on_ge: true,
 		tradeable: true,
 		customItemData: {
-			cantDropFromMysteryBoxes: true
+			cantDropFromMysteryBoxes: true,
+			isDiscontinued: true
 		}
 	},
 	1_000_000

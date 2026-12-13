@@ -91,7 +91,26 @@ describe('Sanity', () => {
 			Rudolph: { tradeable: true, discontinued: true },
 			Skip: { tradeable: false, discontinued: false },
 			'Mini mortimer': { tradeable: true, discontinued: true },
-			Casper: { tradeable: true, discontinued: true }
+			Casper: { tradeable: true, discontinued: true },
+			Cluckers: { tradeable: false, discontinued: true },
+			Polterpup: { tradeable: false, discontinued: true },
+			Mumpkin: { tradeable: false, discontinued: true },
+			Grinchling: { tradeable: false, discontinued: true },
+			Shrimpy: { tradeable: false, discontinued: true },
+			Waddles: { tradeable: false, discontinued: true },
+			Tasty: { tradeable: false, discontinued: true },
+			'Night-Mare': { tradeable: false, discontinued: true },
+			Ember: { tradeable: false, discontinued: true },
+			Wubbles: { tradeable: false, discontinued: true },
+			Magnabbit: { tradeable: false, discontinued: true },
+			Partycrab: { tradeable: true, discontinued: true },
+			Patricia: { tradeable: true, discontinued: true },
+			Sam: { tradeable: false, discontinued: true },
+			"Boo'ala": { tradeable: false, discontinued: true },
+			'Black swan': { tradeable: true, discontinued: true },
+			'Radiant Magnabbit': { tradeable: false, discontinued: true },
+			Mona: { tradeable: false, discontinued: true },
+			Lydia: { tradeable: false, discontinued: true }
 		};
 
 		for (const [name, expected] of Object.entries(customPets)) {
