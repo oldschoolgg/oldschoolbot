@@ -34,14 +34,23 @@ function randomHexColor(value: number): string {
 	return getWrappedArrayItem(colors, Math.floor(value));
 }
 
-async function renderChart(url: string) {
+const quickChartURL = 'https://quickchart.io/apex-charts/render';
+
+async function renderChart(encodedConfig: string) {
 	if (process.env.NODE_ENV === 'TEST') {
 		return Buffer.from([]);
 	}
-	const response = await fetch(url, {
-		method: 'GET',
-		headers: { 'Content-Type': 'application/json' }
+	// POST the config as a body: putting it in a GET query string makes large
+	// charts (many data points) exceed URL limits, which QuickChart answers with
+	// an empty 431 response that would otherwise become a 0-byte image.
+	const response = await fetch(quickChartURL, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ config: encodedConfig })
 	});
+	if (!response.ok) {
+		throw new Error(`Failed to render chart: ${response.status} ${response.statusText}`);
+	}
 
 	return Buffer.from(await response.arrayBuffer());
 }
@@ -153,6 +162,6 @@ const formatList = [
 type ChartNumberFormat = (typeof formatList)[number]['name'];
 
 export async function createChart(options: ChartOptions) {
-	const res = createApexChartConfig(options);
-	return renderChart(res.url);
+	const { encoded } = createApexChartConfig(options);
+	return renderChart(encoded);
 }
