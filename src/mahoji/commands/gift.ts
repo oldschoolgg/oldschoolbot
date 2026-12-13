@@ -1,3 +1,4 @@
+import { SpecialResponse } from '@oldschoolgg/discord';
 import { miniID, truncateString } from '@oldschoolgg/toolkit';
 import { Bank, type ItemBank } from 'oldschooljs';
 
@@ -260,7 +261,11 @@ ${items}`
 				},
 				select: { id: true }
 			});
-			return `You sent the gift box to ${recipient.badgedUsername}!`;
+			await interaction.followUp({
+				content: `You sent the gift box to ${recipient.mention}!`,
+				allowedMentions: { users: [recipient.id] }
+			});
+			return SpecialResponse.RespondedManually;
 		}
 
 		return 'Invalid options.';
