@@ -1370,7 +1370,7 @@ export const toolsCommand = defineCommand({
 			}
 			if (patron.give_box) {
 				if ((await user.fetchPerkTier()) < PerkTier.Two) return patronMsg(PerkTier.Two);
-				return giveBox(user, patron.give_box.user);
+				return giveBox(user, interaction, patron.give_box.user);
 			}
 			if (patron.activity_export) {
 				if ((await user.fetchPerkTier()) < PerkTier.Four) return patronMsg(PerkTier.Four);

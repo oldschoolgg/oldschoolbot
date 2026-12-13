@@ -166,7 +166,7 @@ ${bold(question)}`,
 	return SpecialResponse.RespondedManually;
 }
 
-export async function giveBox(user: MUser, _recipient: MahojiUserOption) {
+export async function giveBox(user: MUser, interaction: MInteraction, _recipient: MahojiUserOption) {
 	if (!_recipient) return 'You need to specify a user to give a box to.';
 	const recipient = await mUserFetch(_recipient.user.id);
 
@@ -189,8 +189,9 @@ export async function giveBox(user: MUser, _recipient: MahojiUserOption) {
 
 	await recipient.addItemsToBank({ items: boxToReceive, collectionLog: false });
 
-	return {
+	await globalClient.sendMessage(interaction.channelId, {
 		content: `Gave **${boxToReceive}** to ${recipient.mention}.`,
 		allowedMentions: { users: [recipient.id] }
-	};
+	});
+	return SpecialResponse.RespondedManually;
 }
