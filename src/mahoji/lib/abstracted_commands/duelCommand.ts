@@ -97,19 +97,25 @@ export async function duelCommand(
 		return "That person doesn't have enough GP to duel that much.";
 	}
 
-	// Single challenge message via followUp: new webhook messages notify mentions, interaction replies/edits don't reliably.
+	// Ping as its own webhook message: mentions in interaction replies/edits don't reliably notify.
 	const challenge = await interaction.followUp({
-		content: `${duelTargetUser.mention} do you accept the duel for ${toKMB(amount)} GP?\n\nYou have 15 seconds to confirm.`,
+		content: `${duelTargetUser.mention} do you accept the duel for ${toKMB(amount)} GP?`,
+		allowedMentions: { users: [duelTargetUser.id] }
+	});
+
+	// Buttons live on a reply to the ping so the challenge message itself stays untouched.
+	const confirmation = await interaction.followUp({
+		content: 'You have 15 seconds to confirm.',
 		components: [
 			new ButtonBuilder().setCustomId('DUEL_CONFIRM').setLabel('Confirm').setStyle(ButtonStyle.Primary),
 			new ButtonBuilder().setCustomId('DUEL_CANCEL').setLabel('Cancel').setStyle(ButtonStyle.Secondary)
 		],
-		allowedMentions: { users: [duelTargetUser.id] }
+		messageReference: { message_id: challenge.id }
 	});
 
 	const clicked = await collectSingleInteraction({
 		interaction,
-		messageId: challenge.id,
+		messageId: confirmation.id,
 		channelId: interaction.channelId,
 		users: [duelTargetUser.id],
 		timeoutMs: 15_000
@@ -117,7 +123,7 @@ export async function duelCommand(
 
 	if (!clicked || clicked.customId !== 'DUEL_CONFIRM') {
 		await interaction
-			.editFollowUp(challenge.id, {
+			.editFollowUp(confirmation.id, {
 				content: clicked ? 'The duel was cancelled.' : 'You ran out of time to confirm.',
 				components: []
 			})
@@ -140,18 +146,18 @@ export async function duelCommand(
 	await Promise.all([duelSourceUser.removeItemsFromBank(cost), duelTargetUser.removeItemsFromBank(cost)]);
 
 	try {
-		await interaction.editFollowUp(challenge.id, {
+		await interaction.editFollowUp(confirmation.id, {
 			content: `${targetUserUsername} accepted the duel. You both enter the duel arena...`,
 			components: []
 		});
 		await sleep(2000);
 
-		await interaction.editFollowUp(challenge.id, {
+		await interaction.editFollowUp(confirmation.id, {
 			content: `${sourceUserUsername} and ${targetUserUsername} begin fighting...`
 		});
 		await sleep(2000);
 
-		await interaction.editFollowUp(challenge.id, { content: 'The fight is almost over...' });
+		await interaction.editFollowUp(confirmation.id, { content: 'The fight is almost over...' });
 		await sleep(2000);
 	} catch (err) {
 		Logging.logError({
