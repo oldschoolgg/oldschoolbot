@@ -75,6 +75,34 @@ describe('Sanity', () => {
 			expect(item.equipment).toEqual(undefined);
 		}
 	});
+
+	test('custom pet metadata', () => {
+		const customPets = {
+			Leia: { tradeable: true, discontinued: true },
+			Kuro: { tradeable: true, discontinued: true },
+			Frosty: { tradeable: true, discontinued: true },
+			Eggy: { tradeable: true, discontinued: true },
+			'Baby yaga house': { tradeable: true, discontinued: false },
+			Crush: { tradeable: true, discontinued: false },
+			Doopy: { tradeable: true, discontinued: false },
+			Echo: { tradeable: true, discontinued: false },
+			Gary: { tradeable: true, discontinued: false },
+			Noom: { tradeable: false, discontinued: false },
+			Rudolph: { tradeable: true, discontinued: true },
+			Skip: { tradeable: false, discontinued: false },
+			'Mini mortimer': { tradeable: true, discontinued: true },
+			Casper: { tradeable: true, discontinued: true }
+		};
+
+		for (const [name, expected] of Object.entries(customPets)) {
+			const item = Items.getOrThrow(name);
+			expect(item.price, name).toEqual(1_000_000);
+			expect(item.tradeable ?? false, name).toEqual(expected.tradeable);
+			expect(item.tradeable_on_ge ?? false, name).toEqual(expected.tradeable);
+			expect(item.customItemData?.isDiscontinued ?? false, name).toEqual(expected.discontinued);
+		}
+	});
+
 	test('expected IDs', () => {
 		const expectedIDs = [
 			['Torva full helm', 432],

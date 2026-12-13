@@ -16,6 +16,12 @@ describe('materialLoot', () => {
 		expect(materialLoot.amount('swift')).toEqual(6);
 		expect(materialLoot.amount('dextrous')).toEqual(10);
 	});
+	test('toString', () => {
+		const materialLoot = new MaterialBank().add('swift', 1234).add('dextrous', 10).add('corporeal', 5);
+		expect(materialLoot.toString()).toEqual(
+			`Corporeal: 5, Dextrous: 10, Swift: ${(1234).toLocaleString()}`
+		);
+	});
 	test('has', () => {
 		const materialLoot = new MaterialBank();
 		materialLoot.add('dextrous', 10);
