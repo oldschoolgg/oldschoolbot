@@ -98,7 +98,7 @@ export async function duelCommand(
 	}
 
 	const challenge = await interaction.followUp({
-		content: `${duelTargetUser.username}, you're been challenged to a duel for ${toKMB(amount)}?`
+		content: `${duelTargetUser.username}, you've been challenged to a duel for ${toKMB(amount)}.`
 	});
 
 	const confirmation = await interaction.followUp({
