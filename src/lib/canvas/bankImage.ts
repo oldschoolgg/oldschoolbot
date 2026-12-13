@@ -553,12 +553,9 @@ class BankImageTask {
 		}
 
 		if (!hasBgSprite) {
-			const drawWidth = wide
-				? canvas.width
-				: actualBackground.width! * (resizeBg === -1 ? bgFrameScale : resizeBg);
-			const drawHeight = wide
-				? canvas.height
-				: actualBackground.height! * (resizeBg === -1 ? bgFrameScale : resizeBg);
+			const drawScale = bgFrameScale * (resizeBg === -1 ? 1 : resizeBg);
+			const drawWidth = wide ? canvas.width : actualBackground.width! * drawScale;
+			const drawHeight = wide ? canvas.height : actualBackground.height! * drawScale;
 			ctx.drawImage(
 				actualBackground,
 				(canvas.width - drawWidth) / 2,
