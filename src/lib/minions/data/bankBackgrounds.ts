@@ -463,6 +463,15 @@ const backgroundImages: BankBackground[] = [
 		perkTierNeeded: PerkTier.Four,
 		gpCost: 10_000_000,
 		storeBitField: StoreBitfield.HalloweenItemIconPack
+	},
+	{
+		id: 1011,
+		name: 'Turbo CustomBG',
+		image: null,
+		available: false,
+		owners: ['288054683161853952'],
+		hasPurple: true,
+		purpleImage: null
 	}
 ];
 
