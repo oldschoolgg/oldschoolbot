@@ -97,20 +97,20 @@ export async function duelCommand(
 		return "That person doesn't have enough GP to duel that much.";
 	}
 
-	// Ping as its own webhook message: mentions in interaction replies/edits don't reliably notify.
+	// The question goes first, without a ping: Discord only notifies the newest message in a burst from the same webhook.
 	const challenge = await interaction.followUp({
-		content: `${duelTargetUser.mention} do you accept the duel for ${toKMB(amount)} GP?`,
-		allowedMentions: { users: [duelTargetUser.id] }
+		content: `${duelTargetUser.mention} do you accept the duel for ${toKMB(amount)} GP?`
 	});
 
-	// Buttons live on a reply to the ping so the challenge message itself stays untouched.
+	// The ping rides on the buttons reply so it actually notifies.
 	const confirmation = await interaction.followUp({
-		content: 'You have 15 seconds to confirm.',
+		content: `${duelTargetUser.mention} You have 15 seconds to confirm.`,
 		components: [
 			new ButtonBuilder().setCustomId('DUEL_CONFIRM').setLabel('Confirm').setStyle(ButtonStyle.Primary),
 			new ButtonBuilder().setCustomId('DUEL_CANCEL').setLabel('Cancel').setStyle(ButtonStyle.Secondary)
 		],
-		messageReference: { message_id: challenge.id }
+		messageReference: { message_id: challenge.id },
+		allowedMentions: { users: [duelTargetUser.id] }
 	});
 
 	const clicked = await collectSingleInteraction({
