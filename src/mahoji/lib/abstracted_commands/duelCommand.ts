@@ -102,11 +102,12 @@ export async function duelCommand(
 	});
 
 	const confirmation = await interaction.followUp({
-		content: `${duelTargetUser.badgedUsername}, do you accept this duel?\nYou have 15 seconds to confirm.`,
+		content: `${duelTargetUser.mention} do you accept this duel?\nYou have 15 seconds to confirm.`,
 		components: [
 			new ButtonBuilder().setCustomId('DUEL_CONFIRM').setLabel('Confirm').setStyle(ButtonStyle.Primary),
 			new ButtonBuilder().setCustomId('DUEL_CANCEL').setLabel('Cancel').setStyle(ButtonStyle.Secondary)
 		],
+		allowedMentions: { users: [duelTargetUser.id] },
 		messageReference: { message_id: challenge.id }
 	});
 
