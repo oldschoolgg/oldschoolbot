@@ -109,8 +109,8 @@ describe('Sanity', () => {
 			"Boo'ala": { tradeable: false, discontinued: true },
 			'Black swan': { tradeable: true, discontinued: true },
 			'Radiant Magnabbit': { tradeable: false, discontinued: true },
-			Mona: { tradeable: false, discontinued: true },
-			Lydia: { tradeable: false, discontinued: true }
+			Mona: { tradeable: true, discontinued: true },
+			Lydia: { tradeable: true, discontinued: true }
 		};
 
 		for (const [name, expected] of Object.entries(customPets)) {
