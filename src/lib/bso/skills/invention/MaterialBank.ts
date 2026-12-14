@@ -82,14 +82,18 @@ export class MaterialBank {
 		return this.removeItem(material, quantity);
 	}
 
-	public toString(): string {
+	public toString(style: 'countFirst' | 'nameFirst' = 'countFirst'): string {
 		const entries = Object.entries(this.bank);
 		if (entries.length === 0) {
 			return 'No materials';
 		}
 		const res = [];
 		for (const [type, qty] of entries.sort((a, b) => a[0].localeCompare(b[0]))) {
-			res.push(`${toTitleCase(type)}: ${qty.toLocaleString()}`);
+			res.push(
+				style === 'nameFirst'
+					? `${toTitleCase(type)}: ${qty.toLocaleString()}`
+					: `${qty.toLocaleString()}x ${toTitleCase(type)}`
+			);
 		}
 
 		return res.join(', ');

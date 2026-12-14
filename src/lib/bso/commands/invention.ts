@@ -193,7 +193,7 @@ export const inventionCommand = defineCommand({
 			return str;
 		}
 		if (options.materials) {
-			const materialsOwned = user.materialsOwned().toString().split(', ').join('\n');
+			const materialsOwned = user.materialsOwned().toString('nameFirst').split(', ').join('\n');
 			return { content: `You own:\n${materialsOwned}`, ephemeral: true };
 		}
 
