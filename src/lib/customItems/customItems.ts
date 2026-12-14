@@ -14247,12 +14247,18 @@ setCustomItem(73_389, 'Arceuus bunny ears', 'Bronze full helm', {
 	}
 });
 
-setCustomItem(73_390, 'Waddles', 'Herbi', {
-	customItemData: {
-		cantDropFromMysteryBoxes: true,
-		isDiscontinued: true
-	}
-}, 1_000_000);
+setCustomItem(
+	73_390,
+	'Waddles',
+	'Herbi',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true,
+			isDiscontinued: true
+		}
+	},
+	1_000_000
+);
 
 setCustomItem(73_391, 'Easter egg (1)', 'Coal', {
 	customItemData: {
@@ -14350,12 +14356,18 @@ setCustomItem(73_406, 'Easter cape (2)', 'Red cape', {
 	}
 });
 
-setCustomItem(73_407, 'Tasty', 'Herbi', {
-	customItemData: {
-		cantDropFromMysteryBoxes: true,
-		isDiscontinued: true
-	}
-}, 1_000_000);
+setCustomItem(
+	73_407,
+	'Tasty',
+	'Herbi',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true,
+			isDiscontinued: true
+		}
+	},
+	1_000_000
+);
 
 setCustomItem(73_408, 'Monkey egg (Edible)', 'Coal', {
 	customItemData: {
@@ -14417,12 +14429,18 @@ setCustomItem(73_600, 'Halloween candy', 'Coal', {
 	}
 });
 
-setCustomItem(73_601, 'Night-Mare', 'Herbi', {
-	customItemData: {
-		cantDropFromMysteryBoxes: true,
-		isDiscontinued: true
-	}
-}, 1_000_000);
+setCustomItem(
+	73_601,
+	'Night-Mare',
+	'Herbi',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true,
+			isDiscontinued: true
+		}
+	},
+	1_000_000
+);
 
 setCustomItem(73_602, 'Death card', 'Coal', {
 	customItemData: {
@@ -14491,12 +14509,18 @@ setCustomItem(74_005, 'Seer snowglobe', 'Bronze dagger', {
 	}
 });
 
-setCustomItem(74_006, 'Ember', 'Herbi', {
-	customItemData: {
-		cantDropFromMysteryBoxes: true,
-		isDiscontinued: true
-	}
-}, 1_000_000);
+setCustomItem(
+	74_006,
+	'Ember',
+	'Herbi',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true,
+			isDiscontinued: true
+		}
+	},
+	1_000_000
+);
 
 setCustomItem(
 	74_007,
