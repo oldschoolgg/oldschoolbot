@@ -164,6 +164,13 @@ ${author?.avatar ? `<img class="contributor_avatar" src="${author.avatar}" />` :
 						type: 'html',
 						value: html
 					});
+				} else if (html === null) {
+					// Unresolved item/page (e.g. a BSO item not yet in master's item
+					// snapshot): keep the name as plain text instead of dropping it.
+					newChildren.push({
+						type: 'text',
+						value: content
+					});
 				}
 
 				lastIndex = endIndex;
