@@ -1,11 +1,17 @@
-name: Docs Build Check (temporary)
+name: Docs Build
 
 on:
   push:
     branches:
-      - docs-build-check
+      - master
+      - bso
+    paths:
+      - "docs/**"
+      - ".github/workflows/docs-build.yml"
   pull_request:
-  workflow_dispatch:
+    paths:
+      - "docs/**"
+      - ".github/workflows/docs-build.yml"
 
 jobs:
   docs_build:
