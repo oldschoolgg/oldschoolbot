@@ -1,3 +1,4 @@
+import { unified } from '@astrojs/markdown-remark';
 import preact from '@astrojs/preact';
 import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
@@ -85,9 +86,11 @@ export default defineConfig({
 		enabled: false
 	},
 	markdown: {
-		remarkPlugins: [remarkItems as any],
-		rehypePlugins: [rehypeFixInlineSpacing],
-		smartypants: false,
+		processor: unified({
+			remarkPlugins: [remarkItems as any],
+			rehypePlugins: [rehypeFixInlineSpacing],
+			smartypants: false
+		}),
 		syntaxHighlight: false
 	},
 	site: 'https://wiki.oldschool.gg',
