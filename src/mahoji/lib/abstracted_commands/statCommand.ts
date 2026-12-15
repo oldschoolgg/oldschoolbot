@@ -438,10 +438,11 @@ GROUP BY type;`);
 		name: 'Personal Top Bank Value Items',
 		perkTierNeeded: PerkTier.Four,
 		run: async (user: MUser, _, text = false) => {
-			const items = user.bankWithGP.items().filter(i => i[1] >= 1).sort(sorts.value);
-			const dataPoints: [string, number][] = items
-				.slice(0, 15)
-				.map(i => [i[0].name, (i[0].price ?? 0) * i[1]]);
+			const items = user.bankWithGP
+				.items()
+				.filter(i => i[1] >= 1)
+				.sort(sorts.value);
+			const dataPoints: [string, number][] = items.slice(0, 15).map(i => [i[0].name, (i[0].price ?? 0) * i[1]]);
 			const everythingElse = items.slice(15);
 			const everythingElseBank = new Bank();
 			for (const i of everythingElse) everythingElseBank.add(i[0].name, i[1]);
