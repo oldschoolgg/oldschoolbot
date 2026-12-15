@@ -30,6 +30,8 @@ The bot tracks Doom progress as:
 - Deep Delves, for delve 8+ completions
 - Total Delves, for each cleared delve
 
+Compare yourself against other players with [[/lb delves activity\:Doom of Mokhaiotl]], optionally choosing the `metric` (deepest, deep or total; defaults to deepest).
+
 Deaths lose all loot from the run. Some unused supplies can be refunded if the death happens before the target delve.
 
 XP is weighted heavily towards Ranged. A full completion gives around 105k Ranged XP/hr, up to 10k Magic XP/hr, and around 5k total melee XP/hr.
