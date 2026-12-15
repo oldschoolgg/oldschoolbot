@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - docs-build-check
+  workflow_dispatch:
 
 jobs:
   docs_build:
