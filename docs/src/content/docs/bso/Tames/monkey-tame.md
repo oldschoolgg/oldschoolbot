@@ -30,6 +30,7 @@ For more information on tame commands see [Tames](/bso/tames/introduction/)
 | Voidling          | 10% collecting speed increase  | true    | false |
 | Ring of Endurance | 10% collecting speed increase  | true    | false |
 | Mr. E             | 1/12 chance to double loot     | true    | false |
+| Wintertoad        | Chance to find Snowy mystery boxes on trips (1 per 60 hours on average) | true | true |
 | Klik              | 22% casting speed increase     | false   | true  |
 
 ## Staff & Spells

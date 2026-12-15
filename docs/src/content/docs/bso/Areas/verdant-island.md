@@ -6,9 +6,15 @@ The Verdant Island is a major content update introducing a new zone with bosses,
 
 ## Island Upgrades
 
-Players collectively invest resources into ten upgrade categories, each with five tiers. All upgrades require **weekly maintenance** to remain active. Failing to maintain these costs suspends bonuses until serviced.
+Players collectively invest resources into twelve upgrade categories, each with five tiers. All upgrades except the Grand Conduit require **weekly maintenance** to remain active. Failing to maintain these costs suspends bonuses until serviced.
 
 Players can **assign** the island to one category per week. The assigned category gains **+30%** to its effects; all others receive **-20%**.
+
+### Maintenance & Worker Focus
+
+Maintenance runs on a **7-day window**. Each week, every category (except the Grand Conduit) demands a randomly chosen subset of 1–5 items from that tier's cost pool, scaled by tier (1.0x at T1, 1.35x at T2, 1.7x at T3, 2.05x at T4 and 2.1x at T5) and by category (Boss, Minigame and Gathering demand 3x; Archon Sanctum 4x; Astral Observatory and Supply Depot 0.2x; the five gathering camps 0.7x). The Supply Depot reduces all maintenance demand by 3% per tier, up to 15%. Use [[/island preview]] to see this week's demand without paying, and [[/island maintain]] to pay it.
+
+Worker focus (**assign**) is not free: collecting from a focused camp costs items per collect — 50 Cannonball (boss), 10 Raw rocktail (minigame), 75 Elder logs (gathering), 30 Raw trout (fishing), 40 Coal (mining), 40 Willow logs (woodcutting), 20 Pale energy (divination) or 25 Potato seed (farming). Archon Sanctum, Astral Observatory, Grand Conduit and Supply Depot cannot be assigned.
 
 ## Commands
 
@@ -20,10 +26,13 @@ Players can **assign** the island to one category per week. The assigned categor
 | [[/island assign]]             | Set the weekly focus category                      |
 | [[/island unassign]]           | Clear the weekly focus                             |
 | [[/island gather collect]]     | Collect passively accumulated resources            |
+| [[/island gather collect_all]] | Collect passively accumulated materials from all skill upgrades |
 | [[/island gather preview]]     | Preview accumulated resources                      |
 | [[/island gather view]]        | View active passive gathering status               |
+| [[/island gather lifetime]]    | View total lifetime materials collected from all gathering camps |
+| [[/island lifetime]]           | View total lifetime materials spent on maintenance and upgrades |
 | [[/island maintain]]           | Pay weekly maintenance cost                        |
-| [[/island preview]]            | Preview next tier cost                             |
+| [[/island preview]]            | Preview this week's maintenance demand without paying |
 | [[/island summary]]            | View all upgrades and their status                 |
 
 ## Upgrade Categories
@@ -35,13 +44,15 @@ Players can **assign** the island to one category per week. The assigned categor
 | Settlement Infrastructure | Up to 25% better minigame rewards (5% per tier)     |
 | Expedition Outfitters     | Up to 25% faster gathering (5% per tier)            |
 | Astral Observatory        | Up to +2.5% global XP (0.5% per tier)              |
+| Grand Conduit             | Applies 20% per tier of Warcamp, Settlement and Expedition bonuses globally (up to 100% at T5); needs no maintenance |
+| Supply Depot              | Reduces all weekly maintenance demand by 3% per tier (up to 15% at T5) |
 | Fishing Docks             | Passively accumulates fish up to level 120 at T5    |
 | Excavation Tunnels        | Passively accumulates ore up to level 120 at T5     |
 | Lumberyard                | Passively accumulates logs up to level 120 at T5    |
 | Divination Spire          | Passively accumulates energy up to level 120 at T5  |
 | Fertile Fields            | Passively accumulates crops up to level 120 at T5   |
 
-The five gathering categories accumulate resources passively, capping at **24 hours**. Content level scales with tier: T1 unlocks up to level 40, T2 up to 60, T3 up to 75, T4 up to 90, T5 up to 120.
+The five gathering categories accumulate resources passively, capping at **24 hours**. Content level scales with tier: T1 unlocks up to level 40, T2 up to 60, T3 up to 75, T4 up to 90, T5 up to 120. Gathering ticks every 15 minutes with 2/4/7/11/16 rolls per tick by tier (T1–T5); each roll picks a weighted item and grants 1–4 base items (multiplied by 3.0 and the category's rate multiplier).
 
 ### Astral Observatory XP Bonus
 
@@ -166,6 +177,64 @@ Coins are required at every tier.
 | Sentinel core   | —   | —    | —    | 2    | 3    | **5**     |
 | Verdant heart   | —   | —    | —    | —    | 2    | **2**     |
 | Dragonstone     | —   | —    | —    | —    | 25k  | **25k**   |
+
+### Grand Conduit
+
+Applies 20% per tier of your Warcamp Fortifications, Settlement Infrastructure and Expedition Outfitters bonuses globally (up to 100% at T5). The Grand Conduit is permanent and requires no maintenance.
+
+| Material             | T1   | T2   | T3   | T4   | T5   | **Total** |
+| -------------------- | ---- | ---- | ---- | ---- | ---- | --------- |
+| Coins                | 50B  | 100B | 150B | 200B | 250B | **750B**  |
+| Celestial flame      | 1    | 1    | 1    | 1    | 1    | **5**     |
+| Elderflame catalyst  | 1    | 1    | 1    | 1    | 1    | **5**     |
+| Sacrilegious flask   | 1    | 1    | —    | —    | 2    | **4**     |
+| Shattered pendant    | —    | 1    | —    | —    | 2    | **3**     |
+| Forsaken tear        | —    | —    | 1    | —    | 2    | **3**     |
+| Primordial spine     | —    | —    | —    | 1    | —    | **1**     |
+| Primordial heartstring | —  | —    | —    | 1    | —    | **1**     |
+| Sentinel core        | 2    | 4    | 7    | 10   | 12   | **35**    |
+| Verdant heart        | 1    | 2    | 4    | 6    | 7    | **20**    |
+| Dense crystal shard  | 30k  | 30k  | 50k  | 50k  | 50k  | **210k**  |
+| Verdant logs         | 50k  | —    | —    | —    | —    | **50k**   |
+| Ancient verdant logs | —    | 50k  | 75k  | 100k | 200k | **425k**  |
+| Crystalline ore      | 25k  | —    | —    | —    | —    | **25k**   |
+| Gem infused ore      | —    | 50k  | —    | —    | —    | **50k**   |
+| Juvenile gemscale    | 5k   | —    | —    | —    | —    | **5k**    |
+| Adolescent gemscale  | —    | 5k   | —    | —    | —    | **5k**    |
+| Mature gemscale      | —    | —    | 5k   | —    | —    | **5k**    |
+| Elder gemscale       | —    | —    | —    | 5k   | —    | **5k**    |
+| Ancient gemscale     | —    | —    | —    | —    | 5k   | **5k**    |
+| Brimstone spore      | 20k  | —    | —    | —    | —    | **20k**   |
+| Living bark          | —    | 20k  | —    | 50k  | 75k  | **145k**  |
+| Ancient cap          | —    | 20k  | —    | —    | 125k | **145k**  |
+| Verdant plank        | —    | 25k  | —    | 30k  | 75k  | **130k**  |
+| Diluted brimstone    | —    | 20k  | —    | —    | —    | **20k**   |
+| Firaxyte             | —    | 5k   | 5k   | —    | —    | **10k**   |
+| Colossal stem        | —    | —    | 35k  | —    | 125k | **160k**  |
+| Crystalline plank    | —    | —    | 20k  | 30k  | 75k  | **125k**  |
+| Ignilace             | —    | —    | 15k  | 30k  | 50k  | **95k**   |
+| Elder rune           | —    | —    | 10k  | —    | 50k  | **60k**   |
+| Oneiryte             | —    | —    | 5k   | —    | —    | **5k**    |
+| Starfire agate       | —    | —    | 5k   | —    | —    | **5k**    |
+| Celestyte            | —    | —    | 5k   | —    | —    | **5k**    |
+| Prismare             | —    | —    | 250  | 500  | 1k   | **1750**  |
+| Empyrean shards      | 250  | 250  | 250  | 250  | 500  | **1500**  |
+| Myconid plank        | 20k  | —    | —    | —    | 75k  | **95k**   |
+| Elder plank          | —    | —    | —    | 15k  | 25k  | **40k**   |
+
+### Supply Depot
+
+Reduces weekly maintenance demand across all facilities by 3% per tier (up to 15% at T5).
+
+| Material            | T1 | T2   | T3   | T4   | T5   | **Total** |
+| ------------------- | -- | ---- | ---- | ---- | ---- | --------- |
+| Coins               | 2B | 4B   | 6B   | 8B   | 10B  | **30B**   |
+| Runite bar          | 5k | 10k  | 15k  | 20k  | 30k  | **80k**   |
+| Crystalline plank   | 2k | 5k   | 10k  | 15k  | 25k  | **57k**   |
+| Verdant plank       | 1k | 2.5k | 5k   | 10k  | 15k  | **33.5k** |
+| Dense crystal shard | —  | 1k   | 2.5k | 5k   | 10k  | **18.5k** |
+| Sentinel core       | —  | —    | 1    | 2    | 3    | **6**     |
+| Verdant heart       | —  | —    | —    | —    | 1    | **1**     |
 
 ### Fishing Docks
 
@@ -292,10 +361,8 @@ The most accessible Verdant Island boss, fought with melee and ranged.
 **Item cost per kill:** Super combat potion(4), 2x Prayer potion(4)
 
 **Boosts:**
-- Vitrolic curse (ranged): +25% speed
-- Elderflame bow + Elderflame arrows: +10% speed
+- Vitrolic curse (melee): +25% speed
 - Brawler's hook necklace (melee): +10% speed
-- Starfire bow + Elderflame arrows: +7% speed
 
 **Notable drops:** Sentinel core (1/1000), Starfire bow (u) (1/3000), Celestyte, Oneiryte, Starfire agate, Crystalline ore, Dense crystal shard, Crystalline plank, Gem infused ore, Elderflame arrowtips, clue scrolls (medium/hard).
 
@@ -309,10 +376,8 @@ A dummy boss with a large hp pool. The combat XP multiplier scales inversely wit
 **Item cost per kill:** Super combat potion(4), 3x Prayer potion(4), 2x Saradomin brew(4)
 
 **Boosts:**
-- Vitrolic curse (ranged): +25% speed
-- Elderflame bow + Elderflame arrows: +10% speed
+- Vitrolic curse (melee): +25% speed
 - Brawler's hook necklace (melee): +10% speed
-- Starfire bow + Elderflame arrows: +7% speed
 
 **Notable drops:** Verdant heart (1/3000), Prolific twine (1/5000), Island Table and Gem Table drops, grimy herbs, seeds, Verdantyte, Starfire agate, Oneiryte, Elderflame arrowtips.
 
@@ -320,7 +385,7 @@ A dummy boss with a large hp pool. The combat XP multiplier scales inversely wit
 
 A high-level dragon boss fought with melee (stab style).
 
-**Requirements:** [[attack:115]] [[strength:115]] [[defence:115]] [[magic:115]] [[ranged:115]] [[hitpoints:115]] [[slayer:115]]
+**Requirements:** [[attack:115]] [[strength:115]] [[defence:115]] [[magic:115]] [[ranged:115]] [[hitpoints:120]] [[slayer:115]]
 **Min. Gear:** Gorajan warrior set, Dragon hunter lance, Avernic defender
 **QP Required:** 2,500 | **Kill Time:** ~40 minutes
 **Other Requirements:** Combatant's cape equipped; maxed Igne Tame (best gear, all fed items)
@@ -365,7 +430,7 @@ A group mass encounter ([[/mass]]) where players fight Orym and Orrodil simultan
 
 > **Warning:** Using Saradomin brews instead of Heat res. brews results in instant death for the entire team.
 
-**Requirements:** [[attack:115]] [[strength:115]] [[defence:115]] [[magic:115]] [[ranged:115]] [[hitpoints:115]] [[slayer:115]]
+**Requirements:** [[attack:115]] [[strength:115]] [[defence:115]] [[magic:115]] [[ranged:115]] [[hitpoints:120]] [[slayer:115]]
 **Min. Gear:** Dragonbane Glaive, Dragonbane Aegis
 **QP Required:** 2,500 | **Kill Time:** ~10 minutes
 **Other Requirements:** Combatant's cape equipped; maxed Igne Tame; Brimstone elixir (3x per kill)
@@ -374,12 +439,15 @@ A group mass encounter ([[/mass]]) where players fight Orym and Orrodil simultan
 - Dragonbane glaive: +25% speed
 - Dragonbane aegis: +15% speed
 - Searcrown band: +7% speed
+- Empyrean armour: +10% speed per piece equipped
 
 **Notable drops:** All Orym and Orrodil uniques at improved rates. Forsaken tear, Sacrilegious flask, Shattered pendant, Celestial flame, Elder scroll pieces, Elder sigil fragments, Primordial materials, and both pets.
 
 ### The Archon
 
-A solo boss with a 1-in-50 chance to spawn at the end of any eligible trip (all Verdant Island monsters, Brimstone Distillery, Construction Contracts, Ancient Mycology, Archaic Mining, Gemstone Fishing). A button prompt appears to begin the encounter.
+A solo boss that can spawn at the end of any eligible trip lasting at least 10 minutes (all Verdant Island monsters, Brimstone Distillery, Construction Contracts, Ancient Mycology, Archaic Mining, Gemstone Fishing). The chance scales with trip length — about 1/20 on a 30-minute trip, or 1/10 if you have [[Archibald]] equipped. A button prompt appears to begin the encounter.
+
+**Archibald** is a pet obtainable from Archon kills (around 1/4000 at tier 1, 1/3000 at tier 2 or 1/2000 at tier 3). While equipped, Archibald doubles your Archon loot and doubles your chance of an Archon spawning. An [[Archon relic]] can instead be consumed with [[/use item\:Archon relic]] to summon an Archon immediately.
 
 **Requires Archon Sanctum I to be completed before the Archon can be fought.**
 
@@ -418,7 +486,9 @@ Archon Sanctum upgrades provide up to **+50% regular loot** at T5. Uniques are u
 
 ### Brimstone Distillery
 
-A Herblore minigame where players distill potions using coal, vials, and ingredients. Each distillation produces 0–4 potions depending on a quality roll. Diluted brimstone is produced as a secondary resource required for further crafting.
+A Herblore minigame where players distill potions using coal, vials, and ingredients. Start a distillation with [[/bsominigames brimstone_distillery start recipe\:Super restore]]. Each distillation produces 0–4 potions depending on a quality roll. Diluted brimstone is produced as a secondary resource required for further crafting.
+
+Super Restore, Saradomin Brew and Super Combat Potion use matching unfinished potions from your bank first, then use clean herbs for the rest. Each unfinished potion supplies its own vial of water.
 
 **Requirement:** [[herblore:110]] (recipes up to 120)
 
@@ -446,6 +516,8 @@ A Herblore minigame where players distill potions using coal, vials, and ingredi
 | Enhanced super restore  | 115   | Super restore(4), 10x Crystal dust, Korulsi                                                                               |
 | Enhanced saradomin brew | 115   | Saradomin brew(4), 10x Crystal dust, Korulsi                                                                              |
 | Enhanced stamina potion | 115   | Stamina potion(4), 10x Crystal dust, Korulsi                                                                              |
+| Super combat potion(4)  | 115   | Super attack(4), Super defence(4), Super strength(4), Torstol (or Torstol potion (unf))                                 |
+| Super antifire potion(4) | 115  | Antifire potion(4), Crushed superior dragon bones                                                                          |
 | Dragon's Fury           | 118   | 3x Ignecarus scales, Abyssal dragon bones                                                                                 |
 | Brimstone Elixir        | 120   | Heat res. restore, Heat res. brew, Extended anti-venom+(4), Diluted brimstone, 5x Primordial scales, Korulsi, Ignilace   |
 
@@ -453,7 +525,7 @@ Brimstone Elixir is required to participate in the Burning Dominion (3x per kill
 
 ### Construction Contracts
 
-A Construction minigame where players fulfill client building contracts. Contracts scoring 30+ quality are successful and contribute to rewards.
+A Construction minigame where players fulfill client building contracts. Start a contract with [[/bsominigames construction_contracts start recipe\:contract]]. Contracts scoring 30+ quality are successful and contribute to rewards.
 
 **Requirement:** [[construction:110]] (contracts up to 120)
 **Tools required:** Saw (or Drygore saw / Crystal saw) and Hammer (or Dwarven greathammer)
@@ -498,23 +570,23 @@ A Woodcutting activity where players harvest ancient myconid growths. The best a
 
 | Growth               | Level | XP  | Time (s) |
 | -------------------- | ----- | --- | -------- |
-| Verdant logs         | 95    | 100 | 3.0      |
-| Ancient cap          | 100   | 120 | 3.5      |
-| Colossal stem        | 105   | 140 | 4.0      |
-| Living bark          | 110   | 160 | 4.5      |
-| Ancient verdant logs | 115   | 180 | 5.0      |
+| Verdant logs         | 95    | 250 | 2.2      |
+| Ancient cap          | 100   | 350 | 2.5      |
+| Colossal stem        | 105   | 480 | 2.8      |
+| Living bark          | 110   | 650 | 3.2      |
+| Ancient verdant logs | 115   | 900 | 3.8      |
 
 ### Gemstone Fishing
 
 A Fishing activity where players catch gemscales. The best available tier is weighted most heavily based on level, but all unlocked tiers remain on the table. Gemscales can be broken down for gemstones and Island Gem Table rewards. Full Angler outfit provides standard Fishing XP bonus. Heron pet obtainable here.
 
-| Fish                | XP      |
-| ------------------- | ------- |
-| Juvenile gemscale   | Base    |
-| Adolescent gemscale | Higher  |
-| Mature gemscale     | Higher  |
-| Elder gemscale      | Higher  |
-| Ancient gemscale    | Highest |
+| Fish                | Level | XP  | Time (s) |
+| ------------------- | ----- | --- | -------- |
+| Juvenile gemscale   | 90    | 250 | 2.2      |
+| Adolescent gemscale | 95    | 350 | 2.5      |
+| Mature gemscale     | 100   | 480 | 2.8      |
+| Ancient gemscale    | 105   | 650 | 3.2      |
+| Elder gemscale      | 110   | 900 | 3.8      |
 
 ### Archaic Mining
 
@@ -524,20 +596,20 @@ A Mining activity with two variants via [[/mine]].
 
 | Ore                   | Level | Mining XP | Prayer XP | Time (s) |
 | --------------------- | ----- | --------- | --------- | -------- |
-| Dragon bones          | 90    | 80        | 40        | 4.0      |
-| Superior dragon bones | 95    | 100       | 50        | 4.5      |
-| Abyssal dragon bones  | 100   | 120       | 60        | 5.0      |
-| Frost dragon bones    | 105   | 140       | 70        | 5.5      |
-| Royal dragon bones    | 108   | 150       | 75        | 5.75     |
-| Primordial bones      | 110   | 160       | 80        | 6.0      |
+| Dragon bones          | 90    | 180       | 90        | 2.2      |
+| Superior dragon bones | 95    | 260       | 130       | 2.5      |
+| Abyssal dragon bones  | 100   | 360       | 180       | 2.8      |
+| Frost dragon bones    | 105   | 480       | 240       | 3.1      |
+| Royal dragon bones    | 108   | 600       | 300       | 3.4      |
+| Primordial bones      | 110   | 750       | 375       | 3.8      |
 
 **Crystalline Mining**: mines crystal and gem-fused ores with Island Gem Table rolls on each action. Mining master cape doubles all loot. Prospector outfit gives up to +2.5% Mining XP.
 
 | Ore                 | Level | Mining XP | Time (s) |
 | ------------------- | ----- | --------- | -------- |
-| Crystalline ore     | 90    | 180       | 1.0      |
-| Gem Infused ore     | 100   | 240       | 2.0      |
-| Dense Crystal shard | 110   | 300       | 2.0      |
+| Crystalline ore     | 90    | 220       | 2.2      |
+| Gem Infused ore     | 100   | 340       | 2.8      |
+| Dense Crystal shard | 110   | 520       | 3.8      |
 
 Rock golem pet obtainable from either variant.
 
@@ -602,7 +674,7 @@ A high-tier shield providing +15% speed when fighting Orym, Orrodil, or the Burn
 
 ### Celestial Pendant
 
-Provides 10% faster distillation at the Brimstone Distillery and 25% faster construction at Construction Contracts when equipped or in bank.
+Provides 10% faster distillation at the Brimstone Distillery and 25% faster construction at Construction Contracts when equipped or in bank. It also gives 10% faster trips in Fist of Guthix, Monkey Rumble, Stealing Creation, Tinkering Workshop, Barbarian Assault, Shades of Morton and Ourania Delivery Service, 10% more Chompies when hunting Chompies, and 10% less heating at the Baxtorian Bathhouses.
 
 **Requirements:** [[smithing:120]] [[crafting:120]]
 
@@ -623,7 +695,7 @@ An upgrade to the First Age Ring providing an increased passive XP bonus. Create
 
 ### Vitrolic Curse
 
-Provides +25% speed to the Crystalline Sentinel and Fungal Behemoth when equipped in the ranged gear setup. Sacrilegious flask drops from Orym and the Burning Dominion.
+Provides +25% speed to the Crystalline Sentinel and Fungal Behemoth when equipped in the melee gear setup. While equipped, it consumes 1 Brimstone elixir per 6 minutes of trip time (75% fewer with a Prayer master cape). Sacrilegious flask drops from Orym and the Burning Dominion.
 
 **Requirements:** [[prayer:120]]
 
@@ -641,7 +713,7 @@ A ring providing +7% speed when fighting Orym, Orrodil, or the Burning Dominion.
 
 ### Starfire Bow
 
-Provides +7% speed (with Elderflame arrows) to the Crystalline Sentinel and Fungal Behemoth. Required to craft the Elderflame Bow.
+Required to craft the Elderflame Bow, and a key ranged item for Archon encounters when paired with Elderflame arrows.
 
 **Requirements:** [[fletching:95]]
 
@@ -650,7 +722,7 @@ Provides +7% speed (with Elderflame arrows) to the Crystalline Sentinel and Fung
 
 ### Elderflame Bow
 
-An upgrade to the Starfire Bow providing +10% speed (with Elderflame arrows) to the Crystalline Sentinel and Fungal Behemoth. Required ammo bow for Archon encounters.
+An upgrade to the Starfire Bow. Required ammo bow for Archon encounters.
 
 **Requirements:** [[fletching:110]]
 
@@ -664,3 +736,15 @@ Assembled from three fragments obtained from Orrodil, the Burning Dominion, and 
 - 1x Elder sigil fragment (1)
 - 1x Elder sigil fragment (2)
 - 1x Elder sigil fragment (3)
+
+### Buried Firmament
+
+The Buried firmament is automatically awarded once you meet all of the following requirements:
+
+- All ten Verdant Island upgrade categories (excluding Grand Conduit and Supply Depot) at tier 5
+- The following collection log items: Elder sigil, Elderflame bow, Empyrean greathelm, Vitrolic curse, Dragonbane aegis, Dragonbane glaive, Celestial pendant, Prismare ring, Searcrown band
+- 100 kills each of Orym, Orrodil, Crystalline Sentinel, Fungal Behemoth and Burning Dominion, and 10 Elder Mimic kills
+- Opened 50 Gemstone bundles, 50 Gemstone satchels, 50 Gemstone cores and 1 Elder sigil
+- Scores of 100 in both Construction Contracts and Brimstone Distillery
+
+While equipped, the Buried firmament grants +1% XP from everything and makes clue scrolls 2/3rds faster. It can be upgraded with [[/create item\:Unearthed firmament]] using a Buried firmament and a First age cape.
