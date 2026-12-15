@@ -258,6 +258,8 @@ Reduces weekly maintenance demand across all facilities by 3% per tier (up to 15
 | Verdant plank        | —   | —    | —   | —    | 300  | **300**   |
 | Sentinel core        | —   | —    | —   | —    | 1    | **1**     |
 
+Passively gathers fish by tier (also requires the shown Fishing level): T1 — Raw shrimps (1), Raw sardine (5), Raw herring (10), Raw trout (20), Raw salmon (30), Raw tuna (35), Raw lobster (40); T2 adds Raw cave eel (38), Raw swordfish (50), Raw monkfish (62); T3 adds Raw karambwan (65), Raw shark (76); T4 adds Raw sea turtle (79), Raw manta ray (81), Raw anglerfish (82), Raw dark crab (85), Juvenile gemscale (90), Adolescent gemscale (100); T5 adds Mature gemscale (105), Elder gemscale (110), Ancient gemscale (115), Raw rocktail (120).
+
 ### Excavation Tunnels
 
 | Material            | T1  | T2  | T3  | T4   | T5  | **Total** |
@@ -280,6 +282,8 @@ Reduces weekly maintenance demand across all facilities by 3% per tier (up to 15
 | Crystalline ore     | —   | —   | —   | —    | 2k  | **2k**    |
 | Sentinel core       | —   | —   | —   | —    | 1   | **1**     |
 
+Passively gathers ore by tier (also requires the shown Mining level): T1 — Copper ore, Tin ore (1), Limestone (10), Iron ore (15), Soft clay (20), Coal (30), Gold ore (40); T2 adds Mithril ore (55), Adamantite ore (70); T3 adds Obsidian shards (80), Runite ore (85); T4 adds Crystalline ore (90), Amethyst (92); T5 adds Gem Infused ore (100), Dark animica (105), Dense crystal shard, Firaxyte, Verdantyte, Oneiryte, Starfire agate and Celestyte (110).
+
 ### Lumberyard
 
 | Material             | T1  | T2  | T3   | T4  | T5  | **Total** |
@@ -300,6 +304,8 @@ Reduces weekly maintenance demand across all facilities by 3% per tier (up to 15
 | Living bark          | —   | —   | —    | —   | 1k  | **1k**    |
 | Ancient verdant logs | —   | —   | —    | —   | 500 | **500**   |
 | Sentinel core        | —   | —   | —    | —   | 1   | **1**     |
+
+Passively gathers logs by tier (also requires the shown Woodcutting level): T1 — Logs (1), Oak logs (15), Willow logs (30), Teak logs (35); T2 adds Maple logs (45), Mahogany logs (50), Yew logs (60); T3 adds Blisterwood logs (62), Magic logs (75); T4 adds Redwood logs (90), Verdant logs (95), Ancient cap (100), Elder logs (105); T5 adds Colossal stem (105), Living bark (110), Ancient verdant logs (115).
 
 ### Divination Spire
 
@@ -325,6 +331,8 @@ Reduces weekly maintenance demand across all facilities by 3% per tier (up to 15
 | Prismare            | —    | —    | —     | —     | 5     | **5**     |
 | Sentinel core       | —    | —    | —     | —     | 1     | **1**     |
 
+Passively gathers energy by tier (also requires the shown Divination level): T1 — Pale energy (1), Flickering energy (10), Bright energy (20), Glowing energy (30), Sparkling energy (40); T2 adds Gleaming energy (50), Vibrant energy (60); T3 adds Lustrous energy (70), Elder energy (75); T4 adds Brilliant energy (80), Radiant energy (85), Luminous energy (90); T5 adds Incandescent energy (95), Ancient energy (110), Prismare (115).
+
 ### Fertile Fields
 
 | Material              | T1  | T2  | T3  | T4  | T5   | **Total** |
@@ -348,6 +356,8 @@ Reduces weekly maintenance demand across all facilities by 3% per tier (up to 15
 | Brimstone spore       | —   | —   | —   | —   | 1k   | **1k**    |
 | Verdant logs          | —   | —   | —   | —   | 1.5k | **1.5k**  |
 | Sentinel core         | —   | —   | —   | —   | 1    | **1**     |
+
+Passively gathers crops and seeds by tier (also requires the shown Farming level): T1 — Potato (1), Onion (5), Cabbage (7), Flax (10), Tomato (12), Sweetcorn (20), Limpwurt root (26), Strawberry (31), Watermelon (47); T2 adds Ranarr weed (32), Mort myre fungus (45), White berries (59), Snape grass (61); T3 adds Snapdragon (62), Poison ivy berries and Ivy seed (70), Dwarf weed (79); T4 adds Dragon fruit (81), Torstol (85); T5 adds Blood orange and Blood orange seed (92), Brimstone spore (93), Ignilace and Ignilace seed (95), Avocado, Avocado seed, Spirit weed, Spirit weed seed, Athelas, Athelas seed and Mysterious seed (99), Mango and Mango seed (105), Grimy korulsi and Korulsi seed (110), Lychee, Lychee seed, Advax berry and Advax berry seed (111), Crystal shard and Grand crystal acorn (115), Mystery box (120).
 
 ## PvM
 
@@ -630,6 +640,8 @@ Primordial Bones are the highest-tier bones on the Verdant Island and can be off
 The Island Gem Table can yield Celestyte, Starfire agate, Verdantyte, Oneiryte, and Firaxyte (2–6 each), with tertiary chances at Gemstone bundles (1/25), Gemstone satchels (1/75), Gemstone cores (1/150), and Prismare (1/500).
 
 ## Items & Equipment
+
+Cosmetic archaic variants exist for the Searcrown band, Dragonbane aegis, and each piece of Empyrean armour (greathelm, greatplate, greatgreaves, greatsabaton and greatgauntlets).
 
 ### Empyrean Armour
 
