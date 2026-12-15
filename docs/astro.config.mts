@@ -134,18 +134,15 @@ window.onload = () => document.body.classList.add('bso-theme');
 			sidebar: [
 				{
 					label: 'Getting Started',
-					autogenerate: { directory: 'getting-started' },
-					collapsed: false
+					items: [{ autogenerate: { directory: 'getting-started' } }]
 				},
 				{
 					label: 'Old School Bot (OSB)',
-					autogenerate: { directory: 'osb', collapsed: true },
-					collapsed: false
+					items: [{ autogenerate: { directory: 'osb', collapsed: true } }]
 				},
 				{
 					label: 'BSO',
-					autogenerate: { directory: 'bso', collapsed: true },
-					collapsed: false
+					items: [{ autogenerate: { directory: 'bso', collapsed: true } }]
 				}
 			]
 		}),
