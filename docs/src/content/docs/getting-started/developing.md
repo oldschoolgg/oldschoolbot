@@ -18,7 +18,7 @@ lastUpdated: 2024-10-01T03:41:00.552Z
 
 `pnpm start`: Starts/runs your bot, and restarts it when you make changes.
 
-`pnpm lint`: Run this if you only want to lint your code, and nothing else (pnpm dev runs this).
+`pnpm lint`: Run this to format YAML/CSS/HTML and Prisma schemas.
 
 `pnpm test`: Run this if you only want to test your code, and nothing else (pnpm dev runs this).
 
@@ -89,6 +89,5 @@ Before opening the PR, run at least:
 ```sh
 pnpm --dir packages/oldschooljs test:unit
 pnpm --dir packages/oldschooljs test:types
-pnpm test:lint
 pnpm test:types
 ```

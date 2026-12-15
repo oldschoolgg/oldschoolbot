@@ -58,10 +58,6 @@ const stages: Stage[] = [
 					desc: 'Formatting code...'
 				}
 			],
-			{
-				cmd: ['biome check --write --diagnostic-level=error --log-kind compact'],
-				desc: 'Formatting code with biome...'
-			}
 		]
 	},
 	{
@@ -74,10 +70,6 @@ const stages: Stage[] = [
 				}
 			],
 			[
-				{
-					cmd: ['pnpm test:lint'],
-					desc: 'Running formatting tests...'
-				},
 				{ cmd: 'pnpm test:types', desc: 'Running types bot test...' },
 				{ cmd: 'pnpm test:unit', desc: 'Running bot unit tests...' }
 			]
@@ -145,7 +137,6 @@ export const Root: React.FC = () => {
 	const [stageTimings, setStageTimings] = useState<Record<string, number>>({});
 	const [_tick, setTick] = useState(0);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies:-
 	useEffect(() => {
 		const interval = setInterval(() => setTick(t => t + 1), 500);
 		(async () => {

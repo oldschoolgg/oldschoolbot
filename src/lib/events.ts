@@ -292,9 +292,7 @@ const mentionCommands: MentionCommand[] = [
 const commandList = [...new Set(mentionCommands.flatMap(i => [i.name, ...i.aliases]))];
 
 export async function onMessage(msg: IMessage) {
-	// biome-ignore lint/nursery/noFloatingPromises:-
 	rareRoles(msg);
-	// biome-ignore lint/nursery/noFloatingPromises:-
 	petMessages(msg);
 	if (!msg.content) return;
 	const content = msg.content.trim();

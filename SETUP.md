@@ -48,7 +48,7 @@ This assumes you are using VSCode as your IDE. If you have errors or issues, you
 
 `pnpm start`: Starts/runs your bot, and restarts it when you make changes.
 
-`pnpm lint`: Run this if you only want to lint your code, and nothing else (pnpm dev runs this).
+`pnpm lint`: Run this to format YAML/CSS/HTML and Prisma schemas.
 
 `pnpm test`: Run this if you only want to test your code, and nothing else (pnpm dev runs this).
 
@@ -69,9 +69,6 @@ This assumes you are using VSCode as your IDE. If you have errors or issues, you
   // Format/fix code automatically
   "editor.formatOnSave": true,
   "editor.formatOnPaste": true,
-  "editor.codeActionsOnSave": {
-    "quickfix.biome": "explicit",
-  },
   // Disable telemetry
   "telemetry.telemetryLevel": "off",
   // Always use \n for EOF
@@ -81,7 +78,7 @@ This assumes you are using VSCode as your IDE. If you have errors or issues, you
 # Troubleshooting
 
 - Check your NodeJS/NPM/Pnpm/Postgres versions.
-- Uninstall prettier/eslint vscode plugins.
+- Uninstall eslint vscode plugins.
 - Delete these folders: node_modules, dist.
 - Your IDE may need to be ran with admin privileges.
 - "pnpm.psl cannot be loaded because running scripts is disabled on this sytem"
