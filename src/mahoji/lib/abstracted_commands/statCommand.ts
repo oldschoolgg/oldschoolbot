@@ -1,3 +1,4 @@
+import { EmbedBuilder, type SpecialResponse } from '@oldschoolgg/discord';
 import { Emoji, formatDuration, PerkTier, stringMatches, sumArr, Time } from '@oldschoolgg/toolkit';
 import { Bank, type ItemBank, Items, Monsters, toKMB } from 'oldschooljs';
 
@@ -11,6 +12,7 @@ import killableMonsters from '@/lib/minions/data/killableMonsters/index.js';
 import { RandomEvents } from '@/lib/randomEvents.js';
 import { RawSQL } from '@/lib/rawSql.js';
 import Agility from '@/lib/skilling/skills/agility.js';
+import { Farming } from '@/lib/skilling/skills/farming/index.js';
 import { Castables } from '@/lib/skilling/skills/magic/castables.js';
 import { ForestryEvents } from '@/lib/skilling/skills/woodcutting/forestry.js';
 import { SkillsArray } from '@/lib/skilling/types.js';
@@ -25,7 +27,12 @@ import { collectables } from '@/mahoji/lib/collectables.js';
 interface DataPiece {
 	name: string;
 	perkTierNeeded: PerkTier | null;
-	run: (user: MUser, stats: UserStats, text?: boolean) => SendableMessage | Promise<SendableMessage>;
+	run: (
+		user: MUser,
+		stats: UserStats,
+		text?: boolean,
+		interaction?: MInteraction
+	) => SendableMessage | SpecialResponse | Promise<SendableMessage | SpecialResponse>;
 }
 
 function wrap(str: string) {
@@ -101,11 +108,10 @@ SELECT
 FROM
     Differences
 WHERE
-    week_start > (SELECT DATE_TRUNC('week', MIN(date)) FROM historical_data WHERE user_id = '${user.id}');
+    week_start > (SELECT DATE_TRUNC('week', MIN(date)) FROM historical_data WHERE user_id = '${user.id}')
+ORDER BY week_start ASC;
 `);
-	const x = result.filter(i => i.user_id !== null);
-	x.shift();
-	return x;
+	return result.filter(i => i.user_id !== null);
 }
 
 async function personalConstructionStats(user: MUser) {
@@ -342,6 +348,24 @@ async function makeResponseForChart(text: boolean, options: ChartOptions): Promi
 	};
 }
 
+async function getFarmedCrops(userId?: string) {
+	const rows = await prisma.farmedCrop.groupBy({
+		by: ['item_id'],
+		where: userId ? { user_id: userId } : undefined,
+		_sum: { quantity_planted: true }
+	});
+
+	return rows
+		.map(row => ({
+			plant:
+				Farming.Plants.find(plants => plants.id === row.item_id)?.name ??
+				Items.itemNameFromId(row.item_id) ??
+				`Item ${row.item_id}`,
+			qty: row._sum.quantity_planted ?? 0
+		}))
+		.sort((a, b) => b.qty - a.qty);
+}
+
 export const dataPoints: readonly DataPiece[] = [
 	{
 		name: 'Personal Activity Types',
@@ -351,10 +375,13 @@ export const dataPoints: readonly DataPiece[] = [
 				await prisma.$queryRawUnsafe(`SELECT type, count(type)::int AS qty
 FROM activity
 WHERE completed = true
-AND user_id = ${BigInt(user.id)}
-OR (data->>'users')::jsonb @> ${wrap(user.id)}::jsonb
+AND (user_id = ${BigInt(user.id)}
+OR (data->>'users')::jsonb @> ${wrap(user.id)}::jsonb)
 GROUP BY type;`);
-			const dataPoints: [string, number][] = result.filter(i => i.qty >= 5).map(i => [i.type, i.qty]);
+			const dataPoints: [string, number][] = result
+				.filter(i => i.qty >= 5)
+				.map(i => [i.type, i.qty] as [string, number])
+				.sort((a, b) => b[1] - a[1]);
 			return makeResponseForChart(text, {
 				title: 'Your Activity Types',
 				format: 'kmb',
@@ -371,8 +398,8 @@ GROUP BY type;`);
 				await prisma.$queryRawUnsafe(`SELECT type, sum(duration::bigint)::bigint / ${Time.Hour} AS hours
 FROM activity
 WHERE completed = true
-AND user_id = ${BigInt(user.id)}
-OR (data->>'users')::jsonb @> ${wrap(user.id)}::jsonb
+AND (user_id = ${BigInt(user.id)}
+OR (data->>'users')::jsonb @> ${wrap(user.id)}::jsonb)
 GROUP BY type;`);
 			const dataPoints: [string, number][] = result
 				.filter(i => i.hours >= 1)
@@ -392,9 +419,13 @@ GROUP BY type;`);
 		run: async (user: MUser, _, text = false) => {
 			const monsterScores = (await user.fetchMStats()).monsterScores;
 			const dataPoints: [string, number][] = Object.entries(monsterScores)
+				.filter(([, kc]) => kc > 0)
 				.sort((a, b) => b[1] - a[1])
 				.slice(0, 30)
-				.map(i => [killableMonsters.find(mon => mon.id === Number(i))?.name ?? i[0].toString(), i[1]]);
+				.map(([id, kc]) => [
+					Monsters.get(Number(id))?.name ?? killableMonsters.find(mon => mon.id === Number(id))?.name ?? id,
+					kc
+				]);
 			return makeResponseForChart(text, {
 				title: "Your Monster KC's",
 				format: 'kmb',
@@ -407,12 +438,11 @@ GROUP BY type;`);
 		name: 'Personal Top Bank Value Items',
 		perkTierNeeded: PerkTier.Four,
 		run: async (user: MUser, _, text = false) => {
-			const items = user.bank.items().sort(sorts.value);
+			const items = user.bankWithGP.items().filter(i => i[1] >= 1).sort(sorts.value);
 			const dataPoints: [string, number][] = items
-				.filter(i => i[1] >= 1)
 				.slice(0, 15)
 				.map(i => [i[0].name, (i[0].price ?? 0) * i[1]]);
-			const everythingElse = items.slice(20, items.length);
+			const everythingElse = items.slice(15);
 			const everythingElseBank = new Bank();
 			for (const i of everythingElse) everythingElseBank.add(i[0].name, i[1]);
 			dataPoints.push(['Everything else', everythingElseBank.value()]);
@@ -450,7 +480,8 @@ FROM activity
 WHERE type = 'Inferno'
 AND completed = true
 AND data->>'deathTime' IS NOT NULL) death_mins
-GROUP BY mins;`;
+GROUP BY mins
+ORDER BY mins;`;
 			if (result.length === 0) return 'No results.';
 
 			return makeResponseForChart(text, {
@@ -472,7 +503,8 @@ WHERE type = 'Inferno'
 AND user_id = ${BigInt(user.id)}
 AND completed = true
 AND data->>'deathTime' IS NOT NULL) death_mins
-GROUP BY mins;`);
+GROUP BY mins
+ORDER BY mins;`);
 			if (result.length === 0) return 'No results.';
 
 			return makeResponseForChart(text, {
@@ -490,7 +522,8 @@ GROUP BY mins;`);
 			const activities = await prisma.activity.findMany({
 				where: {
 					user_id: BigInt(user.id),
-					type: 'Inferno'
+					type: 'Inferno',
+					completed: true
 				},
 				orderBy: {
 					finish_date: 'asc'
@@ -529,7 +562,7 @@ GROUP BY mins;`);
 						skillName =>
 							prisma.$queryRawUnsafe(`SELECT '${skillName}' as skill_name, COUNT(id)::int AS qty
 FROM users
-WHERE "skills.${skillName}" = 200000000::int;`) as Promise<{ qty: number; skill_name: string }[]>
+WHERE "skills.${skillName}" >= 200000000::int;`) as Promise<{ qty: number; skill_name: string }[]>
 					)
 				)
 			)
@@ -548,14 +581,7 @@ WHERE "skills.${skillName}" = 200000000::int;`) as Promise<{ qty: number; skill_
 		name: 'Personal Farmed Crops',
 		perkTierNeeded: PerkTier.Four,
 		run: async (user: MUser, _, text = false) => {
-			const result: { plant: string; qty: number }[] =
-				await prisma.$queryRawUnsafe(`SELECT data->>'plantsName' as plant, COUNT(data->>'plantsName')::int AS qty
-FROM activity
-WHERE type = 'Farming'
-AND data->>'plantsName' IS NOT NULL
-AND user_id = ${BigInt(user.id)}
-GROUP BY data->>'plantsName'`);
-			result.sort((a, b) => b.qty - a.qty);
+			const result = await getFarmedCrops(user.id);
 
 			return makeResponseForChart(text, {
 				title: 'Personal Farmed Crops',
@@ -569,13 +595,7 @@ GROUP BY data->>'plantsName'`);
 		name: 'Global Farmed Crops',
 		perkTierNeeded: PerkTier.Four,
 		run: async (_, __, text = false) => {
-			const result: { plant: string; qty: number }[] =
-				await prisma.$queryRaw`SELECT data->>'plantsName' as plant, COUNT(data->>'plantsName')::int AS qty
-FROM activity
-WHERE type = 'Farming'
-AND data->>'plantsName' IS NOT NULL
-GROUP BY data->>'plantsName'`;
-			result.sort((a, b) => b.qty - a.qty);
+			const result = await getFarmedCrops();
 
 			return makeResponseForChart(text, {
 				title: 'Global Farmed Crops',
@@ -764,13 +784,54 @@ ${result
 	{
 		name: 'Global Icons',
 		perkTierNeeded: PerkTier.Four,
-		run: async () => {
+		run: async (_, __, text = false, interaction) => {
 			const result: { icon: string | null; qty: number }[] = await prisma.$queryRawUnsafe(
 				'SELECT "minion.icon" as icon, COUNT(*)::int as qty FROM users WHERE "minion.icon" is not null group by "minion.icon" order by qty asc;'
 			);
-			return `**Current minion tiers and their number of users:**\n${Object.values(result)
-				.map(row => `${row.icon ?? '<:minion:763743627092164658>'} : ${row.qty}`)
-				.join('\n')}`;
+			if (result.length === 0) return 'No results.';
+			const lines = Object.values(result).map(
+				row => `${row.icon ?? '<:minion:763743627092164658>'} : ${row.qty}`
+			);
+			if (text || !interaction) {
+				return {
+					files: [
+						{
+							buffer: Buffer.from(
+								`Current minion tiers and their number of users:\n\n${lines.join('\n')}`
+							),
+							name: 'Global Icons.txt'
+						}
+					]
+				};
+			}
+			const pages: { embeds: EmbedBuilder[] }[] = [];
+			let chunk: string[] = [];
+			let chunkLength = 0;
+			for (const line of lines) {
+				if (chunk.length > 0 && chunkLength + line.length + 1 > 3500) {
+					pages.push({
+						embeds: [
+							new EmbedBuilder()
+								.setTitle('Current minion tiers and their number of users:')
+								.setDescription(chunk.join('\n'))
+						]
+					});
+					chunk = [];
+					chunkLength = 0;
+				}
+				chunk.push(line);
+				chunkLength += line.length + 1;
+			}
+			if (chunk.length > 0) {
+				pages.push({
+					embeds: [
+						new EmbedBuilder()
+							.setTitle('Current minion tiers and their number of users:')
+							.setDescription(chunk.join('\n'))
+					]
+				});
+			}
+			return interaction.makePaginatedMessage({ pages });
 		}
 	},
 	{
@@ -1274,7 +1335,12 @@ ${(
 	}
 ] as const;
 
-export async function statsCommand(user: MUser, type: string, text = false): Promise<SendableMessage> {
+export async function statsCommand(
+	user: MUser,
+	type: string,
+	text = false,
+	interaction?: MInteraction
+): Promise<SendableMessage | SpecialResponse> {
 	const ratelimit = await Cache.tryRatelimit(user.id, 'stats_command');
 	if (!ratelimit.success) {
 		return `This command is on cooldown, you can use it again in ${formatDuration(ratelimit.timeRemainingMs)}.`;
@@ -1286,5 +1352,5 @@ export async function statsCommand(user: MUser, type: string, text = false): Pro
 		return `Sorry, you need to be a Tier ${perkTierNeeded - 1} Patron to see this stat.`;
 	}
 	const userStats = await fetchUserStats(user.id);
-	return dataPoint.run(user, userStats, text);
+	return dataPoint.run(user, userStats, text, interaction);
 }
