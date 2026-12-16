@@ -983,10 +983,10 @@ export const hardCombatAchievements: CombatAchievement[] = [
 		type: 'stamina',
 		monster: 'Moons of Peril',
 		desc: 'Defeat 30 Moons of Peril bosses without leaving the dungeon.',
-		rng: {
-			chancePerKill: 1,
-			hasChance: data =>
-				isCertainMonsterTrip(Monsters.MoonsofPeril.id)(data) && (data as MonsterActivityTaskOptions).q >= 10
-		}
+		requirements: new Requirements().add({
+			kcRequirement: {
+				[Monsters.MoonsofPeril.id]: 10
+			}
+		})
 	}
 ];
