@@ -4,8 +4,8 @@ import { Bank, type ItemBank, Items, Monsters, toKMB } from 'oldschooljs';
 
 import type { activity_type_enum, UserStats, xp_gains_skill_enum } from '@/prisma/main.js';
 import { ClueTiers } from '@/lib/clues/clueTiers.js';
-import { MAX_XP } from '@/lib/constants.js';
 import { getClueScoresFromOpenables } from '@/lib/clues/clueUtils.js';
+import { MAX_XP } from '@/lib/constants.js';
 import { allCLItemsFiltered, calcCLDetails } from '@/lib/data/Collections.js';
 import { skillEmoji } from '@/lib/data/emojis.js';
 import { getBankBgById } from '@/lib/minions/data/bankBackgrounds.js';
