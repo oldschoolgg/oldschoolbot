@@ -48,7 +48,12 @@ export async function minionStatsEmbed({
 	const rawBadges = user.user.badges;
 	const badgesStr = rawBadges.map(num => badges[num]).join(' ');
 
-	const embed = new EmbedBuilder().setTitle(`${badgesStr}${user.minionName}`.slice(0, 255)).addFields(
+	const embed = new EmbedBuilder().setTitle(user.minionName);
+	if (badgesStr) {
+		embed.setDescription(badgesStr);
+	}
+
+	embed.addFields(
 		{
 			name: '\u200b',
 			value: ['attack', 'strength', 'defence', 'ranged', 'prayer', 'magic', 'runecraft', 'construction']
