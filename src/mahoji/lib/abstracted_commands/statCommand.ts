@@ -4,6 +4,7 @@ import { Bank, type ItemBank, Items, Monsters, toKMB } from 'oldschooljs';
 
 import type { activity_type_enum, UserStats, xp_gains_skill_enum } from '@/prisma/main.js';
 import { ClueTiers } from '@/lib/clues/clueTiers.js';
+import { MAX_XP } from '@/lib/constants.js';
 import { getClueScoresFromOpenables } from '@/lib/clues/clueUtils.js';
 import { allCLItemsFiltered, calcCLDetails } from '@/lib/data/Collections.js';
 import { skillEmoji } from '@/lib/data/emojis.js';
@@ -554,7 +555,7 @@ ORDER BY mins;`);
 		}
 	},
 	{
-		name: 'Global 200ms',
+		name: 'Global Max XP',
 		perkTierNeeded: PerkTier.Four,
 		run: async (_, __, text = false) => {
 			const result = (
@@ -563,7 +564,7 @@ ORDER BY mins;`);
 						skillName =>
 							prisma.$queryRawUnsafe(`SELECT '${skillName}' as skill_name, COUNT(id)::int AS qty
 FROM users
-WHERE "skills.${skillName}" >= 200000000::int;`) as Promise<{ qty: number; skill_name: string }[]>
+WHERE "skills.${skillName}" >= ${MAX_XP}::bigint;`) as Promise<{ qty: number; skill_name: string }[]>
 					)
 				)
 			)
@@ -571,7 +572,7 @@ WHERE "skills.${skillName}" >= 200000000::int;`) as Promise<{ qty: number; skill
 				.sort((a, b) => b.qty - a.qty);
 
 			return makeResponseForChart(text, {
-				title: 'Global 200ms',
+				title: 'Global Max XP',
 				format: 'kmb',
 				values: result.map(i => [i.skill_name, i.qty]),
 				type: 'bar'
