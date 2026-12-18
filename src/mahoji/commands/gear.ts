@@ -235,6 +235,7 @@ ${res
 		if (options.pet?.change) {
 			const { pet, unequip } = options.pet.change;
 			if (unequip && pet) return 'Choose either a pet to swap to, or unequip, not both.';
+			if (await user.minionIsBusy()) return 'Your minion must not be busy to change pets.';
 			if (unequip) return unequipPet(user);
 			if (!pet) return "You didn't select an option.";
 			return swapPetCommand(user, pet);
