@@ -126,6 +126,10 @@ window.onload = () => document.body.classList.add('bso-theme');
 				{
 					tag: 'script',
 					attrs: { src: '/scripts/copyCommand.js', defer: true }
+				},
+				{
+					tag: 'script',
+					attrs: { src: '/scripts/tabDeepLink.js', defer: true }
 				}
 			],
 			editLink: {
