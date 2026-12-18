@@ -211,14 +211,17 @@ if (project.trailingSlash === 'never') dataAttributes['data-strip-trailing-slash
 			/**
 			 * Does a word from the page match a search term? Allows the term to be a
 			 * prefix of the word (still typing) and simple plural differences, so
-			 * `field` matches `fields` and `shafts` matches `shaft`. A 1-letter
-			 * term (mid-typing the next word) only matches that exact word, so
-			 * `field a` does not match/highlight every word starting with "a".
+			 * `field` matches `fields` and `shafts` matches `shaft`. A term under
+			 * 3 letters (mid-typing the next word) only matches that exact word,
+			 * so `field a` / `field ar` do not match/highlight `Archon` just
+			 * because it starts with those letters. Exact short terms still work,
+			 * e.g. `xp` matches `XP`, and autocomplete suggestions still offer
+			 * title matches from 2 letters.
 			 */
 			const wordMatchesTerm = (word: string, term: string) => {
 				const core = normalize(word).replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, '');
 				if (!core) return false;
-				if (term.length === 1) return core === term;
+				if (term.length < 3) return core === term;
 				if (core.startsWith(term)) return true;
 				if (term.endsWith('s') && core === term.slice(0, -1)) return true;
 				if (term.endsWith('es') && core === term.slice(0, -2)) return true;
