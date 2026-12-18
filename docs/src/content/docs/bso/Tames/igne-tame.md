@@ -34,6 +34,7 @@ Feed items using [[/tames feed item\:ItemName]]
 | Ori                        | 25% extra loot                                                                                             |
 | Dwarven Warhammer          | 30% speed boost                                                                                            |
 | Mr. E                      | 1/12 chance to double loot                                                                                 |
+| Wintertoad                 | Chance to find Snowy mystery boxes on trips (1 per 60 hours on average)                                    |
 | Impling Locator            | Chance to find implings                                                                                    |
 | **Equip only:** Igne Claws | 5–35% speed boost ([Igne Claws](igne-equipment#igne-claw-creation))                                     |
 | **Equip only:** Igne Armor | Reduces food usage by 5–33%, allows additional kills ([Igne Armor](igne-equipment#igne-armor-creation)) |

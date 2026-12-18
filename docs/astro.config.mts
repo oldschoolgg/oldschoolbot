@@ -1,3 +1,4 @@
+import { unified } from '@astrojs/markdown-remark';
 import preact from '@astrojs/preact';
 import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
@@ -85,9 +86,11 @@ export default defineConfig({
 		enabled: false
 	},
 	markdown: {
-		remarkPlugins: [remarkItems as any],
-		rehypePlugins: [rehypeFixInlineSpacing],
-		smartypants: false,
+		processor: unified({
+			remarkPlugins: [remarkItems as any],
+			rehypePlugins: [rehypeFixInlineSpacing],
+			smartypants: false
+		}),
 		syntaxHighlight: false
 	},
 	site: 'https://wiki.oldschool.gg',
@@ -103,7 +106,16 @@ export default defineConfig({
 			],
 			components: {
 				Footer: './src/components/Footer.astro',
-				Header: './src/components/Header.astro'
+				Header: './src/components/Header.astro',
+				Search: './src/components/Search.astro'
+			},
+			pagefind: {
+				ranking: {
+					// Boost matches in the page title (default weight is 5) so a
+					// page named after the search term outranks pages that merely
+					// mention it.
+					metaWeights: { title: 8 }
+				}
 			},
 			title: 'Oldschool.gg Wiki',
 			favicon: 'favicon.ico',
@@ -123,6 +135,10 @@ window.onload = () => document.body.classList.add('bso-theme');
 				{
 					tag: 'script',
 					attrs: { src: '/scripts/copyCommand.js', defer: true }
+				},
+				{
+					tag: 'script',
+					attrs: { src: '/scripts/tabDeepLink.js', defer: true }
 				}
 			],
 			editLink: {
@@ -131,18 +147,15 @@ window.onload = () => document.body.classList.add('bso-theme');
 			sidebar: [
 				{
 					label: 'Getting Started',
-					autogenerate: { directory: 'getting-started' },
-					collapsed: false
+					items: [{ autogenerate: { directory: 'getting-started' } }]
 				},
 				{
 					label: 'Old School Bot (OSB)',
-					autogenerate: { directory: 'osb', collapsed: true },
-					collapsed: false
+					items: [{ autogenerate: { directory: 'osb', collapsed: true } }]
 				},
 				{
 					label: 'BSO',
-					autogenerate: { directory: 'bso', collapsed: true },
-					collapsed: false
+					items: [{ autogenerate: { directory: 'bso', collapsed: true } }]
 				}
 			]
 		}),
