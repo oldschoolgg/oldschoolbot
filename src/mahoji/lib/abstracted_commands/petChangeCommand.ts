@@ -202,6 +202,13 @@ async function preparePetChange(
 ): Promise<PetChangeResult> {
 	const petId = user.user.minion_equippedPet;
 	if (!petId) return { message: "You don't have a pet equipped." };
+	if (
+		morph &&
+		morph !== 'random' &&
+		!allPetIDs.some(id => String(id) === morph || stringMatches(Items.getOrThrow(id).name, morph))
+	) {
+		return { message: "That's not a pet." };
+	}
 	const variation = getPetVariation(petId);
 	if (!variation) {
 		return {
