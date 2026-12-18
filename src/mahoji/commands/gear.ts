@@ -144,6 +144,7 @@ export const gearCommand = defineCommand({
 							type: 'String',
 							name: 'morph',
 							description: 'The appearance to change your pet to.',
+							required: true,
 							autocomplete: petMorphAutocomplete
 						}
 					]
