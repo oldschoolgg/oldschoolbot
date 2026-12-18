@@ -1,0 +1,875 @@
+---
+import project from 'virtual:starlight/project-context';
+
+import Icon from './Icon.astro';
+
+const dataAttributes: DOMStringMap = {};
+if (project.trailingSlash === 'never') dataAttributes['data-strip-trailing-slash'] = '';
+---
+
+<site-search class={Astro.props.class} {...dataAttributes}>
+	<button data-open-modal disabled aria-label={Astro.locals.t('search.label')} aria-keyshortcuts="Control+K">
+		<Icon name="magnifier" />
+		<span class="sl-hidden md:sl-block" aria-hidden="true">{Astro.locals.t('search.label')}</span>
+		<kbd class="sl-hidden md:sl-flex" style="display: none">
+			<kbd>{Astro.locals.t('search.ctrlKey')}</kbd><kbd>K</kbd>
+		</kbd>
+	</button>
+
+	<dialog style="padding: 0" aria-label={Astro.locals.t('search.label')}>
+		<div class="dialog-frame sl-flex">
+			<button data-close-modal class="sl-flex md:sl-hidden">
+				{Astro.locals.t('search.cancelLabel')}
+			</button>
+			{
+				import.meta.env.DEV ? (
+					<div style="margin: auto; text-align: center; white-space: pre-line" dir="ltr">
+						<p>{Astro.locals.t('search.devWarning')}</p>
+					</div>
+				) : (
+					<div class="search-container">
+						<form class="search-form" role="search">
+							<input
+								class="search-input"
+								type="search"
+								placeholder={Astro.locals.t('search.label')}
+								autocomplete="off"
+								autocapitalize="off"
+								spellcheck="false"
+								aria-label={Astro.locals.t('search.label')}
+								aria-expanded="false"
+								aria-controls="starlight__search-suggestions"
+							/>
+							<button class="search-clear" type="button" aria-label="Clear search" hidden>
+								×
+							</button>
+						</form>
+						<div class="search-suggestions" hidden>
+							<p class="search-section-label">Suggestions</p>
+							<ul id="starlight__search-suggestions" role="listbox" aria-label="Search suggestions" />
+						</div>
+						<p class="search-status" aria-live="polite" />
+						<div class="search-results" />
+					</div>
+				)
+			}
+		</div>
+	</dialog>
+</site-search>
+
+{/**
+ * This is intentionally inlined to avoid briefly showing an invalid shortcut.
+ * Purposely using the deprecated `navigator.platform` property to detect Apple devices, as the
+ * user agent is spoofed by some browsers when opening the devtools.
+ */}
+<script is:inline>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script>
+
+<script>
+	import { pagefindUserConfig } from 'virtual:starlight/pagefind-config';
+
+	interface Suggestion {
+		/** Display text: a page title or a heading. */
+		t: string;
+		/** Parent page title, for headings. */
+		p?: string;
+		/** Site-relative URL without the base path. */
+		u: string;
+		/** `page` for page titles, `heading` for headings. */
+		k: 'page' | 'heading';
+	}
+
+	interface PagefindAnchor {
+		element: string;
+		id: string;
+		text: string;
+		location: number;
+	}
+
+	interface PagefindResultData {
+		url: string;
+		content: string;
+		excerpt: string;
+		meta: { title?: string };
+		anchors: PagefindAnchor[];
+		sub_results: Array<{ title: string; url: string; excerpt: string }>;
+	}
+
+	interface Section {
+		title: string;
+		url: string;
+		words: string[];
+	}
+
+	const MAX_SUGGESTIONS = 8;
+	const MAX_RESULTS = 10;
+	/** How many Pagefind results to load full data for before filtering. */
+	const MAX_CANDIDATES = 30;
+	const MAX_SUB_RESULTS = 3;
+
+	const basePrefix = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+	class SiteSearch extends HTMLElement {
+		constructor() {
+			super();
+			const openBtn = this.querySelector<HTMLButtonElement>('button[data-open-modal]')!;
+			const closeBtn = this.querySelector<HTMLButtonElement>('button[data-close-modal]')!;
+			const dialog = this.querySelector('dialog')!;
+			const dialogFrame = this.querySelector('.dialog-frame')!;
+			const input = this.querySelector<HTMLInputElement>('.search-input');
+			const clearBtn = this.querySelector<HTMLButtonElement>('.search-clear');
+			const suggestionsWrap = this.querySelector<HTMLElement>('.search-suggestions');
+			const suggestionsList = this.querySelector<HTMLUListElement>('#starlight__search-suggestions');
+			const status = this.querySelector<HTMLElement>('.search-status');
+			const resultsEl = this.querySelector<HTMLElement>('.search-results');
+
+			const shouldStrip = this.dataset.stripTrailingSlash !== undefined;
+			const stripTrailingSlash = (path: string) => path.replace(/(.)\/(#.*)?$/, '$1$2');
+			/** Prefix a site-relative URL with the base path (Pagefind URLs exclude it). */
+			const formatURL = (path: string) => {
+				const withBase = path.startsWith('/') && basePrefix && !path.startsWith(`${basePrefix}/`)
+					? `${basePrefix}${path}`
+					: path;
+				return shouldStrip ? stripTrailingSlash(withBase) : withBase;
+			};
+
+			/** Close the modal if a user clicks on a link or outside of the modal. */
+			const onClick = (event: MouseEvent) => {
+				const isLink = 'href' in (event.target || {});
+				if (
+					isLink ||
+					(document.body.contains(event.target as Node) && !dialogFrame.contains(event.target as Node))
+				) {
+					closeModal();
+				}
+			};
+
+			const openModal = (event?: MouseEvent) => {
+				dialog.showModal();
+				document.body.toggleAttribute('data-search-modal-open', true);
+				input?.focus();
+				event?.stopPropagation();
+				window.addEventListener('click', onClick);
+				void loadSuggestions();
+				void loadPagefind();
+			};
+
+			const closeModal = () => dialog.close();
+
+			openBtn.addEventListener('click', openModal);
+			openBtn.disabled = false;
+			closeBtn.addEventListener('click', closeModal);
+
+			dialog.addEventListener('close', () => {
+				document.body.toggleAttribute('data-search-modal-open', false);
+				window.removeEventListener('click', onClick);
+			});
+
+			// Listen for `ctrl + k` and `cmd + k` keyboard shortcuts.
+			window.addEventListener('keydown', (e) => {
+				if ((e.metaKey === true || e.ctrlKey === true) && e.key === 'k') {
+					dialog.open ? closeModal() : openModal();
+					e.preventDefault();
+				}
+			});
+
+			if (import.meta.env.DEV || !input || !clearBtn || !suggestionsWrap || !suggestionsList || !status || !resultsEl) {
+				return;
+			}
+
+			const escapeHtml = (text: string) =>
+				text
+					.replaceAll('&', '&amp;')
+					.replaceAll('<', '&lt;')
+					.replaceAll('>', '&gt;')
+					.replaceAll('"', '&quot;')
+					.replaceAll("'", '&#39;');
+
+			const normalize = (text: string) =>
+				text
+					.toLowerCase()
+					.normalize('NFD')
+					.replace(/[\u0300-\u036f]/g, '');
+
+			/** Split a query into search terms, dropping punctuation-only fragments. */
+			const queryTerms = (query: string) =>
+				normalize(query)
+					.split(/[^a-z0-9]+/)
+					.filter(Boolean);
+
+			/**
+			 * Does a word from the page match a search term? Allows the term to be a
+			 * prefix of the word (still typing) and simple plural differences, so
+			 * `field` matches `fields` and `shafts` matches `shaft`.
+			 */
+			const wordMatchesTerm = (word: string, term: string) => {
+				const core = normalize(word).replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, '');
+				if (!core) return false;
+				if (core.startsWith(term)) return true;
+				if (term.endsWith('s') && core === term.slice(0, -1)) return true;
+				if (term.endsWith('es') && core === term.slice(0, -2)) return true;
+				return false;
+			};
+
+			const textMatchesAllTerms = (text: string, terms: string[]) => {
+				const words = text.split(/\s+/).filter(Boolean);
+				return terms.every((term) => words.some((word) => wordMatchesTerm(word, term)));
+			};
+
+			// --- Autocomplete suggestions -------------------------------------
+
+			let suggestions: Suggestion[] | null = null;
+			let suggestionsPromise: Promise<void> | null = null;
+			let activeSuggestion = -1;
+			let currentSuggestions: Suggestion[] = [];
+
+			const loadSuggestions = () => {
+				suggestionsPromise ??= fetch(`${basePrefix}/search-suggestions.json`)
+					.then((res) => (res.ok ? res.json() : []))
+					.then((data: Suggestion[]) => {
+						suggestions = Array.isArray(data) ? data : [];
+						if (input.value.trim()) renderSuggestions(input.value);
+					})
+					.catch(() => {
+						suggestions = [];
+					});
+				return suggestionsPromise;
+			};
+
+			const suggestionScore = (suggestion: Suggestion, query: string, terms: string[]) => {
+				const title = normalize(suggestion.t);
+				const titleWords = title.split(/[^a-z0-9]+/).filter(Boolean);
+				let score = -1;
+				if (title === query) score = 100;
+				else if (title.startsWith(query)) score = 90;
+				else if (terms.length > 1 && terms.every((term) => titleWords.some((word) => word.startsWith(term))))
+					score = 80;
+				else if (titleWords.some((word) => word.startsWith(query))) score = 70;
+				else if (title.includes(query)) score = 50;
+				if (score < 0) return -1;
+				// Page titles rank above headings; shorter titles are usually the
+				// more specific match.
+				if (suggestion.k === 'heading') score -= 15;
+				return score - Math.min(title.length / 100, 5);
+			};
+
+			const highlightMatch = (text: string, query: string) => {
+				const index = normalize(text).indexOf(query);
+				if (index < 0 || !query) return escapeHtml(text);
+				return `${escapeHtml(text.slice(0, index))}<mark>${escapeHtml(
+					text.slice(index, index + query.length)
+				)}</mark>${escapeHtml(text.slice(index + query.length))}`;
+			};
+
+			const setActiveSuggestion = (index: number) => {
+				activeSuggestion = index;
+				const items = suggestionsList.querySelectorAll<HTMLElement>('[role="option"]');
+				items.forEach((item, i) => {
+					item.setAttribute('aria-selected', i === index ? 'true' : 'false');
+					item.classList.toggle('active', i === index);
+				});
+				if (index >= 0 && items[index]) {
+					input.setAttribute('aria-activedescendant', items[index].id);
+					items[index].scrollIntoView({ block: 'nearest' });
+				} else {
+					input.removeAttribute('aria-activedescendant');
+				}
+			};
+
+			const renderSuggestions = (rawQuery: string) => {
+				const query = normalize(rawQuery.trim());
+				const terms = queryTerms(rawQuery);
+				currentSuggestions = [];
+				activeSuggestion = -1;
+				input.removeAttribute('aria-activedescendant');
+				if (!suggestions || query.length < 2 || terms.length === 0) {
+					suggestionsWrap.hidden = true;
+					input.setAttribute('aria-expanded', 'false');
+					return;
+				}
+				const seen = new Set<string>();
+				currentSuggestions = suggestions
+					.map((suggestion) => ({ suggestion, score: suggestionScore(suggestion, query, terms) }))
+					.filter(({ score }) => score >= 0)
+					.sort((a, b) => b.score - a.score)
+					.map(({ suggestion }) => suggestion)
+					.filter((suggestion) => {
+						const key = `${suggestion.u}\n${suggestion.t}`;
+						if (seen.has(key)) return false;
+						seen.add(key);
+						return true;
+					})
+					.slice(0, MAX_SUGGESTIONS);
+
+				if (currentSuggestions.length === 0) {
+					suggestionsWrap.hidden = true;
+					input.setAttribute('aria-expanded', 'false');
+					return;
+				}
+				suggestionsList.innerHTML = currentSuggestions
+					.map((suggestion, i) => {
+						const parent =
+							suggestion.k === 'heading' && suggestion.p
+								? `<span class="suggestion-parent">${escapeHtml(suggestion.p)}</span>`
+								: '';
+						return `<li id="starlight__search-suggestion-${i}" role="option" aria-selected="false">
+							<a href="${escapeHtml(formatURL(suggestion.u))}" tabindex="-1">
+								<span class="suggestion-title">${highlightMatch(suggestion.t, query)}</span>${parent}
+							</a>
+						</li>`;
+					})
+					.join('');
+				suggestionsList.querySelectorAll<HTMLElement>('[role="option"]').forEach((item, i) => {
+					item.addEventListener('mouseenter', () => setActiveSuggestion(i));
+				});
+				suggestionsWrap.hidden = false;
+				input.setAttribute('aria-expanded', 'true');
+			};
+
+			// --- Full-text search ----------------------------------------------
+
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			let pagefind: any = null;
+			let pagefindPromise: Promise<void> | null = null;
+
+			const loadPagefind = () => {
+				pagefindPromise ??= (async () => {
+					const bundlePath = `${basePrefix}/pagefind/`;
+					// The Pagefind bundle is generated at build time and is not part
+					// of the source tree, so it can only be imported at runtime.
+					pagefind = await import(/* @vite-ignore */ `${bundlePath}pagefind.js`);
+					const ranking = (pagefindUserConfig as { ranking?: Record<string, unknown> }).ranking;
+					if (ranking) await pagefind.options({ ranking });
+					await pagefind.init();
+				})().catch(() => {
+					pagefind = null;
+					pagefindPromise = null;
+				});
+				return pagefindPromise;
+			};
+
+			/** Split a result's content into sections at its heading anchors. */
+			const resultSections = (data: PagefindResultData): Section[] => {
+				const words = data.content.split(/\s+/).filter(Boolean);
+				const anchors = [...(data.anchors ?? [])]
+					.filter((anchor) => anchor.id && anchor.id !== '_top' && anchor.text)
+					.sort((a, b) => a.location - b.location);
+				const sections: Section[] = [
+					{
+						title: data.meta.title ?? '',
+						url: data.url,
+						words: words.slice(0, anchors[0]?.location ?? words.length)
+					}
+				];
+				anchors.forEach((anchor, i) => {
+					sections.push({
+						title: anchor.text,
+						url: `${data.url}#${anchor.id}`,
+						words: words.slice(anchor.location, anchors[i + 1]?.location ?? words.length)
+					});
+				});
+				return sections;
+			};
+
+			/** Build a highlighted snippet from raw section words. */
+			const snippet = (words: string[], terms: string[]) => {
+				const firstMatch = words.findIndex((word) => terms.some((term) => wordMatchesTerm(word, term)));
+				const start = Math.max(0, (firstMatch < 0 ? 0 : firstMatch) - 8);
+				const slice = words.slice(start, start + 28);
+				const html = slice
+					.map((word) =>
+						terms.some((term) => wordMatchesTerm(word, term))
+							? `<mark>${escapeHtml(word)}</mark>`
+							: escapeHtml(word)
+					)
+					.join(' ');
+				return `${start > 0 ? '… ' : ''}${html}${start + slice.length < words.length ? ' …' : ''}`;
+			};
+
+			interface DisplayResult {
+				title: string;
+				url: string;
+				boost: number;
+				order: number;
+				subResults: Array<{ title: string; url: string; excerptHtml: string }>;
+			}
+
+			/**
+			 * Turn a Pagefind result into a displayable result, or `null` if it
+			 * only matched the terms scattered across unrelated sections.
+			 */
+			const toDisplayResult = (
+				data: PagefindResultData,
+				terms: string[],
+				order: number,
+				exactPhrase: boolean
+			): DisplayResult | null => {
+				const title = data.meta.title ?? data.url;
+				const sections = resultSections(data);
+				// Sections (including the intro before the first heading) where
+				// every term appears together.
+				const matchingSections = sections.filter(
+					(section) =>
+						textMatchesAllTerms(section.title, terms) ||
+						terms.every((term) => section.words.some((word) => wordMatchesTerm(word, term)))
+				);
+				const titleMatches = textMatchesAllTerms(title, terms);
+				if (!exactPhrase && !titleMatches && matchingSections.length === 0) return null;
+
+				let boost = 0;
+				if (normalize(title) === terms.join(' ')) boost += 4;
+				else if (titleMatches) boost += 3;
+				if (matchingSections.some((section) => textMatchesAllTerms(section.title, terms))) boost += 2;
+				else if (matchingSections.length > 0) boost += 1;
+				// Pages with several matching sections are usually more relevant
+				// than a page with a single passing mention.
+				boost += Math.min(matchingSections.length, 4) * 0.5;
+
+				const seenSubTitles = new Set<string>();
+				const subResults = matchingSections
+					.filter((section) => section.url !== data.url || section.title !== title)
+					.filter((section) => {
+						const key = normalize(section.title);
+						if (seenSubTitles.has(key)) return false;
+						seenSubTitles.add(key);
+						return true;
+					})
+					.slice(0, MAX_SUB_RESULTS)
+					.map((section) => ({
+						title: section.title || title,
+						url: section.url,
+						excerptHtml: snippet(section.words, terms)
+					}));
+				if (subResults.length === 0 && data.excerpt) {
+					// Pagefind excerpts are HTML with matched terms already marked.
+					subResults.push({ title, url: data.url, excerptHtml: data.excerpt });
+				}
+				return { title, url: data.url, boost, order, subResults };
+			};
+
+			const renderResults = (results: DisplayResult[], query: string) => {
+				if (results.length === 0) {
+					status.textContent = `No results for ${query}`;
+					resultsEl.innerHTML = '';
+					return;
+				}
+				status.textContent = `${results.length} ${results.length === 1 ? 'result' : 'results'} for ${query}`;
+				resultsEl.innerHTML = results
+					.map(
+						(result) => `<article class="search-result">
+							<a class="search-result-title" href="${escapeHtml(formatURL(result.url))}">${escapeHtml(result.title)}</a>
+							${result.subResults
+								.map(
+									(sub) => `<div class="search-sub-result">
+										<a href="${escapeHtml(formatURL(sub.url))}">${escapeHtml(sub.title)}</a>
+										<p>${sub.excerptHtml}</p>
+									</div>`
+								)
+								.join('')}
+						</article>`
+					)
+					.join('');
+			};
+
+			let searchToken = 0;
+			let debounce: ReturnType<typeof setTimeout> | undefined;
+
+			const runSearch = async (rawQuery: string) => {
+				const token = ++searchToken;
+				const query = rawQuery.trim();
+				const terms = queryTerms(query);
+				if (!query || terms.length === 0) {
+					status.textContent = '';
+					resultsEl.innerHTML = '';
+					return;
+				}
+				status.textContent = `Searching for ${query}…`;
+				await loadPagefind();
+				if (token !== searchToken) return;
+				if (!pagefind) {
+					status.textContent = 'Search is unavailable right now.';
+					return;
+				}
+
+				// Multi-word queries try the exact phrase first; Pagefind only
+				// matches a phrase when the query is quoted. If the phrase finds
+				// nothing, fall back to requiring every term in the same section
+				// (enforced in `toDisplayResult`), instead of Pagefind's default
+				// of matching terms anywhere on the page.
+				const isMultiWord = terms.length > 1 && !query.startsWith('"');
+				let search = isMultiWord ? await pagefind.search(`"${query.replaceAll('"', '')}"`) : null;
+				const exactPhrase = Boolean(search && search.results.length > 0);
+				if (!exactPhrase) {
+					search = await pagefind.search(query);
+				}
+				if (token !== searchToken || !search) return;
+
+				const candidates = await Promise.all(
+					search.results.slice(0, MAX_CANDIDATES).map((result: { data: () => Promise<PagefindResultData> }) =>
+						result.data().catch(() => null)
+					)
+				);
+				if (token !== searchToken) return;
+
+				const display = candidates
+					.map((data, i) => (data ? toDisplayResult(data, terms, i, exactPhrase) : null))
+					.filter((result): result is DisplayResult => result !== null)
+					.sort((a, b) => b.boost - a.boost || a.order - b.order)
+					.slice(0, MAX_RESULTS);
+				renderResults(display, query);
+			};
+
+			input.addEventListener('input', () => {
+				clearBtn.hidden = !input.value;
+				renderSuggestions(input.value);
+				clearTimeout(debounce);
+				debounce = setTimeout(() => void runSearch(input.value), 150);
+			});
+
+			input.addEventListener('keydown', (event) => {
+				if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+					if (currentSuggestions.length === 0) return;
+					event.preventDefault();
+					const delta = event.key === 'ArrowDown' ? 1 : -1;
+					const next =
+						activeSuggestion < 0
+							? delta > 0
+								? 0
+								: currentSuggestions.length - 1
+							: (activeSuggestion + delta + currentSuggestions.length) % currentSuggestions.length;
+					setActiveSuggestion(next);
+				} else if (event.key === 'Enter') {
+					event.preventDefault();
+					const suggestion = currentSuggestions[activeSuggestion];
+					if (suggestion) window.location.href = formatURL(suggestion.u);
+				}
+			});
+
+			clearBtn.addEventListener('click', () => {
+				input.value = '';
+				clearBtn.hidden = true;
+				renderSuggestions('');
+				void runSearch('');
+				input.focus();
+			});
+
+			this.querySelector('.search-form')?.addEventListener('submit', (event) => event.preventDefault());
+
+			// Preload the search index when idle, like the default component, so
+			// the first keystroke is not blocked on downloading it.
+			const onIdle = window.requestIdleCallback || ((cb: () => void) => setTimeout(cb, 1));
+			onIdle(() => void loadPagefind());
+		}
+	}
+	customElements.define('site-search', SiteSearch);
+</script>
+
+<style>
+	@layer starlight.core {
+		site-search {
+			display: contents;
+		}
+		button[data-open-modal] {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			border: 0;
+			background-color: transparent;
+			color: var(--sl-color-gray-1);
+			cursor: pointer;
+			height: 2.5rem;
+			font-size: var(--sl-text-xl);
+		}
+
+		@media (min-width: 50rem) {
+			button[data-open-modal] {
+				border: 1px solid var(--sl-color-gray-5);
+				border-radius: 0.5rem;
+				padding-inline-start: 0.75rem;
+				padding-inline-end: 0.5rem;
+				background-color: var(--sl-color-black);
+				color: var(--sl-color-gray-2);
+				font-size: var(--sl-text-sm);
+				width: 100%;
+				max-width: 22rem;
+			}
+			button[data-open-modal]:hover {
+				border-color: var(--sl-color-gray-2);
+				color: var(--sl-color-white);
+			}
+
+			button[data-open-modal] > :last-child {
+				margin-inline-start: auto;
+			}
+		}
+
+		button > kbd {
+			border-radius: 0.25rem;
+			font-size: var(--sl-text-2xs);
+			gap: 0.25em;
+			padding-inline: 0.375rem;
+			background-color: var(--sl-color-gray-6);
+		}
+
+		kbd {
+			font-family: var(--__sl-font);
+		}
+
+		dialog {
+			margin: 0;
+			background-color: var(--sl-color-gray-6);
+			border: 1px solid var(--sl-color-gray-5);
+			width: 100%;
+			max-width: 100%;
+			height: 100%;
+			max-height: 100%;
+			box-shadow: var(--sl-shadow-lg);
+		}
+		dialog[open] {
+			display: flex;
+		}
+
+		dialog::backdrop {
+			background-color: var(--sl-color-backdrop-overlay);
+			-webkit-backdrop-filter: blur(0.25rem);
+			backdrop-filter: blur(0.25rem);
+		}
+
+		.dialog-frame {
+			position: relative;
+			overflow: auto;
+			flex-direction: column;
+			flex-grow: 1;
+			gap: 1rem;
+			padding: 1rem;
+		}
+
+		button[data-close-modal] {
+			position: absolute;
+			z-index: 1;
+			align-self: flex-end;
+			height: 4rem;
+			padding: 0.25rem;
+			border: 0;
+			background: transparent;
+			cursor: pointer;
+			color: var(--sl-color-text-accent);
+		}
+
+		.search-container {
+			--sl-search-cancel-space: 5rem;
+			font-family: var(--__sl-font);
+		}
+
+		.search-form {
+			position: relative;
+			display: flex;
+			align-items: center;
+		}
+
+		.search-input {
+			width: calc(100% - var(--sl-search-cancel-space));
+			height: 4rem;
+			padding: 0 3.5rem 0 1rem;
+			border: 1px solid var(--sl-color-gray-5);
+			border-radius: 0.5rem;
+			background-color: var(--sl-color-black);
+			color: var(--sl-color-white);
+			font-size: 1.25rem;
+			font-weight: 400;
+		}
+		.search-input::placeholder {
+			color: var(--sl-color-gray-3);
+			opacity: 1;
+		}
+		.search-input:focus {
+			outline: none;
+			border-color: var(--sl-color-accent);
+		}
+
+		.search-clear {
+			position: absolute;
+			inset-inline-end: calc(var(--sl-search-cancel-space) + 0.5rem);
+			width: 2.5rem;
+			height: 2.5rem;
+			border: 0;
+			border-radius: 0.25rem;
+			background: transparent;
+			color: var(--sl-color-text-accent);
+			font-size: 1.5rem;
+			line-height: 1;
+			cursor: pointer;
+		}
+		.search-clear:focus {
+			outline: 1px solid var(--sl-color-accent);
+		}
+
+		.search-section-label {
+			margin: 1rem 0 0.5rem;
+			color: var(--sl-color-gray-3);
+			font-size: var(--sl-text-sm);
+			font-weight: 600;
+			text-transform: uppercase;
+			letter-spacing: 0.05em;
+		}
+
+		.search-suggestions ul {
+			margin: 0;
+			padding: 0;
+			list-style: none;
+			border: 1px solid var(--sl-color-gray-5);
+			border-radius: 0.5rem;
+			background-color: var(--sl-color-black);
+			overflow: hidden;
+		}
+
+		.search-suggestions li a {
+			display: flex;
+			align-items: baseline;
+			gap: 0.75rem;
+			padding: 0.625rem 1rem;
+			color: var(--sl-color-white);
+			text-decoration: none;
+		}
+		.search-suggestions li.active a,
+		.search-suggestions li a:hover {
+			background-color: var(--sl-color-accent-low);
+			outline: 1px solid var(--sl-color-accent-high);
+			outline-offset: -1px;
+		}
+
+		.suggestion-parent {
+			color: var(--sl-color-gray-3);
+			font-size: var(--sl-text-sm);
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.search-status {
+			margin: 1rem 0 0;
+			color: var(--sl-color-gray-3);
+			font-size: var(--sl-text-sm);
+			font-weight: 600;
+		}
+		.search-status:empty {
+			margin: 0;
+		}
+
+		.search-results {
+			display: flex;
+			flex-direction: column;
+			gap: 1.25rem;
+			margin-top: 0.75rem;
+		}
+
+		.search-result {
+			border-radius: 0.5rem;
+			background-color: var(--sl-color-black);
+			overflow: hidden;
+		}
+
+		.search-result-title {
+			display: block;
+			padding: 0.9375rem 1.25rem;
+			color: var(--sl-color-white);
+			font-size: 1.125rem;
+			font-weight: 600;
+			text-decoration: none;
+		}
+		.search-result-title:hover,
+		.search-result-title:focus-visible {
+			outline: 1px solid var(--sl-color-accent-high);
+			outline-offset: -1px;
+		}
+
+		.search-sub-result {
+			position: relative;
+			padding: 0.625rem 1.25rem 0.625rem 3.75rem;
+			border-top: 1px solid var(--sl-color-gray-6);
+		}
+		.search-sub-result::before {
+			content: '';
+			position: absolute;
+			inset-block: 0;
+			inset-inline-start: 1.875rem;
+			width: 1.25rem;
+			background: var(--sl-color-gray-4);
+			-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='currentColor' stroke-linecap='round' viewBox='0 0 16 1000' preserveAspectRatio='xMinYMin slice'%3E%3Cpath d='M8 0v1000m6-988H8'/%3E%3C/svg%3E")
+				0% 0% / 100% no-repeat;
+			mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='currentColor' stroke-linecap='round' viewBox='0 0 16 1000' preserveAspectRatio='xMinYMin slice'%3E%3Cpath d='M8 0v1000m6-988H8'/%3E%3C/svg%3E")
+				0% 0% / 100% no-repeat;
+		}
+		.search-sub-result:last-child::before {
+			-webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 16 16'%3E%3Cpath d='M8 0v12m6 0H8'/%3E%3C/svg%3E");
+			mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 16 16'%3E%3Cpath d='M8 0v12m6 0H8'/%3E%3C/svg%3E");
+		}
+		.search-sub-result:hover,
+		.search-sub-result:focus-within {
+			outline: 1px solid var(--sl-color-accent-high);
+			outline-offset: -1px;
+		}
+
+		.search-sub-result a {
+			color: var(--sl-color-white);
+			font-weight: 600;
+			text-decoration: none;
+		}
+		.search-sub-result a::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+		}
+
+		.search-sub-result p {
+			margin: 0.25rem 0 0;
+			color: var(--sl-color-gray-2);
+			overflow-wrap: anywhere;
+		}
+
+		.search-container mark {
+			color: var(--sl-color-white);
+			background-color: transparent;
+			font-weight: 700;
+		}
+
+		@media (min-width: 50rem) {
+			.search-container {
+				--sl-search-cancel-space: 0px;
+			}
+
+			dialog {
+				margin: 4rem auto auto;
+				border-radius: 0.5rem;
+				width: 90%;
+				max-width: 40rem;
+				height: max-content;
+				min-height: 15rem;
+				max-height: calc(100% - 8rem);
+			}
+
+			.dialog-frame {
+				padding: 1.5rem;
+			}
+		}
+	}
+</style>
+
+<style is:global>
+	@layer starlight.core {
+		[data-search-modal-open] {
+			overflow: hidden;
+		}
+	}
+</style>

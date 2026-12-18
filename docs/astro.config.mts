@@ -106,7 +106,16 @@ export default defineConfig({
 			],
 			components: {
 				Footer: './src/components/Footer.astro',
-				Header: './src/components/Header.astro'
+				Header: './src/components/Header.astro',
+				Search: './src/components/Search.astro'
+			},
+			pagefind: {
+				ranking: {
+					// Boost matches in the page title (default weight is 5) so a
+					// page named after the search term outranks pages that merely
+					// mention it.
+					metaWeights: { title: 8 }
+				}
 			},
 			title: 'Oldschool.gg Wiki',
 			favicon: 'favicon.ico',
