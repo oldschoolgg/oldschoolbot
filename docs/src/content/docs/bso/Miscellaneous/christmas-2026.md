@@ -12,7 +12,15 @@ The Christmas 2026 event runs from 3 December 2026. Snow can be gathered until 2
 
 ## Gathering Snow
 
-Your minion gathers snow on trips, averaging about 7 snow per hour of trip time. Only the first **10 hours of trips per day** count towards snow (the quota resets at 00:00 GMT). Trips also have a chance of finding a [[Snowy mystery box]] — about 1 per 50 hours of trips.
+Your minion gathers snow on trips: 3 rolls per minute of trip time at 1/25
+each, averaging **7.2 snow per hour**. Only the first **10 hours of trips
+per day** count towards snow (the quota resets at 00:00 GMT). Snow stops
+being gathered after 27 December.
+
+Trips also roll for a [[Snowy mystery box]] at **1/3,000 per minute of trip
+time** (about 1 per 50 hours on average). This roll is not limited by the
+daily snow quota. (A tame fed a Wintertoad separately finds Snowy mystery
+boxes at about 1 per 60 hours — that is a different roll.)
 
 ## Daily Rewards
 
@@ -20,7 +28,9 @@ Claim a reward every day with [[/christmas daily]]. The twelve daily rewards, in
 
 ## Shared Goals
 
-The whole server gathers snow together. Reaching each shared total unlocks a reward you can claim with [[/christmas claim]]:
+The whole server gathers snow together. These are all of the shared goals
+in the event: reaching each shared total unlocks a reward you can claim
+with [[/christmas claim]]:
 
 | Shared snow | Reward |
 | ----------- | ------ |
@@ -33,7 +43,13 @@ You need to have gathered at least 1 snow yourself to be eligible for shared rew
 
 ## Ornaments and Tinsel
 
-At **500 personal snow**, crafting with [[/craft]] can give you tree ornaments. With Zak equipped, the ornaments may be shattered instead — try again in 2 days. At **750 personal snow**, fletching with [[/fletch]] can give you tinsel; with Zippy equipped it may become tangled tinsel instead — try again in 24 hours.
+At **500 personal snow**, your next [[/craft]] command gives you tree
+ornaments — this is guaranteed, not a random roll. With Zak as your pet,
+the ornaments are shattered instead; you can claim again after 2 days
+(and will get shattered ornaments again if Zak is still your pet). At
+**750 personal snow**, your next [[/fletch]] command likewise guarantees
+tinsel; with Zippy equipped it becomes tangled tinsel instead, and you can
+claim again after 24 hours.
 
 ## Winter Solstice Tree
 
@@ -41,8 +57,25 @@ Assemble the tree with [[/christmas assemble]] using a Solstice tree stand, a So
 
 ## The Solstice Tree Hunt
 
-With at least 250 personal snow, chopping a normal **Tree** with [[/chop]] sometimes starts a search for the perfect Solstice tree instead of a normal trip. If you have an Inferno adze equipped (or proc the Superior Inferno Adze invention), you will burn the tree instead — and receive [[Holly ash]]. The forest then needs time to recover before you can find another: recovery starts at 48 hours and doubles after every burn.
+With at least 250 personal snow, chopping a normal **Tree** with [[/chop]]
+starts a 30–59 second search for the perfect Solstice tree instead of a
+normal trip, and guarantees the Solstice tree when it finishes. If you have
+an Inferno adze equipped (or proc the Superior Inferno Adze invention), you
+will burn the tree instead — and receive [[Holly ash]]. The forest then
+needs time to recover before you can search again: recovery is 48 hours
+after the first burn and doubles after every further burn (96 hours,
+192 hours, and so on).
 
 ## Snowy Mystery Box
 
-Opening a [[Snowy mystery box]] can give Gingerbread cookies, North Wind in a Jar, Santa's Unpaid Invoice, Broken toy soldier, a Christmas mystery box, and tertiary chances at the pets Slaybella, Shellock Holmes and Gobbles.
+Opening a [[Snowy mystery box]] gives one main item: Gingerbread cookies,
+North Wind in a Jar, Santa's Unpaid Invoice, or Broken toy soldier
+(1/5 each), or — at 1/5 instead of a main item — a tester gift table roll.
+Tertiary rolls on top: **Christmas mystery box 1/50**, and a pet roll at
+1/25 that gives **Slaybella (1/75 overall)**, **Shellock Holmes
+(1/150 overall)**, or **Gobbles (1/50 overall)**.
+
+Opening a **Christmas mystery box** gives one of Gingerbread cookies,
+North Wind in a Jar, Santa's Unpaid Invoice, or Broken toy soldier
+(equal chance), with a tertiary 1/5 pet roll split evenly between
+**Slaybella (1/10 overall)** and **Shellock Holmes (1/10 overall)**.

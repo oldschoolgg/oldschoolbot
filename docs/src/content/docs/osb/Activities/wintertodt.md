@@ -24,9 +24,25 @@ While optional, it is highly advised to equip **at least 4 pieces** of [warm clo
 
 Fighting the Wintertodt provides item rewards scaled to your [[woodcutting]], [[mining]], [[fishing]], [[farming]], [[crafting]], and [[herblore]] levels. You can obtain all regular uniques at the same rate as in the real game.
 
-- You will receive the Pyro pieces in the following order: Garb > Hood > Robe > Boots.
+- You will receive the Pyro pieces in the following order: Garb > Hood > Robe > Boots. The piece given is always a least-owned piece in that order, including duplicates after a full set.
 - If you own 3 pairs of [[warm gloves]] and roll a 4th or more, you will receive a [[Magic seed]] instead.
-- If you own 3 [[bruma torch]] and roll a 4th or more, you will receive a [[Torstol seed]] instead.
+- If you own 3 [[bruma torch]] and roll a 4th or more, you will receive 2–3 [[Torstol seed]] instead.
+
+### Unique rates (per reward roll)
+
+Each kill awards 420–850 points (average ~621), giving 1–3 reward rolls
+(average ~2.24; rolls = 1 + points/500, with the fractional part as a
+chance of an extra roll). Per roll, uniques are checked in order and at
+most one is received:
+
+| Unique | Rate per roll |
+| --- | ---: |
+| Dragon axe | 1/10,000 |
+| Phoenix (pet) | ~1/5,000 (1/333 at 200m Firemaking XP) |
+| Tome of fire | ~1/1,000 |
+| Warm gloves | ~1/150 |
+| Bruma torch | ~1/151 |
+| Pyromancer piece | ~1/152 |
 
 ### Phoenix Pet
 

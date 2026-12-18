@@ -51,9 +51,11 @@ Use the best possible mage gear. Virtus is the best option besides Gorajan Occul
 
 | **Unique Drop Table**     | **Drop Rate** |
 | ------------------------- | ------------- |
-| Magus scroll              | 1/350         |
-| Voidling                  | 1/500         |
-| Tattered robes of vasa    | 1/350         |
 | Magical artifact          | 1/9           |
-| Jar of magic              | 1/1000        |
+| Mystery box               | 1/15          |
+| Rare drop table           | 1/16          |
 | Clue scroll (grandmaster) | 1/19          |
+| Magus scroll              | 1/350         |
+| Tattered robes of vasa    | 1/350         |
+| Voidling                  | 1/500 (base rate; ×1.5 rarer per Voidling in your collection log) |
+| Jar of magic              | 1/1000        |

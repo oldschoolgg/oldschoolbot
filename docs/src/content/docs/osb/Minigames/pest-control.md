@@ -25,11 +25,13 @@ To start a game, use: [[/minigames pest_control start]]
 - 6% boost for Fire cape/Infernal cape
 - 5% boost for Amulet of fury/torture
 - 4% boost for Barrows/Ferocious gloves
-- 1 extra point per game for completion of Easy combat achievments
-- 2 extra points per game for completion of Medium combat achievments
-- 3 extra points per game for completion of Hard combat achievments
+- +1 point per game for each Combat Achievement tier completed (Easy, Medium
+  and Hard stack, for up to +3 points per game)
 
 ## Rewards (Equipment)
+
+There are no random drops or pet — points are guaranteed every game and all
+rewards are bought with them.
 
 You can spend your Commendation Points with the following command:
 

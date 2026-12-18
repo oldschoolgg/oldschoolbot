@@ -14,6 +14,29 @@ Yama drops [[Dossier]], [[Forgotten lockbox]], [[Oathplate shards]], [[Soulflame
 
 Use [[/use item\:Rite of vile transference]] to unlock its PvM boosts.
 
+## Drop Rates
+
+Each kill rolls down this list in order — the first successful roll is your drop, so the effective rates are slightly lower than the nominal rolls:
+
+| Drop | Roll | Effective rate per kill |
+| --- | --- | --- |
+| Unique (see below) | 1/120 | 1/120 |
+| [[Dossier]] | 1/12 | ~1/12.1 (8.3%) |
+| [[Forgotten lockbox]] | 1/30 | ~1/33.0 (3.0%) |
+| 12x [[Oathplate shards]] | 1/15 | ~1/17.1 (5.9%) |
+| Standard drop table | — | ~82.0% |
+
+Uniques are weighted: [[Soulflame horn]] 2/5 of uniques (1/300 per kill), and each Oathplate piece ([[Oathplate helm]], [[Oathplate chest]], [[Oathplate legs]]) 1/5 of uniques (1/600 per kill).
+
+Independent of the above, every kill also rolls:
+
+- [[Yami]] pet: 1/2,500
+- [[Clue scroll (elite)]]: 1/66
+
+Notable standard-table drops (only rolled on the ~82% of kills that reach the standard table): [[Barrel of demonic tallow (full)]] is 5/78 of standard drops (~1/19 per kill), and 6x [[Chasm teleport scroll]] is 4/78 (~1/23.8 per kill).
+
+Opening a [[Dossier]] gives [[Rite of vile transference]] at 116/1,740 = 1/15 per Dossier (before the 100 KC guarantee described above). Opening a [[Forgotten lockbox]] gives each Oathplate piece at 1/403 per lockbox.
+
 ## Rite of Vile Transference
 
 Rite of Vile Transference boosts the following monsters. These are the maximum boosts; the actual boost requires [[magic:80]] and enough Death Charge runes, and can scale down if fewer Death Charge casts fit into the trip.

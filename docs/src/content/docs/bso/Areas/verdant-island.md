@@ -66,7 +66,9 @@ The five gathering categories accumulate resources passively, capping at **24 ho
 
 ## Upgrade Costs
 
-Coins are required at every tier.
+Coins are required at every tier. **Costs below are rounded** (e.g. `1.8k`,
+`3.5k`), so the totals are approximate, not exact — check [[/island view]]
+for the exact amounts.
 
 ### Warcamp Fortifications
 
@@ -455,9 +457,9 @@ A group mass encounter ([[/mass]]) where players fight Orym and Orrodil simultan
 
 ### The Archon
 
-A solo boss that can spawn at the end of any eligible trip lasting at least 10 minutes (all Verdant Island monsters, Brimstone Distillery, Construction Contracts, Ancient Mycology, Archaic Mining, Gemstone Fishing). The chance scales with trip length — about 1/20 on a 30-minute trip, or 1/10 if you have [[Archibald]] equipped. A button prompt appears to begin the encounter.
+A solo boss that can spawn at the end of any eligible trip lasting at least 10 minutes (all Verdant Island monsters, Brimstone Distillery, Construction Contracts, Ancient Mycology, Archaic Mining, Gemstone Fishing). The chance scales with trip length: each minute of the trip rolls 1/(600 ÷ (minutes/30)^1.25), which works out to about 1/20.5 on a 30-minute trip, or about 1/10.5 if you have [[Archibald]] equipped (the denominator is halved). A button prompt appears to begin the encounter.
 
-**Archibald** is a pet obtainable from Archon kills (around 1/4000 at tier 1, 1/3000 at tier 2 or 1/2000 at tier 3). While equipped, Archibald doubles your Archon loot and doubles your chance of an Archon spawning. An [[Archon relic]] can instead be consumed with [[/use item\:Archon relic]] to summon an Archon immediately.
+**Archibald** is a pet obtainable from Archon kills (1/4000 at tier 1, 1/3000 at tier 2 or 1/2000 at tier 3, before any unique-rate bonus). While equipped, Archibald doubles your Archon loot and doubles your chance of an Archon spawning. An [[Archon relic]] can instead be consumed with [[/use item\:Archon relic]] to summon an Archon immediately.
 
 **Requires Archon Sanctum I to be completed before the Archon can be fought.**
 
@@ -484,13 +486,14 @@ Gear score is calculated across all three combat setups: Ranged (50% weight), Me
 | Reward                              | Rate                                          |
 | ----------------------------------- | --------------------------------------------- |
 | Prismare ring (u)                   | 1/600 (T1), 1/400 (T2), 1/200 (T3)           |
+| Archon's ichor                      | 1/1,500 (T1), 1/1,250 (T2), 1/750 (T3)       |
 | Empyrean shards                     | 2–5 (T1), 4–10 (T2), 6–15 (T3) + bonus rolls |
 | Elder scroll piece                  | 1/100 (T1), 1/75 (T2), 1/50 (T3)             |
 | Elder sigil fragment (random 1–3)   | 1/50 (T1), 1/35 (T2), 1/20 (T3)              |
 | Coins                               | 50k–200k (T1), 500k–2M (T2), 5M–20M (T3)     |
 | Elder logs, Elder rune, Elder plank | Various amounts by tier                       |
 
-Archon Sanctum upgrades provide up to **+50% regular loot** at T5. Uniques are unaffected.
+Archon Sanctum upgrades provide up to **+50% regular loot** at T5 (T2 +10%, T3 +20%, T4 +35%), and also improve unique rates: the Prismare ring (u), Archon's ichor and Archibald denominators are divided by 1 + the unique bonus (T2 +10%, T3 +30%, T4 +60%, T5 +100%, before assignment modifiers).
 
 ## Minigames
 
@@ -510,7 +513,7 @@ Super Restore, Saradomin Brew and Super Combat Potion use matching unfinished po
 - Full Graceful: improves bad quality rolls (minimum floor of 20)
 - Settlement Infrastructure upgrade: % better rewards
 
-**Pet:** Sedryn, rare chance per trip
+**Pet:** Sedryn — one roll per trip at 1/(100,000 ÷ distillations), i.e. about 1/100,000 per distillation
 
 #### Recipes
 
@@ -549,7 +552,7 @@ A Construction minigame where players fulfill client building contracts. Start a
 - Dwarven greathammer: 10% faster
 - Settlement Infrastructure upgrade: % better rewards
 
-**Pet:** Bamyr, rare chance per trip
+**Pet:** Bamyr — one roll per trip at 1/(100,000 ÷ contracts), i.e. about 1/100,000 per contract
 
 #### Contracts
 
@@ -602,7 +605,7 @@ A Fishing activity where players catch gemscales. The best available tier is wei
 
 A Mining activity with two variants via [[/mine]].
 
-**Dragonbone Mining**: mines dragon-type bones, providing Mining XP and **50% of that XP as bonus Prayer XP** per ore. Primordial heartstrings and Primordial spines have a 1/5000 chance per action. Mining master cape doubles all loot.
+**Dragonbone Mining**: mines dragon-type bones, providing Mining XP and **50% of that XP as bonus Prayer XP** per ore. Primordial heartstrings and Primordial spines each have a **1/35,000 chance per action** (rolled independently). Mining master cape doubles all loot.
 
 | Ore                   | Level | Mining XP | Prayer XP | Time (s) |
 | --------------------- | ----- | --------- | --------- | -------- |

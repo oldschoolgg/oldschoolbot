@@ -38,6 +38,41 @@ See [How does 'BiS gear' work?](https://wiki.oldschool.gg/bso/monsters/raids/rea
 
 <figure><figcaption>Melee</figcaption></figure>
 
+## Drop Rates
+
+Unique chance is based on team points: **1% per 8,675 team points**, capped at
+65.71% (570,000 points) per roll. Points above the cap roll for a second (and
+third) unique. The unique goes to a team member weighted by personal points.
+
+| Unique Drop               | Share of unique rolls |
+| ------------------------- | --------------------- |
+| Dexterous prayer scroll   | 20/69 (29.0%) |
+| Arcane prayer scroll      | 20/69 (29.0%) |
+| Twisted buckler           | 4/69 (5.8%)   |
+| Dragon hunter crossbow    | 4/69 (5.8%)   |
+| Dinh's bulwark            | 3/69 (4.3%)   |
+| Ancestral hat             | 3/69 (4.3%)   |
+| Ancestral robe top        | 3/69 (4.3%)   |
+| Ancestral robe bottom     | 3/69 (4.3%)   |
+| Dragon claws              | 3/69 (4.3%)   |
+| Elder maul                | 2/69 (2.9%)   |
+| Kodai insignia            | 2/69 (2.9%)   |
+| Twisted bow               | 2/69 (2.9%)   |
+| Olmlet                    | 1/53 per unique received |
+| Ancient tablet            | 1/10 (if eligible) |
+| Clue scroll (elite)       | 1/12 (non-unique recipients) |
+| Metamorphic dust          | 1/400 (Challenge Mode, dust-eligible time) |
+| Twisted ancestral colour kit | 1/75 (Challenge Mode, dust-eligible time) |
+| Metamorph pet             | 1/50 (Challenge Mode, requires Metamorphic dust owned or in loot; gives an unowned metamorph) |
+| Onyx                      | ~1/70 for the team |
+| Clue scroll (grandmaster) | 1/140 per player |
+| Steve                     | 1/300 per player (base rate; ×1.5 rarer per Steve in your collection log) |
+| Takon                     | 1/600 per player (base rate; ×1.5 rarer per Takon in your collection log) |
+
+Each trip, each player also has a 1/10 chance to "naturally double" their CoX
+loot for the whole trip, and receives a mystery box roll at the end of the trip
+if they do.
+
 ## Supplies
 
 For teams for 2+, here are the supply costs of brews, restores, and stamina potions:

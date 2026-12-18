@@ -40,4 +40,18 @@ Your minion will work alongside others in the background, but it is a solo activ
 - **Zalcano shard** – Dragon pickaxe ornament kit
   - [[/create item\:Dragon pickaxe (or)]]
 
+#### Drop rates (per kill)
+
+| Reward | Rate |
+| --- | ---: |
+| Crystal tool seed | 1/200 |
+| Uncut onyx | 1/8,000 (1/40 roll inside the tool seed drop) |
+| Zalcano shard | 1/1,125 |
+| Smolcano (pet) | 1/2,250 |
+| Crystal shards | 2 guaranteed (3 if MVP) |
+| Infernal ashes | 1 guaranteed if MVP |
+
+You also receive one non-unique drop (runes, ores, bars, gems) per kill,
+with quantity scaled by your performance. All unique rolls are independent.
+
 For additional info, see: [Zalcano on OSRS Wiki](https://oldschool.runescape.wiki/w/Zalcano)

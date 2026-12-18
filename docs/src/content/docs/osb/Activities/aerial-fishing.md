@@ -6,6 +6,18 @@ Aerial Fishing is a [[fishing]] and [[hunter]] activity requiring [[hunter: 35]]
 
 You can start Aerial Fishing with [[/activities aerial_fishing]].
 
+## Drop rates
+
+Per catch (any species):
+
+- **Golden tench:** 1/20,000. (Sellable for 100 Molch pearls.)
+- **Molch pearl:** scales with your Fishing and Hunter levels, from 1/100
+  per catch at minimum levels (43 Fishing / 35 Hunter) to 1/75 per catch at
+  99/99.
+- **Heron (pet):** rolls at roughly 1/636,833 per catch, improving slightly
+  with Fishing level (15× better at 200m Fishing XP). Clue scrolls roll at
+  the same base rate.
+
 ## Aerial Fishing Buyables
 
 | **Item**                  | **Pearl Cost**           |

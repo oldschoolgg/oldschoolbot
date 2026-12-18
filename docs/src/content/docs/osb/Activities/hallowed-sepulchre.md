@@ -60,7 +60,16 @@ The following items can be purchased with [[Hallowed mark]] by using the [[/buy]
 
 ## Mysterious Pages
 
-There are 5 pages in total, one for each floor. These pages are given at a 1/10 chance when completing a floor. You cannot get duplicates (unless you obtained more than one in the same trip you first obtained the page).
+There are 5 pages in total, one for each floor. These pages are given at a 1/10 chance per floor coffin, only until you own that floor's page. Duplicates are possible within one trip.
+
+## Marks, Pet and Ring of Endurance
+
+Hallowed marks per coffin by floor: 1 / 2–3 / 3–5 / 3–6 / 4–6 (13–21 per
+full lap, average 17), plus 8–10 from the Grand Coffin. The Giant squirrel
+pet rolls once per lap based on your highest floor completed: 1/35,000
+(floor 1), 1/16,000 (2), 1/8,000 (3), 1/4,000 (4), 1/2,000 (5). The Grand
+Coffin (floor 5, requires 84 Thieving or 92 Agility) gives Ring of
+endurance (uncharged) at 1/200 and Clue scroll (elite) at 1/30.
 
 ## Dark Graceful Set
 
@@ -81,7 +90,7 @@ The [[Strange old lockpick]] provides boosts to several places in the bot, namel
 | Floor 4   |     1/800     |
 | Floor 5   |     1/600     |
 
-- These rates are calculated **by chest**, not by floor. The number of chests on each floor can be found [here](https://oldschool.runescape.wiki/w/Coffin_(Hallowed_Sepulchre)#Locations) on the OSRS Wiki. This means that while doing the Hallowed Sepulchre at [[agility:92]], you will have an approximately 1/150 chance of receiving a [[Strange old lockpick]] each lap.
+- These rates are per coffin, and only **one coffin per floor per lap** is opened in the bot. This means a full floors 1–5 lap is approximately 1/200 for a [[Strange old lockpick]].
 
 ## Ring of Endurance
 

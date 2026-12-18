@@ -32,6 +32,13 @@ Note: The gloves are gorajan ranger and the boots are gorajan mage. You wil also
 
 | **Unique Drop Table** | **Drop Rate** |
 | --------------------- | ------------- |
+| Elder logs            | 1/6 (5–25, main table) |
+| Crystal acorn         | 1/15          |
+| Korulsi seed          | 1/25          |
+| Grand crystal acorn   | 1/35 (1–3)    |
 | Ent Hide              | 1/100         |
-| Mysterious seed       | 1/100         |
-| Tangleroot (any)      | 1/1200        |
+| Mysterious seed       | 1/120         |
+| Clue scroll (master)  | 1/150         |
+| Dead lumberjack (full set) | 1/300    |
+| Ivy seed              | 1/800         |
+| Tangleroot (any)      | 1/1200 (specific colour 1/7200) |

@@ -11,6 +11,7 @@ You can do it using: [[/activities inferno action:Start Inferno Trip emerged:tru
 - All the normal inferno requirements.
 - 102 Defence, 102 Magic, 100 Hitpoints, 107 Ranged, and 105 Prayer.
 - 20 Normal Inferno KC
+- You must have sacrificed an Infernal cape (on top of the Fire cape sacrifice for normal Inferno)
 - Elder Barrage runes (Elder runes, Blood runes, Death runes)
 - Heat res. brews and Heat res. restores; _When Zuk emerges from the lava, lava is splashed and thrown everywhere, which would melt any glass potions, you still need normal brews/restores for before this point though, the heat res is only for the final fight_
 - Hellfire bow, Dragon arrows and Hellfire arrows; _You need Dragon arrows for the pre-emerged stage, and Hellfire arrows for the final emerged fight. You equip the Dragon arrows, and keep the Hellfire arrows banked._
@@ -32,20 +33,24 @@ It is currently impossible to complete the Emerged Inferno in under 4 attempts. 
 - TzKal cape (Pre-Zuk: -5%, Zuk: -5%, Emerged Zuk: -10%)
 - 120 Defence (Emerged Zuk: -10%)
 - Divine spirit shield (Pre-Zuk: -12%, Emerged Zuk: -9%)
-- Gorajan outfits\* (Pre-Zuk: -3.5%, Zuk: -3.5%, Emerged Zuk: -8% )
+- Gorajan outfits\* (Emerged Zuk: -8% per outfit; the range and mage outfits also give Pre-Zuk: -3.5%, Zuk: -3.5%)
+- Empyrean outfit in melee (Emerged Zuk: -12%)
 
 **Speed Boosts**
 
 - TzKal cape (-5%)
 - Ignis ring(i) (-5%)
+- Searcrown band (-7%)
 - Dwarven warhammer (-7%) (Does not have to be equipped)
-- Gorajan outfits\* (-5%)
+- Dragon darts in your blowpipe (-3%)
+- Empyrean outfit in melee (-8%)
+- Gorajan outfits\* (-5% per outfit; note the extra Ancestral/Armadyl set speed boosts from normal Inferno do not apply on Emerged runs)
 
 _\*Boosts stack per outfit_
 
 ## **Rewards (All Are Untradeable)**
 
-- **TzKal-Zuk's skin:** Used to create the TzKal cape
+- **TzKal-Zuk's skin:** **Guaranteed on every Emerged completion.** Used to create the TzKal cape
 - **TzKal cape:** The new BiS melee cape, created with 1 TzKal-zuks skin, 20 onyx, 1 infernal cape, 1 abyssal cape. Gives boosts to various bosses/places.
 - **Head of TzKal-Zuk:** Used to craft the Infernal slayer helmet. (1/15)
 - **Infernal slayer helmet:** A new slayer helmet, with a +3% higher on-task boost. Created with 1 head of tzkal-zuk, 30 onyx, 1 black mask.
@@ -53,3 +58,4 @@ _\*Boosts stack per outfit_
 - **Infernal core:** Used to create the Infernal Bulwark, and more things planned. (1/10)
 - **Infernal Bulwark:** An upgraded and stronger version of the Dinhs Bulwark, the new BiS defensive weapon. Created using an infernal core, 5 onyx and a dinhs bulwark.
 - **Jal-MejJak:** The new pet! No use/perks (1/75 on task, 1/100)
+- You also receive the normal Inferno completion rewards (Infernal cape, Jal-nib-rek roll, Tokkul) on an Emerged completion.

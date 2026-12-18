@@ -37,3 +37,21 @@ The bot will randomly choose between a piece of jewellery to use every trip. If 
 - Games necklace - Consumed and not returned
 - Amulet of glory - Returned with no charges (a faster option is uncharging via [[/activities charge]])
 - Amulet of eternal glory - Returned with no harm done
+
+## Rewards
+
+Each delivery gives 1,000 Cooking XP. There is a 1/5 chance of receiving no
+tip at all; otherwise you roll the tip table. Effective rates per delivery
+(including the no-tip chance):
+
+| Tip | Rate per delivery |
+| --- | ---: |
+| Gnome scarf | 1/262.5 |
+| Gnome goggles | ~1/264 |
+| Mint cake | ~1/63 |
+| Grand seed pod | ~1/64 |
+| Snake charm | ~1/302 |
+| Gnomeball | ~1/66 |
+| Other tip (herbs, gems, runes, bolts, seeds, key halves, etc.) | remainder |
+
+Only one tip is received per delivery.

@@ -8,8 +8,8 @@ description: "BSO only content: Necromancer Kit, Shade Skull, Gary"
 | **Item**                                                                  | **Source**                                                            |
 | ------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | Necromancer Kit                                                           | 1/375 from any Gold key open                                          |
-| Shade Skull                                                               | 1/400 from any Gold key open                                          |
-| [Gary](/bso/custom-items/pets#meme-pets-and-no-perk-pets) (perkless pet) | 1/1200 × shade tier (Urium: 1/1200, Fiyr: 1/2400, Asyn: 1/3600, etc.) |
+| Shade Skull                                                               | 1/400 from any Gold key open (rolled only if the Necromancer Kit roll fails, so about 1/401 overall; the two cannot drop from the same key) |
+| [Gary](/bso/custom-items/pets#meme-pets-and-no-perk-pets) (perkless pet) | Per shade remains cremated, by shade tier: Urium 1/1,200, Fiyr 1/2,400, Asyn 1/3,600, Riyl 1/4,800, Phrin 1/6,000, Loar 1/7,200. At most one Gary per trip, and each Gary already in your collection log makes the next one rarer (denominator ×1.4 per Gary, capped at 10x). |
 
 ### Necromancer Kit
 

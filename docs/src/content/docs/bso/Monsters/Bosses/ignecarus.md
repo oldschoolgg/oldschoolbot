@@ -35,9 +35,11 @@ Ignecarus drops large quantities of metal bars, uncut gems, and rune items.
 - **Ignecarus dragonclaw** – Used with Dragon's fury, Twisted bow, Zaryte bow, and 3 Smouldering stones to create a [Hellfire Bow](/bso/custom-items/#hellfire-bow-&-arrows).
 - **Dragon egg** – Can be placed in a nursery to hatch into a [dragon tame](../../tames/igne-tame). Eggs are tradeable, but cannot be retrieved or traded once placed in a nursery.
 
-| Unique Drop               | Drop Rate |
-| ------------------------- | --------- |
-| Ignecarus dragonclaw      | 1/200     |
-| Ignis ring                | 1/300     |
-| Dragon egg                | 1/500     |
-| Clue scroll (grandmaster) | 1/13      |
+| Unique Drop               | Drop Rate       |
+| ------------------------- | --------------- |
+| Dragon bones              | Guaranteed      |
+| Ignecarus scales          | 3–12 guaranteed |
+| Clue scroll (grandmaster) | 1/13            |
+| Ignecarus dragonclaw      | 1/200           |
+| Ignis ring                | 1/300           |
+| Dragon egg                | 1/500           |

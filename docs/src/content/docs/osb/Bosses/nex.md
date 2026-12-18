@@ -2,7 +2,7 @@
 title: "Nex"
 ---
 
-Nex is a high-level boss found in the God Wars Dungeon. Nex can be killed in groups of up to 5 players, for a chance at unique drops such as [[Zaryte crossbow]], Torva armour pieces, and the [[Nexling]] pet. If you obtain damaged Torva items, you can use [[/create]] to repair them into usable gear.
+Nex is a high-level boss found in the God Wars Dungeon. Nex can be killed in groups of 1–10 players, for a chance at unique drops such as the [[Nihil horn]] (used to make the [[Zaryte crossbow]]), [[Zaryte vambraces]], Torva armour pieces, and the [[Nexling]] pet. If you obtain damaged Torva items, you can use [[/create]] to repair them into usable gear.
 
 To start a Nex mass, use [[/k name\:Nex]]. You can also kill Nex in a fake mass using [[/k name\:Nex solo\:True]].
 
@@ -28,3 +28,27 @@ To start a Nex mass, use [[/k name\:Nex]]. You can also kill Nex in a fake mass 
 - Offence and Defence boosts are based on your gear stats and Nex KC.
 
 ---
+
+## Drop Rates
+
+Nex parties can have 1–10 players. A solo trip is you plus 3 fake teammates (team of 4), and only you get loot rolls.
+
+Each kill, every surviving real team member rolls independently:
+
+- **Unique:** 1/43, then a second roll at your share of the team's contribution (your contribution ÷ total team contribution, as a %). The kill's MVP (chosen randomly, weighted by contribution) gets their share multiplied by 1.1 for this roll. With equal contribution in a team of n survivors, your unique chance per kill is approximately (1/43) × (1/n) × (1 + 0.1/n) — e.g. ~1/168 solo (team of 4), ~1/211 in a 5-man, ~1/426 in a 10-man. If fake teammates die, your share (and chance) goes up.
+- **[[Nexling]] pet:** same formula with 1/500 instead of 1/43 — e.g. ~1/1,951 solo with equal contribution.
+- **[[Clue scroll (elite)]]:** 1/48 per surviving member, not scaled by contribution.
+- **Non-unique loot:** one drop is rolled per kill and every surviving real member receives it (the MVP receives 10% more quantity, rounded down, plus [[Big bones]]). This roll also has a 1/25 chance of 1–20 [[Nihil shard]] and a 1/100 chance of a [[Rune sword]], shared by the whole team.
+
+If the unique roll succeeds, the item is weighted:
+
+| Item | Share of uniques |
+| --- | --- |
+| [[Zaryte vambraces]] | 3/12 |
+| [[Nihil horn]] | 2/12 |
+| [[Torva full helm (damaged)]] | 2/12 |
+| [[Torva platebody (damaged)]] | 2/12 |
+| [[Torva platelegs (damaged)]] | 2/12 |
+| [[Ancient hilt]] | 1/12 |
+
+Your contribution is based on your ranged gear and Nex KC, and is varied by ±10% each kill, so exact chances move around the values above. Members who die on a kill get no rolls for that kill.

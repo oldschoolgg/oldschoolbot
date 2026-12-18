@@ -20,7 +20,7 @@ One piece of bait is used per fish caught. The type of bait used is based on the
 
 ### Upgrades
 
-- **Crystal fishing rod:** Catches 1 extra fish per trip. Made with a contest rod and a crystal tool seed.
+- **Crystal fishing rod:** Catches 1 extra fish per trip, and increases max fish length by 5 cm while equipped. Made with a contest rod and a crystal tool seed.
 
   - [[/create item\:crystal fishing rod]]
 
@@ -38,6 +38,21 @@ One piece of bait is used per fish caught. The type of bait used is based on the
 
 ### Rewards
 
-- **Fishing outfit:** Four pieces of fishing gear obtained randomly. Only one of each can be obtained. No use.
-- **Golden fishing trophy:** Rare drop from high-quality trips. Only one can be obtained. No use.
-- **Tackle boxes:** See above; increase fish caught and extend fishing trip lengths.
+- **Tackle box:** 1/3 chance per trip (1/2 with a Fishing master cape
+  equipped) to receive the next tackle box in tier order that you meet the
+  Fishing level requirement for and don't already own.
+- **Fishing outfit:** A separate 1/3 chance per trip (1/2 with a Fishing
+  master cape equipped) to receive the next unowned piece, in the order
+  Fishing hat, Fishing jacket, Fishing waders, Fishing boots. No use.
+- **Golden fishing trophy:** Awarded if you don't already own one and any of
+  these happen: you catch a fish at least 80% of your maximum possible
+  length, it is your 100th Fishing Contest trip, or a 1/50 roll succeeds.
+  No use.
+- **Guaranteed loot:** Every trip also gives either a clue scroll table roll
+  or a mystery box roll (50/50).
+
+Fish caught per trip: 1 base, +1 for a Basic tackle box, +2 Standard,
++3 Professional, +4 Champion's (only your best tackle box counts), and +1
+for a Crystal fishing rod — up to 6 fish. The trip always takes about
+1 minute 41 seconds regardless of how many fish you catch, and uses one
+bait per fish. XP is based on your largest fish.

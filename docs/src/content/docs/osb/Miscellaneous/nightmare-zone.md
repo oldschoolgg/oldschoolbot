@@ -35,7 +35,7 @@ You will also receive a boost for the highest tier item in each category. It doe
 - **Gloves**
   - Ferocious gloves (5%), Barrows gloves (3%)
 - **Boots**
-  - Primordial boots (5%), Dragon boots (3%), Guardian boots (3%)
+  - Avernic treads variants (7%), Avernic treads / Primordial boots (5%), Dragon boots (3%), Guardian boots (3%)
 - **Ring**
   - Berserker ring (i) (5%), Brimstone ring (3%), Berserker ring (1%)
 
@@ -59,6 +59,17 @@ There are 2 strategies you can choose from: Experience or Points. They are fairl
 - With maximum boosts, you will receive around 120k xp/hr in your trained skill.
 - With maximum boosts, you will receive around 1.9m points/hr.
 
+### Points and XP per monster
+
+| Strategy | NMZ points | Trained-skill XP | Hitpoints XP |
+| --- | ---: | ---: | ---: |
+| Experience | 2,800 | 1,362 (split between trained styles) | ~453 |
+| Points | 14,000 | 908 (split between trained styles) | ~302 |
+
+Monsters take 2 minutes each before boosts; boosts reduce the time per
+monster, which is what raises points/XP per hour. There are no random drops
+or pet — all rewards are bought with points.
+
 ---
 
 ## Buyables
@@ -76,7 +87,7 @@ Use the following command to buy items: [[/minigames nmz buy item\:]]
 | Water rune        | 25         |
 | Earth rune        | 25         |
 | Fire rune         | 25         |
-| Rune essence      | 70         |
+| Pure essence      | 70         |
 | Vial of water     | 145        |
 
 ## Imbueables
@@ -100,3 +111,16 @@ Use the following command to imbue items:
 | Hydra slayer helmet     | 1,250,000  |
 | Salve amulet            | 800,000    |
 | Salve amulet (e)        | 800,000    |
+| Tztok slayer helmet     | 1,250,000  |
+| Vampyric slayer helmet  | 1,250,000  |
+| Tzkal slayer helmet     | 1,250,000  |
+| Ring of the gods        | 650,000    |
+| Berserker ring          | 650,000    |
+| Warrior ring            | 650,000    |
+| Archers ring            | 650,000    |
+| Seers ring              | 650,000    |
+| Tyrannical ring         | 650,000    |
+| Treasonous ring         | 650,000    |
+| Ring of suffering       | 725,000    |
+| Ring of suffering (r)   | 725,000    |
+| Granite ring            | 500,000    |
