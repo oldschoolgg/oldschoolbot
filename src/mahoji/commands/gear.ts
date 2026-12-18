@@ -113,7 +113,6 @@ export const gearCommand = defineCommand({
 							type: 'String',
 							name: 'pet',
 							description: 'The pet to swap to.',
-							required: true,
 							autocomplete: petBankAutocomplete
 						},
 						{
@@ -234,8 +233,11 @@ ${res
 		}
 		if (options.stats) return gearStatsCommand(user, options.stats.gear_setup);
 		if (options.pet?.change) {
-			if (options.pet.change.unequip) return unequipPet(user);
-			return swapPetCommand(user, options.pet.change.pet);
+			const { pet, unequip } = options.pet.change;
+			if (unequip && pet) return 'Choose either a pet to swap to, or unequip, not both.';
+			if (unequip) return unequipPet(user);
+			if (!pet) return 'Select a pet to swap to, or set unequip to unequip your current pet.';
+			return swapPetCommand(user, pet);
 		}
 		if (options.view) return gearViewCommand(user, options.view.setup, Boolean(options.view.text_format));
 		if (options.swap) {
