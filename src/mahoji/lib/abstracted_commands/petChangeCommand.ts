@@ -196,12 +196,18 @@ function recordMetamorphAttempts(userId: string, attempts: Map<number, number>, 
 
 async function preparePetChange(
 	user: MUser,
-	morph: string | undefined,
+	pet: string | undefined,
 	interaction: MInteraction,
 	fromButton = false
 ): Promise<PetChangeResult> {
 	const petId = user.user.minion_equippedPet;
 	if (!petId) return { message: "You don't have a pet equipped." };
+	if (
+		pet &&
+		!allPetIDs.some(id => String(id) === pet || stringMatches(Items.getOrThrow(id).name, pet))
+	) {
+		return { message: "That's not a pet." };
+	}
 	const variation = getPetVariation(petId);
 	if (!variation) {
 		return {
@@ -218,15 +224,8 @@ async function preparePetChange(
 		forms: getRandomPetForms(allTargets, selectedRareId),
 		selectedRareId
 	});
-	if (morph === 'random') {
-		const change = randomChange();
-		if (!canRollAnotherForm(change.forms, petId))
-			return { message: 'Your equipped pet has no free forms to roll.' };
-		return { randomChange: change };
-	}
-
 	const costNotice = variation.costNotice ? `\n\n${variation.costNotice}` : '';
-	if (!morph) {
+	if (!pet) {
 		const visibleTargets = targets.filter(target => !target.hidden);
 		const choices = visibleTargets.filter(target => target.canChoose).map(({ petId, name }) => ({ petId, name }));
 		let onTimeout: RandomPetChange | 'expired' | undefined;
@@ -259,7 +258,7 @@ async function preparePetChange(
 		};
 	}
 
-	const target = targets.find(target => String(target.petId) === morph || stringMatches(target.petName, morph));
+	const target = targets.find(target => String(target.petId) === pet || stringMatches(target.petName, pet));
 	if (!target) return { message: 'Your equipped pet cannot change to that form.' };
 	if (target.requirementFailure !== undefined) return { message: target.requirementFailure };
 	if (!target.canChoose) {
@@ -424,13 +423,13 @@ async function runRandomPetChange(
 
 export async function petChangeCommand(
 	user: MUser,
-	morph: string | undefined,
+	pet: string | undefined,
 	interaction: MInteraction,
 	rng: RNGProvider
 ) {
 	const buttonPrefix = `DYN_PET_CHANGE_${interaction.id}_`;
 	const originalPetId = user.user.minion_equippedPet;
-	let result = await preparePetChange(user, morph, interaction);
+	let result = await preparePetChange(user, pet, interaction);
 	let displayedChoices = false;
 
 	if (!result.randomChange && result.choices?.length) {

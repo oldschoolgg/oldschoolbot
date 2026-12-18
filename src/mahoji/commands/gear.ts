@@ -138,12 +138,13 @@ export const gearCommand = defineCommand({
 				{
 					type: 'Subcommand',
 					name: 'change',
-					description: 'Change your equipped petâ€™s appearance.',
+					description: 'Swap your equipped pet with a pet from your bank.',
 					options: [
 						{
 							type: 'String',
-							name: 'morph',
-							description: 'The appearance to change your pet to.',
+							name: 'pet',
+							description: 'The pet to swap to.',
+							required: true,
 							autocomplete: petMorphAutocomplete
 						}
 					]
@@ -262,7 +263,7 @@ ${res
 			return equipPet(user, options.pet.equip.pet);
 		}
 		if (options.pet?.unequip) return unequipPet(user);
-		if (options.pet?.change) return petChangeCommand(user, options.pet.change.morph, interaction, rng);
+		if (options.pet?.change) return petChangeCommand(user, options.pet.change.pet, interaction, rng);
 		if (options.view) return gearViewCommand(user, options.view.setup, Boolean(options.view.text_format));
 		if (options.swap) {
 			return gearSwapCommand(interaction, user, options.swap.setup_one, options.swap.setup_two);
