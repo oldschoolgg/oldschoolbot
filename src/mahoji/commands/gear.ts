@@ -236,7 +236,7 @@ ${res
 			const { pet, unequip } = options.pet.change;
 			if (unequip && pet) return 'Choose either a pet to swap to, or unequip, not both.';
 			if (unequip) return unequipPet(user);
-			if (!pet) return 'Select a pet to swap to, or set unequip to unequip your current pet.';
+			if (!pet) return "You didn't select an option.";
 			return swapPetCommand(user, pet);
 		}
 		if (options.view) return gearViewCommand(user, options.view.setup, Boolean(options.view.text_format));
