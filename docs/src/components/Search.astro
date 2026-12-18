@@ -874,5 +874,121 @@ if (project.trailingSlash === 'never') dataAttributes['data-strip-trailing-slash
 		[data-search-modal-open] {
 			overflow: hidden;
 		}
+
+		/*
+		 * Suggestions and results are rendered with innerHTML, so they do not
+		 * carry Astro's scoped-style attribute and the <style> block above
+		 * never matches them (they fell back to default blue links and yellow
+		 * <mark>). These global rules theme that dynamic content instead.
+		 */
+		.search-container .search-input::-webkit-search-cancel-button {
+			display: none;
+		}
+
+		.search-container .search-suggestions ul {
+			margin: 0;
+			padding: 0;
+			list-style: none;
+			border: 1px solid var(--sl-color-gray-5);
+			border-radius: 0.5rem;
+			background-color: var(--secondary-bg-color);
+			overflow: hidden;
+		}
+		.search-container .search-suggestions li a {
+			display: flex;
+			align-items: baseline;
+			gap: 0.75rem;
+			padding: 0.625rem 1rem;
+			color: var(--sl-color-white);
+			text-decoration: none;
+		}
+		.search-container .search-suggestions li.active a,
+		.search-container .search-suggestions li a:hover {
+			background-color: var(--sl-color-accent-low);
+			outline: 1px solid var(--sl-color-accent-high);
+			outline-offset: -1px;
+		}
+		.search-container .suggestion-parent {
+			color: var(--sl-color-gray-3);
+			font-size: var(--sl-text-sm);
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.search-container .search-results {
+			display: flex;
+			flex-direction: column;
+			gap: 1rem;
+			margin-top: 0.75rem;
+		}
+		.search-container .search-result {
+			border: 1px solid var(--sl-color-gray-5);
+			border-radius: 0.5rem;
+			background-color: var(--secondary-bg-color);
+			overflow: hidden;
+		}
+		.search-container .search-result-title {
+			display: block;
+			padding: 0.9375rem 1.25rem;
+			color: var(--sl-color-white);
+			font-size: 1.125rem;
+			font-weight: 600;
+			text-decoration: none;
+		}
+		.search-container .search-result-title:hover,
+		.search-container .search-result-title:focus-visible {
+			color: var(--sl-color-text-accent);
+			outline: 1px solid var(--sl-color-accent-high);
+			outline-offset: -1px;
+		}
+		.search-container .search-sub-result {
+			position: relative;
+			padding: 0.625rem 1.25rem 0.625rem 3.75rem;
+			border-top: 1px solid var(--sl-color-gray-6);
+		}
+		.search-container .search-sub-result::before {
+			content: '';
+			position: absolute;
+			inset-block: 0;
+			inset-inline-start: 1.875rem;
+			width: 1.25rem;
+			background: var(--sl-color-gray-4);
+			-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='currentColor' stroke-linecap='round' viewBox='0 0 16 1000' preserveAspectRatio='xMinYMin slice'%3E%3Cpath d='M8 0v1000m6-988H8'/%3E%3C/svg%3E")
+				0% 0% / 100% no-repeat;
+			mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='currentColor' stroke-linecap='round' viewBox='0 0 16 1000' preserveAspectRatio='xMinYMin slice'%3E%3Cpath d='M8 0v1000m6-988H8'/%3E%3C/svg%3E")
+				0% 0% / 100% no-repeat;
+		}
+		.search-container .search-sub-result:last-child::before {
+			-webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 16 16'%3E%3Cpath d='M8 0v12m6 0H8'/%3E%3C/svg%3E");
+			mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 16 16'%3E%3Cpath d='M8 0v12m6 0H8'/%3E%3C/svg%3E");
+		}
+		.search-container .search-sub-result:hover,
+		.search-container .search-sub-result:focus-within {
+			outline: 1px solid var(--sl-color-accent-high);
+			outline-offset: -1px;
+		}
+		.search-container .search-sub-result a {
+			color: var(--sl-color-white);
+			font-weight: 600;
+			text-decoration: none;
+		}
+		.search-container .search-sub-result a::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+		}
+		.search-container .search-sub-result p {
+			margin: 0.25rem 0 0;
+			color: var(--sl-color-gray-2);
+			overflow-wrap: anywhere;
+		}
+		.search-container mark {
+			padding: 0 0.15em;
+			border-radius: 0.2em;
+			color: var(--sl-color-accent-high);
+			background-color: var(--sl-color-accent-low);
+			font-weight: 700;
+		}
 	}
 </style>
