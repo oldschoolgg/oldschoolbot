@@ -404,6 +404,7 @@ const source: [string, (string | number)[]][] = [
 	['Berserker ring', ['Berserker ring (i)']],
 	['Archers ring', ['Archers ring (i)']],
 	['Ignis ring', ['Ignis ring (i)']],
+	['Ignis ring(i)', ['Searcrown band']],
 	['Ring of piercing', ['Ring of piercing (i)']],
 	["Karil's coif", ['Armadyl helmet', 'Masori mask (f)', 'Masori mask']],
 	["Karil's leathertop", ['Armadyl chestplate', 'Masori body (f)', 'Masori body']],
