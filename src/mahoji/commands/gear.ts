@@ -14,7 +14,7 @@ import {
 	gearUnequipCommand,
 	gearViewCommand
 } from '@/mahoji/lib/abstracted_commands/gearCommands.js';
-import { petChangeCommand, petMorphAutocomplete } from '@/mahoji/lib/abstracted_commands/petChangeCommand.js';
+import { petBankAutocomplete, swapPetCommand } from '@/mahoji/lib/abstracted_commands/petChangeCommand.js';
 
 export const gearValidationChecks = new Set();
 
@@ -104,18 +104,22 @@ export const gearCommand = defineCommand({
 			name: 'pet',
 			description: 'Manage your pet.',
 			options: [
-				{ type: 'Subcommand', name: 'unequip', description: 'Unequip your pet.' },
 				{
 					type: 'Subcommand',
 					name: 'change',
-					description: 'Swap your equipped pet with a pet from your bank.',
+					description: 'Swap or unequip your pet.',
 					options: [
 						{
 							type: 'String',
 							name: 'pet',
 							description: 'The pet to swap to.',
 							required: true,
-							autocomplete: petMorphAutocomplete
+							autocomplete: petBankAutocomplete
+						},
+						{
+							type: 'Boolean',
+							name: 'unequip',
+							description: 'Unequip your current pet instead of swapping.'
 						}
 					]
 				}
@@ -180,7 +184,7 @@ export const gearCommand = defineCommand({
 			]
 		}
 	],
-	run: async ({ options, interaction, user, rng }) => {
+	run: async ({ options, interaction, user }) => {
 		await interaction.defer();
 		if (options.best_in_slot?.stat) {
 			const res = findBestGearSetups({ stat: options.best_in_slot.stat, ignoreUnobtainable: BOT_TYPE === 'OSB' });
@@ -229,8 +233,10 @@ ${res
 			return gearUnequipCommand(user, options.unequip.gear_setup, options.unequip.item, options.unequip.all);
 		}
 		if (options.stats) return gearStatsCommand(user, options.stats.gear_setup);
-		if (options.pet?.unequip) return unequipPet(user);
-		if (options.pet?.change) return petChangeCommand(user, options.pet.change.pet, interaction, rng);
+		if (options.pet?.change) {
+			if (options.pet.change.unequip) return unequipPet(user);
+			return swapPetCommand(user, options.pet.change.pet);
+		}
 		if (options.view) return gearViewCommand(user, options.view.setup, Boolean(options.view.text_format));
 		if (options.swap) {
 			return gearSwapCommand(interaction, user, options.swap.setup_one, options.swap.setup_two);
