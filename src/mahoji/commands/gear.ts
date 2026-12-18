@@ -1,14 +1,10 @@
 import { GearSetupTypes, GearStat } from '@oldschoolgg/gear';
 import { toTitleCase } from '@oldschoolgg/toolkit';
-import { Items } from 'oldschooljs';
 
-import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { choicesOf, equippedItemOption, gearPresetOption, gearSetupOption, ownedItemOption } from '@/discord/index.js';
 import { canvasToBuffer, createCanvas, loadImage } from '@/lib/canvas/canvasUtil.js';
 import { BOT_TYPE } from '@/lib/constants.js';
-import { allPetIDs } from '@/lib/data/CollectionsExport.js';
 import { findBestGearSetups } from '@/lib/gear/functions/findBestGearSetups.js';
-import { equipPet } from '@/lib/minions/functions/equipPet.js';
 import { unequipPet } from '@/lib/minions/functions/unequipPet.js';
 import { validateEquippedGear } from '@/lib/user/userUtils.js';
 import {
@@ -21,18 +17,6 @@ import {
 import { petChangeCommand, petMorphAutocomplete } from '@/mahoji/lib/abstracted_commands/petChangeCommand.js';
 
 export const gearValidationChecks = new Set();
-
-const petEquipAutocomplete = cachedAutocomplete({
-	async load({ getUser }) {
-		const user = await getUser();
-		return allPetIDs.filter(id => user.bank.has(id)).map(id => ({ id, name: Items.itemNameFromId(id) }));
-	},
-	match(candidates, { value }) {
-		return candidates
-			.filter(item => item.name && (!value || item.name.toLowerCase().includes(value.toLowerCase())))
-			.map(item => ({ name: `${item.name}`, value: String(item.id) }));
-	}
-});
 
 export const gearCommand = defineCommand({
 	name: 'gear',
@@ -120,20 +104,6 @@ export const gearCommand = defineCommand({
 			name: 'pet',
 			description: 'Manage your pet.',
 			options: [
-				{
-					type: 'Subcommand',
-					name: 'equip',
-					description: 'Equip a pet from your bank.',
-					options: [
-						{
-							type: 'String',
-							name: 'pet',
-							description: 'The pet to equip.',
-							required: true,
-							autocomplete: petEquipAutocomplete
-						}
-					]
-				},
 				{ type: 'Subcommand', name: 'unequip', description: 'Unequip your pet.' },
 				{
 					type: 'Subcommand',
@@ -259,9 +229,6 @@ ${res
 			return gearUnequipCommand(user, options.unequip.gear_setup, options.unequip.item, options.unequip.all);
 		}
 		if (options.stats) return gearStatsCommand(user, options.stats.gear_setup);
-		if (options.pet?.equip) {
-			return equipPet(user, options.pet.equip.pet);
-		}
 		if (options.pet?.unequip) return unequipPet(user);
 		if (options.pet?.change) return petChangeCommand(user, options.pet.change.pet, interaction, rng);
 		if (options.view) return gearViewCommand(user, options.view.setup, Boolean(options.view.text_format));

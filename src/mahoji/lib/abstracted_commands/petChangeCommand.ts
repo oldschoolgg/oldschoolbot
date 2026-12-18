@@ -8,6 +8,7 @@ import { cachedAutocomplete } from '@/discord/autocompleteCache.js';
 import { petMetamorphChatMsg } from '@/lib/canvas/petMetamorphChatMsg.js';
 import { allPetIDs } from '@/lib/data/CollectionsExport.js';
 import { metamorphPetCreatables } from '@/lib/data/createables.js';
+import { equipPet } from '@/lib/minions/functions/equipPet.js';
 import { fetchPetMetamorphUnlocks } from '@/lib/minions/functions/petMetamorphUnlocks.js';
 import { changePetMetamorph, unlockPetMetamorph } from '@/lib/minions/functions/unlockPetMetamorph.js';
 import { allPetVariations, getPetVariation, type PetVariation } from '@/lib/petVariations.js';
@@ -100,12 +101,18 @@ export const petMorphAutocomplete = cachedAutocomplete({
 			if (variation) variations.set(petId, variation);
 		}
 
-		return { equippedPet, variations, state: await loadPetTargetState(user, variations.values()) };
+		return { equippedPet, petIds, variations, state: await loadPetTargetState(user, variations.values()) };
 	},
-	match({ equippedPet, variations, state }, { value }) {
-		const variation = equippedPet === null ? undefined : variations.get(equippedPet);
-		if (equippedPet === null || !variation) return [];
+	match({ equippedPet, petIds, variations, state }, { value }) {
 		const query = value?.trim() ?? '';
+		if (equippedPet === null) {
+			return [...petIds]
+				.map(id => ({ name: Items.getOrThrow(id).name, value: String(id) }))
+				.filter(choice => stringSearch(query, choice.name))
+				.slice(0, 25);
+		}
+		const variation = variations.get(equippedPet);
+		if (!variation) return [];
 		return getPetTargetsFromState(equippedPet, variation, state)
 			.filter(
 				target =>
@@ -200,13 +207,16 @@ async function preparePetChange(
 	interaction: MInteraction,
 	fromButton = false
 ): Promise<PetChangeResult> {
-	const petId = user.user.minion_equippedPet;
-	if (!petId) return { message: "You don't have a pet equipped." };
 	if (
 		pet &&
 		!allPetIDs.some(id => String(id) === pet || stringMatches(Items.getOrThrow(id).name, pet))
 	) {
 		return { message: "That's not a pet." };
+	}
+	const petId = user.user.minion_equippedPet;
+	if (!petId) {
+		if (!pet) return { message: "You don't have a pet equipped." };
+		return { message: await equipPet(user, pet) };
 	}
 	const variation = getPetVariation(petId);
 	if (!variation) {
