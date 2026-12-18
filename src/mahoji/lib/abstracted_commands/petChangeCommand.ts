@@ -428,6 +428,9 @@ export async function petChangeCommand(
 	interaction: MInteraction,
 	rng: RNGProvider
 ) {
+	if (await user.minionIsBusy()) {
+		return `${user.minionName} is currently out on a trip, so you can't change their pet!`;
+	}
 	const buttonPrefix = `DYN_PET_CHANGE_${interaction.id}_`;
 	const originalPetId = user.user.minion_equippedPet;
 	let result = await preparePetChange(user, morph, interaction);
