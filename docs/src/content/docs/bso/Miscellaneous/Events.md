@@ -2,6 +2,10 @@
 title: "Holiday Events"
 ---
 
+## Christmas 2026
+
+Gather snow on trips, claim a reward every day, work towards shared server goals, and assemble a Winter Solstice tree. See the [Christmas 2026 page](./christmas-2026.md) for full details.
+
 ## Easter 2025
 
 The 2025 Easter Event is a fully passive event, where you can receive the rewards from doing any trip. The droprates are common enough to ensure you can get all the drops without much trouble. The event is planned to last for around 7-10 days.

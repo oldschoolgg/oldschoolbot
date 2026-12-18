@@ -42,6 +42,10 @@ The bot has its own GE system, which functions almost identically to how it does
 
 - [[/ge view]]
 
+## Direct Trades
+
+You can also trade items directly with another player instead of using the Grand Exchange. Use [[/trade user\:@them send\:items you give receive\:items you get]] — `price` is a shortcut for GP you receive from the other player. The bot shows a synopsis of the trade and both players must confirm before anything is exchanged. Ironmen cannot use direct trades.
+
 ## Number of GE Slots
 
 Currently, all users have 3 base slots for buying or selling items. More slots can be unlocked (up to a maximum of 14) by completing the following tasks:

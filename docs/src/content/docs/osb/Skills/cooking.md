@@ -19,6 +19,8 @@ You can train Cooking using [[/cook name\:name quantity\:quantity]], e.g: [[/coo
 **Materials Needed:**\
 25 Raw sardine, 120 Raw herring, 75 Raw trout, 108 Raw pike, 155 Raw salmon, 300 Raw karambwan, 66000 Grapes, 66000 Jug of water
 
+You can also cook seaweed into [[Soda ash]]: [[/cook name\:Seaweed]] converts 1 Seaweed into 1 Soda ash and never burns, while [[/cook name\:Giant seaweed]] converts 1 Giant seaweed into 6 Soda ash (only 1 if it burns, which can happen until 51 Cooking). Neither gives Cooking XP.
+
 ## Boosts
 
 The first 3 things listed below will allow for increased cooking rates due to less burnt food. They can be combined. Additionally, at 92 cooking with all boosts, it is possible to achieve 912k xp/hr while cooking Karambwans.
