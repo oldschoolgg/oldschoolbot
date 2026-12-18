@@ -24,10 +24,10 @@ _Replace X with the number of minutes. Less time = fewer nets required._
 
 ## Boosts
 
-- +6%: Ring of endurance (either version; works from bank)
+- +6%: Ring of endurance (either version; works from bank) — only applies if a Stamina potion(4) is also used
 - +30%: Stamina potion(4) — **must be 4-dose**
   - Skip staminas with: `no_stams:true` (you lose the 30% boost)
-- -50%: Not wearing Flippers (equip in any setup)
+- Flippers (equip in any setup) halve the time per shoal
 
 ## Rewards
 
@@ -42,6 +42,21 @@ _Replace X with the number of minutes. Less time = fewer nets required._
 - Medium clue scrolls
 - Unidentified fossils (any tier)
 - **Note:** Fishing pet **cannot** be obtained from this activity
+
+Each Fish shoal gives 10 loot rolls. Per shoal (expected rates):
+
+| Reward | Rate |
+| --- | ---: |
+| Clue scroll (medium) | ~1/100 shoals |
+| Unidentified small fossil | ~1/59 shoals |
+| Unidentified medium fossil | ~1/109 shoals |
+| Unidentified large fossil | ~1/173 shoals |
+| Unidentified rare fossil | ~1/592 shoals |
+
+The main loot (oyster, numulite, pufferfish, raw fish) is an equal-weight
+pick from the base items plus each bonus fish you have the Fishing level
+for, so higher Fishing dilutes each individual fish. No pet can be obtained
+here.
 
 ## Training
 

@@ -2,15 +2,57 @@
 title: "Polypore Dungeon"
 ---
 
-The Polypore Dungeon is a new location within BSO that contains several monsters which all have a requirement of 82 Dungeoneering to kill. All monsters listed under this heading **must** be killed with magic, and require the use of Neem Oil to be killed.
+The Polypore Dungeon is a location within BSO containing several monsters.
 
-- Fungal Rodent: Drops the Mycelium Visor Web, along with varying amounts of Swamp Tar, Swamp Toads, Chaos Runes, Polypore Spores, Limpwurt Roots, Grifolic Flake, Neem Drupe, and an assortment of random grimy herbs.
-- Infested Axe: Drops varying amounts of random grimy herbs, Morchella Mushroom Spores, Chaos Runes, Neem Drupe, Potato Cacti, Swamp Tar, Polypore Spores, Grifolic Flakes, and Gorajian Mushrooms.
-- Fungal Mage: Drops the Mycelium Poncho Web, along with varying amounts of random grimy herbs, High and Mid level seeds, Neem Drupe, Hard Clues, Polypore Spores, Grifolic Flakes, Snape Grass, Tombshroom Spores, Limpwurt Roots, Gorajian Mushrooms, and Potato Cacti.
-- Grifolaroo (82 Slayer): Drops the Grifolic Gloves and Grifolic Orb, along with varying amounts of Neem Drupe, Master Clues, Morchella Mushroom Spores, Chaos Runes, Death Runes, Low and Mid level seeds, Polypore Spores, Gorajian Mushrooms, Grifolic Flakes, and Snape Grass.
-- Grifolapine (88 Slayer): Drops the Mycelium Leggings Web, Grandmaster Clues, and various amounts of Neem Drupe, random grimy herbs, mid level seeds, Polypore Seeds, Grifolic Flakes, Gorajian Mushrooms, Tombshroom Spores, and Snape Grass.
-- Ganodermic Runt (95 Slayer): Drops the Ganodermic Gloves, Ganodermic Boots, and a various amount of Neem Drupe, Grandmaster Clues, Morchella Mushroom Spores, High level seeds, Gorajian Mushrooms, Polypore Spores, Flax, and Ganodermic Flakes.
-- Ganodermic Beast (98 Slayer): Drops the Ganodermic Gloves, Ganodermic Boots, Polypore Stick, and a various amount of Blood Runes, Death Runes, Grandmaster Clues, High level seeds, Tombshroom Spores, Gorajian Mushrooms, Flax, Ganodermic Flakes, Polypore Spores, and Coins.
+All monsters require 82 Dungeoneering, must be killed with magic, and
+consume Neem oil (0.3 per kill). Each kill rolls the monster's main table
+once (all main-table entries are equal weight) plus any tertiary rolls.
+A "one-in" drop replaces the main-table roll when it succeeds.
+
+| Monster | Slayer | Kill time | Unique / clue tertiary rolls (per kill) |
+| ------- | ------ | --------- | ---------------------------------------- |
+| Fungal Rodent | — | 80s | Mycelium visor web 1/320 |
+| Infested Axe | — | 80s | Morchella mushroom spore 1/264 (one-in) |
+| Fungal Mage | — | 80s | Mycelium poncho web 1/159; Clue scroll (hard) 1/90; Tombshroom spore 1/64 (one-in) |
+| Grifolaroo | 82 | 3 min | Grifolic gloves 1/460; Grifolic orb 1/460; Clue scroll (master) 1/200; Morchella mushroom spore 1/64 (one-in) |
+| Grifolapine | 88 | 4 min | Mycelium leggings web 1/80; Clue scroll (grandmaster) 1/450; Tombshroom spore 1/64 (one-in) |
+| Ganodermic Runt | 95 | 6 min | Ganodermic gloves 1/460; Ganodermic boots 1/460; Clue scroll (grandmaster) 1/360; Morchella mushroom spore 1/64 (one-in) |
+| Ganodermic Beast | 98 | 10 min | Ganodermic gloves 1/690; Ganodermic boots 1/690; Polypore stick 1/690; Clue scroll (grandmaster) 1/380; Long bone 1/400; Curved bone 1/5,000; Tombshroom spore 1/64 (one-in) |
+
+The Grifolic/Ganodermic unique rolls first roll 1/230 for the unique table,
+then pick uniformly from that monster's uniques, which is where the
+1/460 and 1/690 rates above come from.
+
+Main tables (equal chance per entry):
+
+- **Fungal Rodent:** 3–6x Swamp tar, Swamp toad, 1–3x Chaos rune,
+  Polypore spore, Limpwurt root, 1–4x Grifolic flake, 1–2x Neem drupe,
+  or a grimy herb table roll.
+- **Infested Axe:** Grimy herb table roll, 6–16x Chaos rune, 1–2x Neem
+  drupe, Potato cactus, 3–11x Swamp tar, 1–80x Polypore spore,
+  1–12x Grifolic flake, or Gorajian mushroom.
+- **Fungal Mage:** Grimy herb table roll, 1–3x Neem drupe, medium seed pack
+  table roll, high seed pack table roll, 1–100x Polypore spore,
+  1–25x Grifolic flake, 4x Snape grass, 5x Limpwurt root,
+  Gorajian mushroom, or 8x Potato cactus.
+- **Grifolaroo:** Always 1–3x Neem drupe and Bones. Main table:
+  5–60x Chaos rune and 5–60x Death rune, low seed pack table roll,
+  medium seed pack table roll, 1–500x Polypore spore, 3x Gorajian mushroom,
+  1–112x Grifolic flake, or 10–20x Snape grass.
+- **Grifolapine:** Always 1–3x Neem drupe and Bones. Main table:
+  grimy herb table roll, medium seed pack table roll, 1–300x Polypore
+  spore, 1–100x Grifolic flake, 5x Gorajian mushroom, or 5–25x Snape grass.
+- **Ganodermic Runt:** Always 1–3x Neem drupe and Bones. Main table:
+  5–60x Blood rune and 5–60x Death rune, high seed pack table roll,
+  5x Gorajian mushroom, 1–625x Polypore spore, 20x Flax, or
+  1–60x Ganodermic flake. Also costs 120x Polypore spore and 52x Astral
+  rune per kill at the same 0.3 rate as the Neem oil.
+- **Ganodermic Beast:** Always 1–4x Neem drupe and Bones. Main table:
+  5–60x Blood rune and 5–60x Death rune, high seed pack table roll,
+  12x Gorajian mushroom, 40x Flax, 1–298x Ganodermic flake,
+  1–1,252x Polypore spore, a Rare Drop Table roll, or 1–2,932x Coins.
+  Also costs 150x Polypore spore and 64x Astral rune per kill at the same
+  0.3 rate as the Neem oil.
 
 ## Polypore Equipment
 

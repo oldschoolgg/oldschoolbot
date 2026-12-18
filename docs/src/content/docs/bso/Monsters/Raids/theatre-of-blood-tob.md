@@ -42,6 +42,29 @@ See the [OSB wiki](https://wiki.oldschool.gg/osb/raids/tob) for general info.
 
 \* Must be equipped in range setup
 
+## Drop Rates
+
+One unique roll per raid: **11%** for a deathless team (13% in hard mode),
+scaled down by deaths (each member has 22 points, −4 per room died in; chance =
+11% × team points / max team points). The unique goes to a member weighted by points.
+
+| Unique Drop                    | Share of unique rolls (normal / hard mode) |
+| ------------------------------ | ------------------------------------------ |
+| Scythe of vitur (uncharged)    | 1/19 / 1/18 |
+| Ghrazi rapier                  | 2/19 / 2/18 |
+| Sanguinesti staff (uncharged)  | 2/19 / 2/18 |
+| Justiciar faceguard            | 2/19 / 2/18 |
+| Justiciar chestguard           | 2/19 / 2/18 |
+| Justiciar legguards            | 2/19 / 2/18 |
+| Avernic defender hilt          | 8/19 / 7/18 |
+| Lil' zik                       | 1/650 (hard mode 1/500), non-unique recipients only, rarer if you died multiple times |
+| Clue scroll (elite)            | 12% (hard mode 14%), non-unique recipients only |
+| Sanguine dust                  | 1/275 (hard mode, non-unique recipients) |
+| Sanguine ornament kit          | 1/150 (hard mode, non-unique recipients) |
+| Holy ornament kit              | 1/100 (hard mode, non-unique recipients) |
+| Metamorph pet                  | 1/30 (hard mode, requires Lil' zik and Sanguine dust in your collection log; gives an unowned metamorph) |
+| Clue scroll (grandmaster)      | 1/100 per player |
+
 ## Supplies
 
 - Super combat potion(4) – 1

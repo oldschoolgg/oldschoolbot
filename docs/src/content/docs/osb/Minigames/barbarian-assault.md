@@ -9,15 +9,15 @@ To start a trip of BA:
 
 ## Boosts
 
-- Up to 13.11% for melee gear ([see below](barbarian-assault#bis-melee-gear))
-- Up to 30.3% for honour level ([see below](barbarian-assault#honour-level))
+- Up to 12.5% for melee gear (only on Fighter-role trips) ([see below](barbarian-assault#bis-melee-gear))
+- Up to 30% for honour level ([see below](barbarian-assault#honour-level))
 - Up to 10% for total KC
 - 10% for Venator bow ([see below](barbarian-assault#venator-bow))
 - 10% more points for completion of Kandarin hard diary (applies on trip return)
 
 ## BiS Melee Gear
 
-You have a 1/4 chance per trip to be chosen as the Fighter role. If chosen, your melee gear provides up to a 13.11% boost based on your minion’s **melee strength bonus**.
+You have a 1/4 chance per trip to be chosen as the Fighter role. If chosen, your melee gear provides a boost of your **melee strength bonus** as a percentage of the maximum, divided by 8 (up to ~12.5% at the reference maximum). This is rolled once when starting and applies to the whole trip.
 
 **Note:** Using Bandos chestplate and tassets with Neitiznot faceguard gives a 12.50% boost.
 
@@ -28,11 +28,11 @@ To spend honour points and increase your honour level:
 
 | **Level** | **Honour Point Cost** | **Honour Level Boost** |
 | --------- | --------------------- | ---------------------- |
-| Level 1   | 0                     | 6.06%                  |
-| Level 2   | 800                   | 12.12%                 |
-| Level 3   | 1,200                 | 18.18%                 |
-| Level 4   | 1,600                 | 24.24%                 |
-| Level 5   | 2,000                 | 30.3%                  |
+| Level 1   | 0                     | 6%                     |
+| Level 2   | 800                   | 12%                    |
+| Level 3   | 1,200                 | 18%                    |
+| Level 4   | 1,600                 | 24%                    |
+| Level 5   | 2,000                 | 30%                    |
 
 ## Venator Bow
 
@@ -57,3 +57,19 @@ To gamble your honour points:
 | Runner boots   | 400                   |
 | Penance gloves | 600                   |
 | Low gamble     | 200                   |
+
+### Honour points
+
+Each wave awards 35 + 4 per Honour level points (39 at level 1 up to 55 at
+level 5), with a single ±3 roll applied to the whole trip, and +10% with the
+Kandarin Hard diary.
+
+### Gambles
+
+| Tier | Cost | Notable rewards |
+| --- | ---: | --- |
+| Low | 200 | Herbs, seeds, supplies |
+| Medium | 400 | Better herbs, seeds, supplies |
+| High | 500 | Pet penance queen 1/1,000, Clue scroll (elite) 1/15, Dragon med helm 1/16,000, Dragon chainbody ~1/16,001 |
+
+The pet and clue rolls are independent of the main gamble reward.

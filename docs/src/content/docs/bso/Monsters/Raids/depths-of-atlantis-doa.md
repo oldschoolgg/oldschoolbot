@@ -53,11 +53,19 @@ Your Sanguinesti staff (blood rune) usage is reduced based on boosts in the Shad
 
 ## Rewards & Uniques
 
-Each raid gives your team a 1 in X chance to receive a unique item, which goes to a random eligible player who hasn’t received it yet (if possible). Otherwise, a random unique is given.
+Each successful raid gives your team one unique roll (see the table below). If it hits, a random team member receives a unique: a random one they do not yet own if possible, otherwise a random unique. The unique recipient does not roll on the non-unique table. Players who died 2 or more times in the raid receive no loot.
 
-If no unique is awarded, you roll on the non-unique table: Oceanic Dye, Shark Tooth, Clues, and Supplies (Gems, Ores, Stone Spirits, Fletching Items, Rune/Dragon items).
+| Team Size | Unique Chance (team roll) | Unique Chance (Challenge Mode) |
+| --------- | ------------------------- | ------------------------------ |
+| 1         | 1/95                      | 1/76                           |
+| 2         | 1/90                      | 1/72                           |
+| 3         | 1/85                      | 1/68                           |
+| 4         | 1/80                      | 1/64                           |
+| 5+        | 1/75                      | 1/60                           |
 
-Each player gets a pet roll per raid (view drop rate via [[/droprate]]).
+Everyone else rolls on the non-unique table: Oceanic Dye (1/100), Shark Tooth (1/40), 2 clue rolls (medium/hard/elite/master/grandmaster weighted 5/4/3/2/2), and supplies (gems, ores, stone spirits, fletching items, rune/dragon items).
+
+Each eligible player also gets a pet roll per raid: Crush is 1/300 (1/249 in Challenge Mode). In Challenge Mode there is an additional 1/30 roll for a random unowned metamorph pet (Bruce, Pearl, or Bluey).
 
 ### Uniques
 
@@ -84,6 +92,6 @@ Each player gets a pet roll per raid (view drop rate via [[/droprate]]).
 
 ## Challenge Mode
 
-- 20% increased unique chance
-- Pet transmogs are unlocked in order (shown via [[/droprate]])
-  - These are cosmetic only—DoA has only one real pet
+- Unique chance denominator is reduced by 20% (see the table above)
+- 1/30 chance per player per raid for a random unowned metamorph pet (Bruce, Pearl, or Bluey)
+  - These are cosmetic only—DoA has only one real pet (Crush, 1/249 in Challenge Mode)

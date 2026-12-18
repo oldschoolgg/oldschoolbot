@@ -2,7 +2,16 @@
 title: "Holiday Events"
 ---
 
+## Christmas 2026
+
+Gather snow on trips, claim a reward every day, work towards shared server goals, and assemble a Winter Solstice tree. See the [Christmas 2026 page](./christmas-2026.md) for full details.
+
 ## Easter 2025
+
+_Historical event. The event code is no longer in the bot, so the rates
+below are as documented at the time and cannot be re-verified against
+current code. The same applies to the Halloween 2024, Halloween 2021,
+Crack the Clue 2022 and Christmas 2021 sections below._
 
 The 2025 Easter Event is a fully passive event, where you can receive the rewards from doing any trip. The droprates are common enough to ensure you can get all the drops without much trouble. The event is planned to last for around 7-10 days.
 
@@ -26,7 +35,7 @@ Having any of the following easter pets _equipped_ will give you a 20% higher ch
 
 To see the exact droprates the bot is using, you can toggle the 'Show Detailed Info' toggle, and it will be shown in your return trip messages.
 
-The Main event items drop at a 1 in 156 chance per minute. With 30 items, on average it will take 3.25 days to get all the items (excluding Tasty). If you're using a Easter pet for the boost, this comes down to 2.6 days.
+The Main event items drop at a 1 in 156 chance per minute. With 30 items, on average it will take 3.25 days of continuous trips to get all the items (excluding Tasty). If you're using a Easter pet for the boost, this comes down to about 2.71 days.
 
 ## Halloween 2024
 
@@ -48,9 +57,9 @@ To start, any trip, regardless of duration, has a 1/3 chance to trigger the even
 
 When completing trips, for every minute, there is a 1 in 12 chance to get a 'trick or treat' point. If you get at least one point, there is a 55% chance of getting a trick, otherwise it's a 'treat.' Trick vs treat doesn't affect pet chance, but only treats can also give you Halloween candy. Themed > messsages differ between tricks and treats, and there are a few different messages for being lucky enough to get the pet also.
 
-Pet drop rate is 1 per 80 trick or treat points (~20 hours) Each pet on CL makes the next one 5x rarer. You also get 1 Spookling token for each trick or treat point. (1 in 12 per minute, or ~5 per hour on average).
+Pet drop rate is 1 per 80 trick or treat points (about 16 hours of continuous trips at 1 point per 12 minutes on average) Each pet on CL makes the next one 5x rarer. You also get 1 Spookling token for each trick or treat point. (1 in 12 per minute, or ~5 per hour on average).
 
-You can "cash in" the Spookling tokens by going to /k Pumpkinhead to claim his head, in the form of a Miniature pumpkin head. The cost is 100 Spookling tokens, with a max of 3 heads purchasable. ~25 > hours per head
+You can "cash in" the Spookling tokens by going to /k Pumpkinhead to claim his head, in the form of a Miniature pumpkin head. The cost is 100 Spookling tokens, with a max of 3 heads purchasable. About 20 hours of continuous trips per head at ~5 points per hour.
 
 ### Halloween cracker
 
@@ -148,7 +157,7 @@ The activities for the Christmas event are the following commands:\
 - Festive Present - Can be bought when you have 10 Festive Wrapping Paper and a certain amount of coins, which increases per present purchased.
 - Festive Jumper - An equippable cosmetic with no use, it is obtained from opening Festive Presents.
 - Golden Shard - Obtained from Festive Presents, they can be used to create a Golden Partyhat.
-- Seer (Pet) - Obtained at a rate of 1/150 trips, **it has no currently known perk or use.**
+- Seer (Pet) - Obtained at a rate of 1/150 trips during the event, **it has no currently known perk or use.** (From Festive presents, which are still openable, Seer is a 1/50 tertiary; Frozen santa hat is 1/20, Golden shard 1/3, Festive jumper (2021) 1/4, and the main item is a Toy soldier, Toy doll or Toy cat at equal chance.)
 
 The following items are random, useless items that are obtained while doing Christmas activities:
 

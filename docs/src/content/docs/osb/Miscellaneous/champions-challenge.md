@@ -8,4 +8,8 @@ The challenges work slightly differently in the bot. You only need to collect al
 
 Once you have all 10 scrolls, simply run the following command to receive the cape: [[/activities other activity\:Champions Challenge]].
 
-You cannot fail the challenge.
+Each Champion scroll is a 1/5,000 tertiary drop from monsters of the
+matching type (e.g. Goblin champion scroll from goblins). Once you have one
+of each of the 10 scrolls, the challenge consumes them and guarantees the
+Champion's cape after a ~20 minute trip — it cannot be failed. There is no
+pet.

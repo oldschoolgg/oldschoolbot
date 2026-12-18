@@ -23,6 +23,12 @@ Start this trip by clicking the `Mine Crashed Star` button when you see it on a 
 ## Rewards
 
 - Each star you mine will give you [[star dust]].
+- After *Children of the Sun*, mining crashed stars also rolls for a [[Loop half of key (moon key)]] at 1/3,477 **per stardust mined** (not per star — a single star involves hundreds of dust, so the per-star chance is far higher).
+- Rock golem pet and clue scrolls roll per stardust mined, with base rates
+  depending on the star's current layer: from ~1/87,840 per dust at size 9 to
+  ~1/911,340 per dust at size 1 (pet improves slightly with Mining level).
+  Each dust also has a chance of bonus dust, from 90% at size 9 down to 2% at
+  size 1. The amount of dust available per layer is shared between 1–4 miners.
 - You can buy the following items using the [[/buy]] command.
 
 | Item Name                       | Cost of Dust |

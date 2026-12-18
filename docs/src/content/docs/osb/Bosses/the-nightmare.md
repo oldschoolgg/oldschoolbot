@@ -4,7 +4,7 @@ title: "The Nightmare"
 
 You can kill The Nightmare to receive the Inquisitor's armour set, the [[Inquisitor's mace]], the [[Nightmare staff]], and the three orbs that can be combined with the Nightmare staff: [[Harmonised orb]], [[Eldritch orb]], and [[Volatile orb]]. Phosani's Nightmare is also available to kill; see below.
 
-While killing The Nightmare, your minion has a chance to die. This chance is affected by your KC and gear. Your chance of death has a maximum of 90% and a minimum of 2%.
+While killing The Nightmare, your minion has a chance to die. This chance is affected by your KC and gear. Your chance of death has a maximum of 90% and a minimum of 5%.
 
 ## Type of Trip
 
@@ -49,12 +49,50 @@ Having an [[Elysian spirit shield]] equipped in your melee setup will also reduc
 
 ---
 
+## Drop Rates
+
+Solo Nightmare is a team of 1, so you receive every unique roll. A fake mass is you plus 3 clones of your minion (team of 4): the unique rolls happen once for the team and the recipient is chosen weighted by damage dealt, so with equal damage you personally have ~1/4 of the team chance. Dying on a kill gives no loot or KC for that kill.
+
+Per kill, the team rolls independently for a gear unique and an orb unique (both can drop on the same kill):
+
+| Drop | Solo (personal) | Fake mass (personal, ≈) |
+| --- | --- | --- |
+| Gear unique | 1/84 | ~1/336 |
+| Orb unique | 1/320 | ~1/1,280 |
+| [[Little nightmare]] pet | 1/3,800 | ~1/3,948 |
+| [[Jar of dreams]] | 1/1,900 | ~1/1,974 |
+| [[Clue scroll (elite)]] | 1/190 | ~1/197 |
+
+Pet, jar, and clue rates are better for the MVP (highest damage that kill): 1/3,800 / 1/1,900 / 1/190 for the MVP vs 1/4,000 / 1/2,000 / 1/200 for everyone else. Solo, you are always the MVP. In a fake mass the MVP is effectively random between the 4 clones, giving the averaged rates above.
+
+Gear uniques are weighted: [[Nightmare staff]] 3/10, each Inquisitor's armour piece ([[Inquisitor's great helm]], [[Inquisitor's hauberk]], [[Inquisitor's plateskirt]]) 2/10, [[Inquisitor's mace]] 1/10. Orbs ([[Eldritch orb]], [[Harmonised orb]], [[Volatile orb]]) are 1/3 each.
+
+You always receive [[Bones]] ([[Big bones]] if MVP). A non-unique drop is only rolled if you received no unique that kill.
+
+---
+
 ## Phosani's Nightmare
 
 Phosani's Nightmare is a more difficult, solo-only version of The Nightmare of Ashihama. It drops the same items as the normal Nightmare, as well as the [[Parasitic egg]] and the [[Slepey tablet]].  
 While unique items are rarer from Phosani's Nightmare than from the regular Nightmare, Phosani's Nightmare can be killed significantly faster, capping out at 2 KC per trip (4 KC if Patreon).
 
 To kill Phosani's Nightmare, use [[/k name\:Phosani's Nightmare]].
+
+### Drop Rates
+
+Per Phosani kill (solo only, all rolls are yours; gear and orb rolls are independent):
+
+| Drop | Rate |
+| --- | --- |
+| Gear unique | 1/143 |
+| Orb unique | 1/533 |
+| [[Parasitic egg]] | 1/200 |
+| [[Slepey tablet]] | 1/25 (guaranteed by 25 KC if you don't have one) |
+| [[Little nightmare]] pet | 1/1,400 |
+| [[Jar of dreams]] | 1/4,000 |
+| [[Clue scroll (elite)]] | 1/35 |
+
+The gear/orb weightings are the same as normal Nightmare. [[Slepey tablet]] drops are removed from your loot once you own or have used one.
 
 ### Requirements
 
@@ -85,7 +123,7 @@ For the staff boost, you can only have one. The bot will check for an equipped [
 - 3% for [[Elder maul]] (works from bank)
 - 3% for [[Dragon claws]] (works from bank)
 - Up to 13.2% for equipped melee gear (see below)
-- 15% for [[Slepey tablet]] (guaranteed at 100 KC)
+- 15% for [[Slepey tablet]] (guaranteed at 25 KC)
 
 You must use the tablet for the boost to apply: [[/use item\:Slepey tablet]]
 

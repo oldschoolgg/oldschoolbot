@@ -30,9 +30,31 @@ The bot tracks Doom progress as:
 - Deep Delves, for delve 8+ completions
 - Total Delves, for each cleared delve
 
+Compare yourself against other players with [[/lb delves activity\:Doom of Mokhaiotl]], optionally choosing the `metric` (deepest, deep or total; defaults to deepest).
+
 Deaths lose all loot from the run. Some unused supplies can be refunded if the death happens before the target delve.
 
 XP is weighted heavily towards Ranged. A full completion gives around 105k Ranged XP/hr, up to 10k Magic XP/hr, and around 5k total melee XP/hr.
+
+## Drop Rates
+
+Every delve you complete rolls its own table, and each unique is an independent roll — more than one unique can drop on the same delve. Rates improve up to delve 9 and stay at the delve 9 rates for delves 10–30.
+
+| Delve | [[Mokhaiotl cloth]] | [[Eye of ayak (uncharged)]] | [[Avernic treads]] | [[Dom]] pet | Guaranteed [[Demon tear]] |
+| --- | --- | --- | --- | --- | --- |
+| 1 | — | — | — | — | 0 |
+| 2 | 1/2,500 | — | — | — | 0 |
+| 3 | 1/2,000 | 1/2,000 | — | — | 50 |
+| 4 | 1/1,350 | 1/1,350 | 1/1,350 | — | 60 |
+| 5 | 1/810 | 1/810 | 1/810 | — | 70 |
+| 6 | 1/765 | 1/765 | 1/765 | 1/1,000 | 80 |
+| 7 | 1/720 | 1/720 | 1/720 | 1/750 | 90 |
+| 8 | 1/630 | 1/630 | 1/630 | 1/500 | 100 |
+| 9+ | 1/540 | 1/540 | 1/540 | 1/250 | 100 |
+
+[[Clue scroll (elite)]] is 1/75 on delves 1–2 and 1/50 from delve 3 onwards. The regular drop table also contains 100–300 [[Demon tear]] and 1–2 [[Mokhaiotl waystone]] at 7/104 each per delve (1 waystone on delve 1).
+
+Because a trek rolls every delve from 1 to your target, the combined chance over a deathless trek (with `stop_on_unique:false`) is higher — for example, a trek to delve 8 gives ~1/140 for cloth, ~1/148 for the eye, ~1/160 for treads, ~1/231 for [[Dom]], and ~1/41.3 (2.4%) for any unique. A trek to delve 9 gives ~1/111 / ~1/117 / ~1/124 / ~1/120 respectively, and ~1/29.8 (3.4%) for any unique. With the default `stop_on_unique:true`, the trek ends as soon as any unique drops.
 
 ## Death Chance
 

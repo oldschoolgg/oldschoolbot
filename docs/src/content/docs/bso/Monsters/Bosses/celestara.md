@@ -5,7 +5,7 @@ title: "Celestara"
 ## Celestara
 
 Celestara is a high-level melee only boss. Igne tames cannot be used to kill Celestara.
-It is most efficient to kill one instance of the boss per trip to receive double loot on every kill.
+Loot is doubled while the server-wide Double Loot timer is active; this is not specific to Celestara, and killing one per trip does not by itself grant double loot.
 
 ## Getting Started
 

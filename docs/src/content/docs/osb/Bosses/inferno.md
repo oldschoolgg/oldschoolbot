@@ -20,6 +20,16 @@ At the end of the Inferno, you are rewarded with an [[Infernal cape]], which is 
 
 ---
 
+## Rewards
+
+Completing the Inferno always gives an [[Infernal cape]].
+
+- [[Jal-nib-rek]] pet: 1/100 per completion, or 1/75 if you are on a TzHaar slayer task (requires at least 1 Inferno KC and an untouched task).
+- [[Tokkul]]: up to 16,440, scaled by how far through the Inferno you got (doubled with the Karamja elite diary). You receive Tokkul even if you die.
+- You can gamble an [[Infernal cape]] with [[/gamble item item\:infernal]] for a 1/100 chance at [[Jal-nib-rek]].
+
+---
+
 ## Requirements
 
 - You must have sacrificed 1 [[Fire cape]] to access the Inferno: [[/sacrifice items\:1 fire cape]]

@@ -8,12 +8,12 @@ This minigame can be done once a week. A trip takes around 15 minutes.
 
 ## Rewards
 
-| Reward            | Source                                                                                                                                                                                                                                                                                                                                              |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Spectator Clothes | 3 unowned items per trip to Balthazar's Big Bonanza only if you have a Igne tame free. If you have multiple Igne tames then you always have a free tame. There are 22 unique items in total.                                                                                                                                                        |
-| Giant's hand      | 1/5 chance to receive from a trip.                                                                                                                                                                                                                                                                                                                  |
-| Ringmaster set    | 500 Circus tickets                                                                                                                                                                                                                                                                                                                                  |
-| Clown set         | 200 Circus tickets                                                                                                                                                                                                                                                                                                                                  |
-| Acrobat set       | 50 Circus tickets                                                                                                                                                                                                                                                                                                                                   |
-| Circus Tickets    | You will receive a random amount of tickets based on your Agility, Ranged and Thieving levels. This is calculated as:Max tickets = Agility level + Ranged level + (Thieving level / 3). (280 max)Min tickets = (Max tickets/2). Can't be more than 120.i.e. A random amount between 120-280 at 120 all, 113-231 at 99 all, and 2-3 for level 1 all. |
-| XP                | Agility, Range and Thieving xp scaled based on your level                                                                                                                                                                                                                                                                                           |
+| Reward            | Source |
+| ----------------- | ------ |
+| Spectator Clothes | If you own an Igne tame, each trip gives you 3 random Spectator Clothes items you don't already own (fewer if less than 3 remain). There are 22 unique items in total. The Igne tame does not need to be idle/free. |
+| Giant's hand      | 1/5 chance per trip, but only rolled if you don't already own one — it cannot duplicate. |
+| Ringmaster set    | 500 Circus tickets |
+| Clown set         | 200 Circus tickets |
+| Acrobat set       | 50 Circus tickets |
+| Circus Tickets    | A random amount between half your average Agility/Ranged/Thieving level and your full average level: `randInt(floor(clamp(average / 2, 1, 120)), floor(average))`. That is 60–120 tickets at 120 all, 49–99 at 99 all, and 1 ticket at level 1 all. |
+| XP                | Agility, Ranged and Thieving XP, each scaled by your level in that skill (level / 120 × trip duration in ms / 80). |

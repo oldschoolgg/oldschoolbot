@@ -8,7 +8,33 @@ Start a trip: [[/bsominigames ourania_delivery_service start]]
 
 You’ll receive **Runecraft XP** and **Ourania tokens** based on your performance.
 
-> Requires **Pure essence** to participate.
+> Requires **Pure essence** to participate: 235–265 essence per delivery
+> (one random amount in that range, multiplied by the number of deliveries).
+> Each delivery takes about 4 minutes before boosts.
+
+## Tokens and XP
+
+Tokens per trip are based on your Magic level:
+`floor((deliveries / 2) × 3.235 × (Magic level / 25 + 1))`, doubled if your
+Flappy boost procs. You also gain Runecraft XP equal to roughly
+`Magic level × deliveries × 40`.
+
+## Wizard Tips
+
+Each delivery has a **1/9 chance** of a tip from the wizards:
+
+| Tip                    | Chance per delivery |
+| ---------------------- | ------------------- |
+| Exotic seeds table     | 5/81                |
+| Prayer page (random of 24 god pages) | 1/81 (1/1,944 for a specific page) |
+| Magic beans            | 1/81                |
+| Mystery box (see below) | 1/81               |
+| Magical artifact       | 1/81                |
+
+The mystery box tip is weighted: Tradeable mystery box 1–2x (100/146),
+Untradeable mystery box (40/146), Equippable mystery box (5/146), or
+Pet mystery box (1/146). If your Flappy boost procs, tip quantities are
+doubled.
 
 ---
 
@@ -46,4 +72,8 @@ Buy rewards: [[/bsominigames ourania_delivery_service buy name\:[Item name]]]
   Elder runes offer the **best Runecraft XP/hr**.
 
 - **Magic Crate:**  
-  A mystery box with chances to receive a **Huge Lamp** or **Magus Scroll**
+  One main-table roll per crate (weights out of 15): 500–1,000x Pure essence
+  (4/15), Exotic seeds table (1/15), 50,000–1,000,000x Coins (1/15),
+  Clue scroll (beginner) (2/15), Clue scroll (easy) (2/15),
+  Clue scroll (medium) (1/15), or a Rune table roll of 1–10 runes (3/15).
+  Tertiary rolls on top: **Magus scroll** 1/150 and a lamp table roll 1/100.

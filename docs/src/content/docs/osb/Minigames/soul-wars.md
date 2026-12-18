@@ -10,6 +10,17 @@ To start a game of Soul Wars:
 To check how many points you have:  
 [[/minigames soul_wars tokens]]
 
+## Zeal tokens per game
+
+Each game awards a random number of Zeal tokens: 8–51, averaging **38 per
+game**. (Most games award 34 or 51; low rolls award 24/36, and rarely 8/12.)
+
+## Spoils of war
+
+Opening a Spoils of war (30 Zeal tokens) gives 3 rolls on the standard loot
+table (essence, coins, fish, runes, bolts/arrows, ores, seeds, rune/dragon
+gear), plus an independent **1/400** chance of the Lil' creator pet.
+
 ## Buyables
 
 To buy the following items, use the command:  
@@ -39,6 +50,9 @@ e.g. [[/minigames soul_wars imbue name\:Hydra slayer helmet]]
 | Black slayer helmet     | 500             |
 | Purple slayer helmet    | 500             |
 | Hydra slayer helmet     | 500             |
+| Tztok slayer helmet     | 500             |
+| Vampyric slayer helmet  | 500             |
+| Tzkal slayer helmet     | 500             |
 | Salve amulet            | 320             |
 | Salve amulet (e)        | 320             |
 | Ring of the gods        | 260             |
@@ -51,5 +65,3 @@ e.g. [[/minigames soul_wars imbue name\:Hydra slayer helmet]]
 | Tyrannical ring         | 260             |
 | Treasonous ring         | 260             |
 | Granite ring            | 200             |
-
-_Currently unobtainable_

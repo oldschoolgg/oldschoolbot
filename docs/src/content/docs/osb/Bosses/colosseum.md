@@ -64,8 +64,31 @@ Use any item from the lists below. Boosts only apply to listed weapons or charge
 
 ## Rewards
 
-- [[Echo Crystal]] – from wave 5 onward
-- [[Sunfire Fanatic Helm]] – from wave 5 onward
-- [[Sunfire Fanatic Cuirass]] – from wave 5 onward
-- [[Sunfire Fanatic Chausses]] – from wave 5 onward
-- [[Tonalztics of Ralos]] – from wave 8 onward
+Loot is only received if you complete all 12 waves — dying on any wave gives no loot from the run. Each wave you survive rolls that wave's loot table once, and all 12 rolls are paid out together on completion. [[Dizana's quiver (uncharged)]] is guaranteed for completing wave 12.
+
+Uniques can only roll from wave 4 onwards. The table shows the chance per wave roll, and the combined chance over one full clear (waves 4–12):
+
+| Item | Per wave (wave 4 → wave 12) | Per full clear |
+| --- | --- | --- |
+| [[Echo crystal]] (1–3) | 1/282 → 1/32 | ~1/12.3 (8.1%) |
+| Each [[Sunfire fanatic helm]]/[[Sunfire fanatic cuirass]]/[[Sunfire fanatic chausses]] piece | 1/620 → 1/64 | ~1/24.5 (4.1%) |
+| [[Tonalztics of ralos (uncharged)]] (wave 7+) | 1/1,312 → 1/192 | ~1/83.6 (1.2%) |
+| Any unique | 1/119 → 1/12 | ~1/4.9 (20.2%) |
+| [[Smol heredit]] (wave 12 only) | 1/200 | 1/200 |
+| [[Dizana's quiver (uncharged)]] (wave 12) | Guaranteed | Guaranteed |
+
+Per-wave unique chances in full (any unique / Echo crystal / each Sunfire piece / Tonalztics):
+
+| Wave | Any unique | Echo crystal | Sunfire piece (each) | Tonalztics |
+| --- | --- | --- | --- | --- |
+| 4 | 1/119 | 1/282 | 1/620 | — |
+| 5 | 1/106 | 1/250 | 1/550 | — |
+| 6 | 1/96 | 1/240 | 1/480 | — |
+| 7 | 1/82 | 1/219 | 1/437 | 1/1,312 |
+| 8 | 1/68 | 1/181 | 1/363 | 1/1,088 |
+| 9 | 1/54 | 1/144 | 1/288 | 1/864 |
+| 10 | 1/40 | 1/107 | 1/213 | 1/640 |
+| 11 | 1/26 | 1/69 | 1/139 | 1/416 |
+| 12 | 1/12 | 1/32 | 1/64 | 1/192 |
+
+If you don't own the full Sunfire fanatic set, any duplicate Sunfire piece in your loot is replaced with a random piece you're missing. You can also gamble an uncharged quiver with [[/gamble item item\:quiver]] for a 1/200 chance at [[Smol heredit]].

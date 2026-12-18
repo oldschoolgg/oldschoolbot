@@ -11,14 +11,20 @@ To start the Brimhaven Agility Arena, use [[/minigames agility_arena start]].
 While there are no boosts for speed or minion learning, the following bonuses apply:
 
 - Completion of the **Karamja Medium** diary or higher:
-  - Provides 10% extra Agility experience.
-  - Grants a 10% experience bonus when turning in [[Agility arena ticket]].
+  - Grants a 10% experience bonus when turning in [[Agility arena ticket]] (379.5 XP per ticket instead of 345).
+  - It does **not** give extra obstacle XP — obstacle XP scales with your Agility level (416/min at 99, proportionally less below).
 - Completion of the **Karamja Elite** diary:
-  - Grants a 10% chance of receiving double [[Agility arena ticket]].
+  - Grants a 10% chance each minute of receiving a bonus [[Agility arena ticket]] and [[Brimhaven voucher]].
 
 ## Rewards
 
-- You can exchange [[Agility arena ticket]] for [[agility:345 XP]] each, or [[agility:380 XP]] with the Karamja Medium diary or higher.
+You receive a guaranteed 1 Agility arena ticket **and** 1 Brimhaven voucher
+per minute. Karamja Elite diary gives each minute a 10% chance of a bonus
+ticket (and voucher). The Giant squirrel pet rolls once per ticket received
+at roughly 1/26,404, improving slightly with Agility level (15× better at
+200m Agility XP).
+
+- You can exchange [[Agility arena ticket]] for [[agility:345 XP]] each, or [[agility:379.5 XP]] with the Karamja Medium diary or higher.
 - To claim experience for tickets, use [[/minigames agility_arena xp quantity\:1/10/25/100/1000]].
 
 ### Brimhaven Graceful Set

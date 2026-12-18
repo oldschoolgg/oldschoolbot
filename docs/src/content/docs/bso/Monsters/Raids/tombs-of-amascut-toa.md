@@ -67,6 +67,36 @@ Unless noted, these work from your bank:
 | 5 – 50   | 5 – 8        | 2               |
 | ≥ 96     | 1            | 2               |
 
+## Drop Rates
+
+One unique roll per raid for the team. Chance depends on team points and
+invocation level: at 400 invocation every 2,500 team points is +1% unique chance
+(capped at 55%); at 0 invocation it takes ~13,167 points per 1%, and at 550
+invocation only 1,500 points per 1%. The unique goes to a member weighted by
+personal points. Members with under 1,500 points receive only Fossilised dung.
+
+| Unique Drop                    | Share of unique rolls (<305 / 305+ invocation) |
+| ------------------------------ | ---------------------------------------------- |
+| Lightbearer                    | 7/24 / 6/27 |
+| Osmumten's fang                | 7/24 / 6/27 |
+| Elidinis' ward                 | 3/24 / 4/27 |
+| Masori mask                    | 2/24 / 3/27 |
+| Masori body                    | 2/24 / 3/27 |
+| Masori chaps                   | 2/24 / 3/27 |
+| Tumeken's shadow (uncharged)   | 1/24 / 2/27 |
+| Thread of elidinis             | 1/10 per raid |
+| Eye of the corruptor           | 1/60 per raid |
+| Jewel of the sun               | 1/60 per raid |
+| Breach of the scarab           | 1/60 per raid |
+| Tumeken's guardian             | Points/invocation based, rolled per player (see below) |
+
+Below 50 invocation, Lightbearer and Osmumten's fang are only kept 1/50 of the
+time they roll; below 150 invocation the same applies to the other uniques.
+Untradeables you do not yet own get extra rolls at higher KC (up to 3 attempts).
+A deathless raid guarantees every member the highest eligible ornament kit
+(Masori crafting kit at 350+, Menaphite ornament kit at 425+, Cursed phalanx at
+500+), and at 450+ invocation a 1/3 chance of a random pet remnant for everyone.
+
 ## Max Gear Setups
 
 > Gear scores of at least 93.1% deliver the same boosts as 100%. Below are “100% reference” setups. There is no benefit to exceeding the max.

@@ -31,7 +31,11 @@ You must also have 1 KC of [Celestara](../bosses/celestara.md) before fighting V
 
 | Unique Drop               | Drop Rate      |
 | ------------------------- | -------------- |
+| Venatrix eggs             | 1 guaranteed   |
 | Red spiders' eggs         | 1/2 (200–600)  |
+| Elder scroll piece        | 1/85           |
+| Elder sigil fragment (1)  | 1/100          |
+| Elder sigil fragment (2)  | 1/100          |
+| Elder sigil fragment (3)  | 1/100          |
 | Venatrix webbing          | 1/300          |
 | Spiders leg bottom        | 1/300          |
-| Elder scroll piece        | 1/85           |

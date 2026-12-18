@@ -33,5 +33,9 @@ To maximize usage, set a reminder with `.rmm 7d tog` (requires Skyra bot).
 
 ## Rewards
 
-You’ll receive similar XP to the real game, based on the number of quest points you have.  
-If your lowest skill is over level 30, you will gain ~60 XP per tear collected.
+XP goes to your lowest-levelled skill (ties broken by lowest XP). The number
+of tears depends on your quest points: one stream per 15 QP, and each stream
+gives 12–15 tears (average ~13.95). XP per tear scales with that skill's
+level: 10 XP at level 1, rising to 60 XP at level 30+, where it caps.
+Lumbridge & Draynor Hard diary gives +10% XP. The minigame can be done once
+every 7 days. There are no item rewards or pet.

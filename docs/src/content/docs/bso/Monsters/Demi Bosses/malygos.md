@@ -36,10 +36,14 @@ Kill Malygos using [[/k name\:Malygos]].
 - **Dragon Hunter Lance**
 - [**Ori**](../../custom-items/pets#resource-gathering-and-loot-effecting-pets): Pet that gives +25% loot from PvM trips when equipped
 
-| **Uniques Drop Table**    | **Drop Rate** |
-| ------------------------- | ------------- |
-| Abyssal Thread            | 1/1024        |
-| Abyssal Cape              | 1/2600        |
-| Dragon Hunter Lance       | 1/1024        |
-| Ori                       | 1/3000        |
-| Clue scroll (grandmaster) | 1/140         |
+| **Uniques Drop Table**    | **Drop Rate**  |
+| ------------------------- | -------------- |
+| Abyssal dragon bones      | 2 guaranteed   |
+| Clue scroll (clue table roll) | 1/8        |
+| Lump of crystal           | 1/100          |
+| Clue scroll (grandmaster) | 1/140          |
+| Abyssal head              | ~1/333         |
+| Abyssal Thread            | 1/1024         |
+| Dragon Hunter Lance       | 1/1024         |
+| Abyssal Cape              | 1/2600         |
+| Ori                       | 1/3000         |
