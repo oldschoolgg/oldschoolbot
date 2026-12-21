@@ -1,4 +1,4 @@
-import { relativeTimestamp } from './datetime.js';
+import { relativeTimestamp, Time } from './datetime.js';
 import { PerkTier } from './misc.js';
 
 export const RoboChimpBit = {
@@ -255,13 +255,26 @@ export function hasCyrPerkTier(user: PerkTierInput, minimumTier: PerkTier | numb
 }
 
 export function getCyrTripBonus(user: PerkTierInput | number[]): number {
-	// TODO: Make BonusMinute and Original Patron +2 minutes calculated here.
 	const input = Array.isArray(user) ? { patreonBits: user } : user;
-	if (hasCyrPerkTier(input, PerkTier.Four)) return 15 * 60 * 1000;
-	if (hasCyrPerkTier(input, PerkTier.Three)) return 10 * 60 * 1000;
-	if (hasCyrPerkTier(input, PerkTier.Two)) return 6 * 60 * 1000;
-	if (hasCyrPerkTier(input, PerkTier.One)) return 3 * 60 * 1000;
-	return PerkTier.Zero;
+	const highestTier =
+		cyrTiers.find(tier => input.patreonBits?.includes(tier.bit))?.number ??
+		premiumEntitlements(input)
+			.filter(premium => premium.isCyr)
+			.map(premium => cyrTiers.find(tier => tier.perkTier === premium.tier)?.number)
+			.find((tier): tier is number => tier !== undefined);
+	if (highestTier === undefined && (input.patreonBits?.length ?? 0) === 0) return 0;
+
+	let bonus = Time.Minute * 3;
+	if (highestTier !== undefined) {
+		if (highestTier === 1) bonus = Time.Minute * 7;
+		else if (highestTier === 2) bonus = Time.Minute * 11;
+		else if (highestTier >= 3) bonus = Time.Minute * 16;
+	}
+
+	if (input.patreonBits?.includes(RoboChimpBit.CyrsOriginalPatrons)) {
+		bonus += Time.Minute * 2;
+	}
+	return bonus;
 }
 
 export function getPerkTierDetails(user: PerkTierInput, options: PerkTierOptions = {}): PerkTierEntitlement[] {
@@ -324,8 +337,9 @@ export function getPerkTierDisplay(user: PerkTierInput, options?: PerkTierOption
 	if (premium && premium.tier > patreonTier && premium.tier >= courtesyTier && premium.tier >= legacyTier) {
 		return premiumTiers
 			.map((tier, index) => {
-				const tierLabel = `Tier ${tier.tier - 1}`;
-				return `Temporary: ${index === 0 ? `**${tierLabel}**` : tierLabel} (Expires: ${relativeTimestamp(tier.expires.date)})`;
+				const name = `Tier ${tier.tier - 1}`;
+				const tierLabel = `Temporary: ${index === 0 ? `**${name}**` : name}`;
+				return `${tierLabel} (Expires: ${relativeTimestamp(tier.expires.date)})`;
 			})
 			.join(', ');
 	}

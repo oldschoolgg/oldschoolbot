@@ -70,6 +70,7 @@ export enum Emoji {
 	Ely = '<:ely:784453586033049630>',
 	Timer = '<:ehpclock:352323705210142721>',
 	ChristmasCracker = '<:cracker:785389969962958858>',
+	ShellockHolmes = '<a:shellockholmes:1581922653105823875>',
 	SantaHat = '<:santaHat:785874868905181195>',
 	RottenPotato = '<:rottenPotato:791498767051915275>',
 	Magic = '<:magic:630911040334331917>',
@@ -87,7 +88,8 @@ export enum Emoji {
 	CombatAchievements = '<:combatAchievements:1145015804040065184>',
 	Stopwatch = '⏱️',
 	Smokey = '<:Smokey:886284971914969149>',
-	Booala = '<:kool_ala:1559015952216236093>',
+	Booala = '<:booala:1560671342032846929>',
+	CountNapula = '<:napula:1560671247510147144>',
 	ItemContract = '<:Item_contract:988422348434718812>',
 	// Badges,
 	BigOrangeGem = '<:bigOrangeGem:778418736188489770>',
@@ -126,12 +128,24 @@ export enum Emoji {
 	BronzeTrophy = '<:BronzeTrophy:1152881057788592188>'
 }
 
-export const CHANNELS = {
-	BLACKLIST_LOGS: '782459317218967602',
+export const MOD_CHANNELS = {
 	MODERATORS_OTHER: '830145040495411210',
 	MODERATORS: '655880227469131777',
+	ALL_SUPPORT_STAFF: '1482212223085580442',
+	MODERATORS_COMMANDS: '1457789366330986608',
+	CYR_COMMANDS: '1522315320260562992'
+};
+export function isModChannel(channelId: string): boolean {
+	return Object.values(MOD_CHANNELS).includes(channelId);
+}
+
+export const OTHER_CHANNELS = {
 	TESTING_AWARDS: '1195579189714243685',
 	DEVELOPERS: '648196527294251020',
-	ALL_SUPPORT_STAFF: '1482212223085580442',
-	MODERATORS_COMMANDS: '1457789366330986608'
+	BLACKLIST_LOGS: '782459317218967602'
+};
+
+export const CHANNELS: typeof MOD_CHANNELS & typeof OTHER_CHANNELS = {
+	...MOD_CHANNELS,
+	...OTHER_CHANNELS
 };
