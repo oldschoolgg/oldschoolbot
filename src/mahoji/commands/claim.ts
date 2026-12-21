@@ -111,7 +111,10 @@ const claimables = [
 			if (itemsToAdd.length === 0) {
 				return 'You already have all Christmas items you are eligible for.';
 			}
-			await user.transactItems({ itemsToAdd, collectionLog: true });
+			await user.transactItems({
+				itemsToAdd,
+				collectionLog: itemsToAdd.filter(item => !user.cl.has(item.id))
+			});
 			messages.push(`You have claimed ${itemsToAdd.length} Christmas items. Merry Christmas!`);
 			return new MessageBuilder().setContent(messages.join('\n\n')).addBankImage({
 				bank: itemsToAdd,
