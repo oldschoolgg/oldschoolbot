@@ -152,7 +152,7 @@ describe('Gear', () => {
 	expect(getSimilarItems(itemID('Infernal max cape'))).toEqual([itemID('Infernal max cape')]);
 
 	test('Avernic treads variants count as matching style-specific boots', () => {
-		const avernicTests  = [
+		const avernicTests = [
 			['Avernic treads (max)', 'Avernic treads (pr)'],
 			['Avernic treads (pr)(pe)', 'Avernic treads (pe)'],
 			['Avernic treads (pe)(et)', 'Avernic treads (et)'],
@@ -166,8 +166,8 @@ describe('Gear', () => {
 			['Avernic treads (pe)(et)', 'Eternal boots'],
 			['Avernic treads (max)', 'Eternal boots']
 		] as const;
-	
-		for (const [equipped, expected] of avernicTests ) {
+
+		for (const [equipped, expected] of avernicTests) {
 			expect(new Gear({ feet: equipped }).hasEquipped(expected)).toEqual(true);
 		}
 	});
