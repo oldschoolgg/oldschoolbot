@@ -378,9 +378,9 @@ const source: [string, (string | number)[]][] = [
 	['Torva platelegs', ['Sanguine torva platelegs']],
 	['Bandos boots', ['Guardian boots', 'Echo boots']],
 	['Guardian boots', ['Echo boots']],
-	['Primordial boots', ['Avernic treads']],
-	['Pegasian boots', ['Avernic treads']],
-	['Eternal boots', ['Avernic treads']],
+	['Primordial boots', ['Avernic treads (pr)(pe)', 'Avernic treads (pr)(et)', 'Avernic treads (max)']],
+	['Pegasian boots', ['Avernic treads (pr)(pe)', 'Avernic treads (pe)(et)', 'Avernic treads (max)']],
+	['Eternal boots', ['Avernic treads (pr)(et)', 'Avernic treads (pe)(et)', 'Avernic treads (max)']],
 	[
 		'Avernic treads',
 		[
