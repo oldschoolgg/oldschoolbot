@@ -90,7 +90,122 @@ const halloweenOnlyForPermIrons = Items.resolveItems([
 	'Blue halloween mask'
 ]);
 
+const christmasItems = Items.resolveItems(['Wrapping paper (xmas26)', 'Pyjama top', 'Pyjama bottoms']);
+
+const christmasOnlyForPermIrons = Items.resolveItems([
+	// 2025
+	'Beer belly sweater',
+	'Christmas dinner',
+	'Jad jumper',
+	'Lovley jubbly bib',
+	// 2024
+	'Dog disguise',
+	'Dog boots',
+	'Festive scarf',
+	'Present box hat',
+	// Present box hat recolours
+	30481,
+	30483,
+	30485,
+	// 2023
+	'Snowglobe helmet',
+	'Icy jumper',
+	// 2022
+	'Festive nutcracker hat',
+	'Festive nutcracker top',
+	'Festive nutcracker trousers',
+	'Festive nutcracker boots',
+	'Festive nutcracker staff',
+	'Sweet nutcracker hat',
+	'Sweet nutcracker top',
+	'Sweet nutcracker trousers',
+	'Sweet nutcracker boots',
+	'Sweet nutcracker staff',
+	'Christmas jumper',
+	'Festive games crown',
+	'Snow goggles & hat',
+	"Santa's list",
+	'Sack of coal',
+	// 2021
+	'Festive elf hat',
+	'Festive elf slippers',
+	'Snowman ring',
+	'Secret santa present (red)',
+	'Secret santa present (blue)',
+	'Secret santa present (green)',
+	'Secret santa present (black)',
+	'Secret santa present (gold)',
+	// 2020
+	'Giant boulder',
+	'Goblin decorations',
+	// 2019
+	'Green gingerbread shield',
+	'Red gingerbread shield',
+	'Blue gingerbread shield',
+	// 2018
+	'Star-face',
+	'Tree top',
+	'Tree skirt',
+	'Candy cane',
+	// 2017: use the wearable rewards rather than the similarly named quest items.
+	21847, // Snow imp costume head
+	21849, // Snow imp costume body
+	21851, // Snow imp costume legs
+	21853, // Snow imp costume tail
+	21855, // Snow imp costume gloves
+	21857, // Snow imp costume feet
+	"Wise old man's santa hat",
+	// 2016
+	'Snow globe',
+	'Sack of presents',
+	'Giant present',
+	// 2015
+	'Black santa hat',
+	'Inverted santa hat',
+	// 2014
+	'Bobble hat',
+	'Bobble scarf',
+	'Jester hat',
+	'Jester scarf',
+	'Tri-jester hat',
+	'Tri-jester scarf',
+	'Woolly hat',
+	'Woolly scarf',
+	'Red marionette',
+	'Green marionette',
+	'Blue marionette',
+	'Santa mask',
+	'Santa jacket',
+	'Santa pantaloons',
+	'Santa gloves',
+	'Santa boots',
+	'Antisanta mask',
+	'Antisanta jacket',
+	'Antisanta pantaloons',
+	'Antisanta gloves',
+	'Antisanta boots',
+	'Yo-yo',
+	// 2013
+	'Reindeer hat',
+	'Wintumber tree',
+	'Black partyhat',
+	'Rainbow partyhat',
+	// Christmas rares
+	'Red partyhat',
+	'Yellow partyhat',
+	'Blue partyhat',
+	'Green partyhat',
+	'Purple partyhat',
+	'White partyhat',
+	'Santa hat',
+	'Christmas cracker'
+]);
+
 export const HolidayItems = {
+	Christmas: {
+		christmasItems,
+		christmasOnlyForPermIrons
+	},
 	Halloween: {
 		halloweenItems,
 		halloweenOnlyForPermIrons

@@ -88,6 +88,39 @@ const claimables = [
 			});
 		}
 	},
+	{
+		name: 'Christmas Items',
+		action: async (user: MUser) => {
+			if (Date.now() >= Date.UTC(2027, 0, 13)) {
+				return 'The 2026 Christmas event has ended.';
+			}
+			const messages: string[] = [];
+			const allItemsCanGet = [...HolidayItems.Christmas.christmasItems];
+			const isPermIron = user.isIronman && user.bitfield.includes(BitField.PermanentIronman);
+			if (isPermIron) {
+				allItemsCanGet.push(...HolidayItems.Christmas.christmasOnlyForPermIrons);
+				messages.push('As a permanent ironman, you are eligible for previous Christmas rewards too!');
+			}
+			const ownedItems = user.allItemsOwned;
+			const itemsToAdd = new Bank();
+			for (const item of allItemsCanGet) {
+				if (!ownedItems.has(item)) {
+					itemsToAdd.add(item);
+				}
+			}
+			if (itemsToAdd.length === 0) {
+				return 'You already have all Christmas items you are eligible for.';
+			}
+			await user.transactItems({ itemsToAdd, collectionLog: true });
+			messages.push(`You have claimed ${itemsToAdd.length} Christmas items. Merry Christmas!`);
+			return new MessageBuilder().setContent(messages.join('\n\n')).addBankImage({
+				bank: itemsToAdd,
+				title: 'Christmas Items Claimed',
+				user,
+				flags: { forceAllPurple: 1 }
+			});
+		}
+	},
 	...CollectionLog.ranks.map(rank => ({
 		name: `${rank.rank} Collection Log Rank`,
 		hasRequirement: async (user: MUser): Promise<true | string> => {
