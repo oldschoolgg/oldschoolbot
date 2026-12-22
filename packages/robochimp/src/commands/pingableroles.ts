@@ -1,6 +1,10 @@
 import { ButtonBuilder, ButtonStyle, ChannelType } from '@oldschoolgg/discord';
 
 import { globalConfig, MASS_HOSTER_ROLE_ID } from '../constants.js';
+import { isPermanentPingableRole } from '../lib/pingableRoles.js';
+import { Bits, bitsDescriptions } from '../util.js';
+
+const bitChoices = Object.values(Bits).map(bit => ({ name: bitsDescriptions[bit].description, value: bit }));
 
 export const pingableRolesCommand = defineCommand({
 	name: 'pingableroles',
@@ -16,6 +20,13 @@ export const pingableRolesCommand = defineCommand({
 					name: 'role',
 					description: 'The role.',
 					required: true
+				},
+				{
+					type: 'Integer',
+					name: 'required_bitfield',
+					description: 'Bitfield required to see and ping this role.',
+					required: false,
+					choices: bitChoices
 				}
 			]
 		},
@@ -42,8 +53,10 @@ export const pingableRolesCommand = defineCommand({
 					name: 'role',
 					description: 'The role.',
 					required: true,
-					autocomplete: async ({ value }: StringAutoComplete) => {
-						const roles = await roboChimpClient.pingableRole.findMany();
+					autocomplete: async ({ value, user }: StringAutoComplete) => {
+						const roles = await roboChimpClient.pingableRole.findMany({
+							where: { OR: [{ requiredBitfield: null }, { requiredBitfield: { in: user.bits } }] }
+						});
 						return roles
 							.filter(i => (!value ? true : i.name.toLowerCase().includes(value.toLowerCase())))
 							.map(i => ({ name: i.name, value: i.name }));
@@ -63,19 +76,29 @@ export const pingableRolesCommand = defineCommand({
 				};
 			}
 			const role = await roboChimpClient.pingableRole.findFirst({
-				where: { name: options.ping.role }
+				where: {
+					name: options.ping.role,
+					OR: [{ requiredBitfield: null }, { requiredBitfield: { in: user.bits } }]
+				}
 			});
 			if (!role) return 'Invalid role.';
-			const buttons: ButtonBuilder[] = [
-				new ButtonBuilder()
-					.setLabel('Give Me This Role')
-					.setCustomId(`roles.add_${role.role_id}`)
-					.setStyle(ButtonStyle.Secondary),
-				new ButtonBuilder()
-					.setLabel('Remove This Role From Me')
-					.setCustomId(`roles.remove_${role.role_id}`)
-					.setStyle(ButtonStyle.Secondary)
-			];
+			const buttons: ButtonBuilder[] = [];
+			if (!isPermanentPingableRole(role.role_id, role.name, guildId)) {
+				if (role.requiredBitfield === null) {
+					buttons.push(
+						new ButtonBuilder()
+							.setLabel('Give Me This Role')
+							.setCustomId(`roles.add_${role.role_id}`)
+							.setStyle(ButtonStyle.Secondary)
+					);
+				}
+				buttons.push(
+					new ButtonBuilder()
+						.setLabel('Remove This Role From Me')
+						.setCustomId(`roles.remove_${role.role_id}`)
+						.setStyle(ButtonStyle.Secondary)
+				);
+			}
 			const channel = await globalClient.fetchChannel(channelId);
 			if (!channel || channel.type !== ChannelType.GuildText) return 'Invalid channel.';
 
@@ -84,7 +107,7 @@ export const pingableRolesCommand = defineCommand({
 				allowedMentions: {
 					roles: [role.role_id]
 				},
-				components: buttons
+				...(buttons.length > 0 ? { components: buttons } : {})
 			});
 
 			return {
@@ -97,7 +120,12 @@ export const pingableRolesCommand = defineCommand({
 		const inputRole = options.add?.role ?? options.remove?.role;
 		if (!inputRole) return 'Invalid role.';
 		const role = await globalClient.fetchRole(guildId, inputRole);
-		if (!role || role.permissions.includes('ADMINISTRATOR') || role.permissions.includes('KICK_MEMBERS'))
+		if (
+			!role ||
+			role.permissions.includes('ADMINISTRATOR') ||
+			role.permissions.includes('KICK_MEMBERS') ||
+			(options.add && isPermanentPingableRole(role.id, role.name, guildId))
+		)
 			return 'Invalid role.';
 		if (guildId !== globalConfig.supportServerID) return 'Invalid server.';
 
@@ -110,10 +138,11 @@ export const pingableRolesCommand = defineCommand({
 			await roboChimpClient.pingableRole.create({
 				data: {
 					role_id: role.id,
-					name: role.name
+					name: role.name,
+					requiredBitfield: options.add.required_bitfield ?? null
 				}
 			});
-			return `Added ${role.name} as a pingable role.`;
+			return `Added ${role.name} as a pingable role${options.add.required_bitfield === undefined ? '' : ` (requires ${bitsDescriptions[options.add.required_bitfield].description})`}.`;
 		}
 		if (options.remove) {
 			if (!existingRole) return "That role doesn't exist.";
