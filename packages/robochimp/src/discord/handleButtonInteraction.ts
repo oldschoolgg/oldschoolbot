@@ -2,6 +2,8 @@ import type { ButtonMInteraction } from '@oldschoolgg/discord';
 
 import { globalConfig } from '@/constants.js';
 import { getBotShutdown, isBotService, setBotShutdown } from '@/lib/botControl.js';
+import { isPermanentPingableRole } from '@/lib/pingableRoles.js';
+import type { Bits } from '@/util.js';
 
 export async function handleButtonInteraction(interaction: ButtonMInteraction) {
 	const id = interaction.customId;
@@ -38,6 +40,18 @@ export async function handleButtonInteraction(interaction: ButtonMInteraction) {
 			}
 		});
 		if (!pingableRole) return;
+		if (isPermanentPingableRole(pingableRole.role_id, pingableRole.name, globalConfig.supportServerID)) {
+			return interaction.reply({ content: 'This role cannot be managed with buttons.', ephemeral: true });
+		}
+		if (id.includes('add') && pingableRole.reqbit !== null) {
+			return interaction.reply({ content: 'Restricted roles cannot be self-assigned.', ephemeral: true });
+		}
+		if (pingableRole.reqbit !== null) {
+			const user = await globalClient.fetchRUser(interaction.userId);
+			if (!user.bits.includes(pingableRole.reqbit as Bits)) {
+				return interaction.reply({ content: 'You do not have permission to use this role.', ephemeral: true });
+			}
+		}
 
 		if (id.includes('add')) {
 			if (member.roles.includes(pingableRole.role_id)) {
