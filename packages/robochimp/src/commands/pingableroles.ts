@@ -23,7 +23,7 @@ export const pingableRolesCommand = defineCommand({
 				},
 				{
 					type: 'Integer',
-					name: 'reqbit',
+					name: 'required_bitfield',
 					description: 'Bitfield required to see and ping this role.',
 					required: false,
 					choices: bitChoices
@@ -55,7 +55,7 @@ export const pingableRolesCommand = defineCommand({
 					required: true,
 					autocomplete: async ({ value, user }: StringAutoComplete) => {
 						const roles = await roboChimpClient.pingableRole.findMany({
-							where: { OR: [{ reqbit: null }, { reqbit: { in: user.bits } }] }
+							where: { OR: [{ requiredBitfield: null }, { requiredBitfield: { in: user.bits } }] }
 						});
 						return roles
 							.filter(i => (!value ? true : i.name.toLowerCase().includes(value.toLowerCase())))
@@ -78,13 +78,13 @@ export const pingableRolesCommand = defineCommand({
 			const role = await roboChimpClient.pingableRole.findFirst({
 				where: {
 					name: options.ping.role,
-					OR: [{ reqbit: null }, { reqbit: { in: user.bits } }]
+					OR: [{ requiredBitfield: null }, { requiredBitfield: { in: user.bits } }]
 				}
 			});
 			if (!role) return 'Invalid role.';
 			const buttons: ButtonBuilder[] = [];
 			if (!isPermanentPingableRole(role.role_id, role.name, guildId)) {
-				if (role.reqbit === null) {
+				if (role.requiredBitfield === null) {
 					buttons.push(
 						new ButtonBuilder()
 							.setLabel('Give Me This Role')
@@ -139,10 +139,10 @@ export const pingableRolesCommand = defineCommand({
 				data: {
 					role_id: role.id,
 					name: role.name,
-					reqbit: options.add.reqbit ?? null
+					requiredBitfield: options.add.required_bitfield ?? null
 				}
 			});
-			return `Added ${role.name} as a pingable role${options.add.reqbit === undefined ? '' : ` (requires ${bitsDescriptions[options.add.reqbit].description})`}.`;
+			return `Added ${role.name} as a pingable role${options.add.required_bitfield === undefined ? '' : ` (requires ${bitsDescriptions[options.add.required_bitfield].description})`}.`;
 		}
 		if (options.remove) {
 			if (!existingRole) return "That role doesn't exist.";

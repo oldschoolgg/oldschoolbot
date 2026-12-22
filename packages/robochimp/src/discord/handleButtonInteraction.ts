@@ -43,12 +43,12 @@ export async function handleButtonInteraction(interaction: ButtonMInteraction) {
 		if (isPermanentPingableRole(pingableRole.role_id, pingableRole.name, globalConfig.supportServerID)) {
 			return interaction.reply({ content: 'This role cannot be managed with buttons.', ephemeral: true });
 		}
-		if (id.includes('add') && pingableRole.reqbit !== null) {
+		if (id.includes('add') && pingableRole.requiredBitfield !== null) {
 			return interaction.reply({ content: 'Restricted roles cannot be self-assigned.', ephemeral: true });
 		}
-		if (pingableRole.reqbit !== null) {
+		if (pingableRole.requiredBitfield !== null) {
 			const user = await globalClient.fetchRUser(interaction.userId);
-			if (!user.bits.includes(pingableRole.reqbit as Bits)) {
+			if (!user.bits.includes(pingableRole.requiredBitfield as Bits)) {
 				return interaction.reply({ content: 'You do not have permission to use this role.', ephemeral: true });
 			}
 		}
