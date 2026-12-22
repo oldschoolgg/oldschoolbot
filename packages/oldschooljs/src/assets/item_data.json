@@ -213426,5 +213426,1558 @@
 			"slot": "cape",
 			"requirements": null
 		}
+	},
+	"34752": {
+		"name": "Mudfoot",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34753": {
+		"name": "Mudfoot",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34757": {
+		"name": "Newspaper cutting",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"lowalch": 12,
+		"highalch": 18,
+		"cost": 30
+	},
+	"34759": {
+		"name": "Human head",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"lowalch": 12,
+		"highalch": 18,
+		"cost": 30
+	},
+	"34762": {
+		"name": "Amulet of sight",
+		"members": true,
+		"tradeable": true,
+		"tradeable_on_ge": true,
+		"equipable": true,
+		"lowalch": 600,
+		"highalch": 900,
+		"equipment": {
+			"attack_stab": 0,
+			"attack_slash": 0,
+			"attack_crush": 0,
+			"attack_magic": 0,
+			"attack_ranged": 10,
+			"defence_stab": 0,
+			"defence_slash": 0,
+			"defence_crush": 0,
+			"defence_magic": 0,
+			"defence_ranged": 0,
+			"melee_strength": 0,
+			"ranged_strength": 0,
+			"magic_damage": 0,
+			"prayer": 0,
+			"slot": "neck",
+			"requirements": null
+		},
+		"cost": 1500,
+		"price": 2599
+	},
+	"34766": {
+		"name": "Painted shortsword",
+		"tradeable": true,
+		"tradeable_on_ge": true,
+		"equipable": true,
+		"lowalch": 12,
+		"highalch": 18,
+		"equipment": {
+			"attack_stab": 4,
+			"attack_slash": 3,
+			"attack_crush": -2,
+			"attack_magic": 0,
+			"attack_ranged": 0,
+			"defence_stab": 0,
+			"defence_slash": 2,
+			"defence_crush": 1,
+			"defence_magic": 0,
+			"defence_ranged": 0,
+			"melee_strength": 5,
+			"ranged_strength": 0,
+			"magic_damage": 0,
+			"prayer": 0,
+			"slot": "weapon",
+			"requirements": null
+		},
+		"cost": 30,
+		"price": 125
+	},
+	"34769": {
+		"name": "Painted kiteshield",
+		"tradeable": true,
+		"tradeable_on_ge": true,
+		"equipable": true,
+		"lowalch": 12,
+		"highalch": 18,
+		"equipment": {
+			"attack_stab": 0,
+			"attack_slash": 0,
+			"attack_crush": 0,
+			"attack_magic": -8,
+			"attack_ranged": -3,
+			"defence_stab": 5,
+			"defence_slash": 7,
+			"defence_crush": 6,
+			"defence_magic": -1,
+			"defence_ranged": 6,
+			"melee_strength": 0,
+			"ranged_strength": 0,
+			"magic_damage": 0,
+			"prayer": 0,
+			"slot": "shield",
+			"requirements": null
+		},
+		"cost": 30,
+		"price": 8532
+	},
+	"34772": {
+		"name": "Painted shortbow",
+		"tradeable": true,
+		"tradeable_on_ge": true,
+		"equipable": true,
+		"lowalch": 12,
+		"highalch": 18,
+		"equipment": {
+			"attack_stab": 0,
+			"attack_slash": 0,
+			"attack_crush": 0,
+			"attack_magic": 0,
+			"attack_ranged": 8,
+			"defence_stab": 0,
+			"defence_slash": 0,
+			"defence_crush": 0,
+			"defence_magic": 0,
+			"defence_ranged": 0,
+			"melee_strength": 0,
+			"ranged_strength": 0,
+			"magic_damage": 0,
+			"prayer": 0,
+			"slot": "2h",
+			"requirements": null
+		},
+		"cost": 30,
+		"price": 6505
+	},
+	"34775": {
+		"name": "Bee box",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"lowalch": 4,
+		"highalch": 6,
+		"cost": 10
+	},
+	"34777": {
+		"name": "Bee hunter's hat",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": true,
+		"equipment": {
+			"attack_stab": 0,
+			"attack_slash": 0,
+			"attack_crush": 0,
+			"attack_magic": 0,
+			"attack_ranged": 0,
+			"defence_stab": 0,
+			"defence_slash": 0,
+			"defence_crush": 0,
+			"defence_magic": 0,
+			"defence_ranged": 0,
+			"melee_strength": 0,
+			"ranged_strength": 0,
+			"magic_damage": 0,
+			"prayer": 0,
+			"slot": "head",
+			"requirements": null
+		}
+	},
+	"34779": {
+		"name": "Wasp sting",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"stackable": true,
+		"equipable": false
+	},
+	"34781": {
+		"name": "Killer wasp sting",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"stackable": true,
+		"equipable": false
+	},
+	"34783": {
+		"name": "Brown feather",
+		"members": true,
+		"tradeable": true,
+		"tradeable_on_ge": true,
+		"stackable": true,
+		"equipable": false,
+		"lowalch": 6,
+		"highalch": 9,
+		"cost": 15,
+		"price": 107
+	},
+	"34785": {
+		"name": "Black feather",
+		"members": true,
+		"tradeable": true,
+		"tradeable_on_ge": true,
+		"stackable": true,
+		"equipable": false,
+		"lowalch": 6,
+		"highalch": 9,
+		"cost": 15,
+		"price": 128
+	},
+	"34787": {
+		"name": "Wasp dart",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"stackable": true,
+		"equipable": false
+	},
+	"34789": {
+		"name": "Killer wasp dart",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"stackable": true,
+		"equipable": false
+	},
+	"34791": {
+		"name": "Bea's supplies",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"stackable": true,
+		"equipable": false,
+		"lowalch": 2,
+		"highalch": 3,
+		"cost": 5
+	},
+	"34793": {
+		"name": "Fresh leaves",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34795": {
+		"name": "Dew-covered branch",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34797": {
+		"name": "Restorative dew",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"stackable": true,
+		"equipable": false
+	},
+	"34799": {
+		"name": "Strong sticks",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34801": {
+		"name": "Pink snelm",
+		"members": true,
+		"tradeable": true,
+		"tradeable_on_ge": true,
+		"equipable": true,
+		"lowalch": 120,
+		"highalch": 180,
+		"equipment": {
+			"attack_stab": 0,
+			"attack_slash": 0,
+			"attack_crush": 0,
+			"attack_magic": -3,
+			"attack_ranged": -1,
+			"defence_stab": 7,
+			"defence_slash": 8,
+			"defence_crush": 6,
+			"defence_magic": -1,
+			"defence_ranged": 7,
+			"melee_strength": 0,
+			"ranged_strength": 0,
+			"magic_damage": 0,
+			"prayer": 0,
+			"slot": "head",
+			"requirements": null
+		},
+		"cost": 300,
+		"price": 47308
+	},
+	"34808": {
+		"name": "Communication cabbage",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34810": {
+		"name": "The Bib Vol. 1: Seeds of Truth",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"lowalch": 80,
+		"highalch": 120,
+		"cost": 200
+	},
+	"34813": {
+		"name": "Seed of growth",
+		"members": true,
+		"tradeable": true,
+		"tradeable_on_ge": true,
+		"stackable": true,
+		"equipable": false,
+		"lowalch": 100,
+		"highalch": 150,
+		"cost": 250,
+		"price": 2469
+	},
+	"34815": {
+		"name": "Cabbage water",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34817": {
+		"name": "Brassican sentience potion",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34819": {
+		"name": "Blessed compost",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34821": {
+		"name": "All Potions Are Gazpacho Vol. 2: The Cabbage Years",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34823": {
+		"name": "Sprout spy",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"stackable": true,
+		"equipable": false
+	},
+	"34825": {
+		"name": "Perfect cabbage",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34827": {
+		"name": "Perfect potato",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34829": {
+		"name": "Perfect rosemary",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34831": {
+		"name": "Perfect cabbage stew",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34833": {
+		"name": "Prayer to Brassica",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34835": {
+		"name": "Sedridor's staff",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": true,
+		"lowalch": 12,
+		"highalch": 18,
+		"equipment": {
+			"attack_stab": 0,
+			"attack_slash": -1,
+			"attack_crush": 7,
+			"attack_magic": 4,
+			"attack_ranged": 0,
+			"defence_stab": 2,
+			"defence_slash": 3,
+			"defence_crush": 1,
+			"defence_magic": 4,
+			"defence_ranged": 0,
+			"melee_strength": 3,
+			"ranged_strength": 0,
+			"magic_damage": 0,
+			"prayer": 0,
+			"slot": "weapon",
+			"requirements": null
+		},
+		"weapon": {
+			"attack_speed": 5
+		},
+		"cost": 30
+	},
+	"34836": {
+		"name": "Asylum key",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"lowalch": 12,
+		"highalch": 18,
+		"cost": 30
+	},
+	"34837": {
+		"name": "Magic lamp (prayer)",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34839": {
+		"name": "Condition notes",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"lowalch": 12,
+		"highalch": 18,
+		"cost": 30
+	},
+	"34840": {
+		"name": "Heavy bonesack (base)",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": true,
+		"equipment": {
+			"attack_stab": 0,
+			"attack_slash": 0,
+			"attack_crush": 0,
+			"attack_magic": 0,
+			"attack_ranged": 0,
+			"defence_stab": 4,
+			"defence_slash": 4,
+			"defence_crush": 4,
+			"defence_magic": 4,
+			"defence_ranged": 4,
+			"melee_strength": 0,
+			"ranged_strength": 0,
+			"magic_damage": 0,
+			"prayer": 0,
+			"slot": "cape",
+			"requirements": null
+		}
+	},
+	"34842": {
+		"name": "Heavy bonesack (open) (base)",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": true,
+		"equipment": {
+			"attack_stab": 0,
+			"attack_slash": 0,
+			"attack_crush": 0,
+			"attack_magic": 0,
+			"attack_ranged": 0,
+			"defence_stab": 4,
+			"defence_slash": 4,
+			"defence_crush": 4,
+			"defence_magic": 4,
+			"defence_ranged": 4,
+			"melee_strength": 0,
+			"ranged_strength": 0,
+			"magic_damage": 0,
+			"prayer": 0,
+			"slot": "cape",
+			"requirements": null
+		}
+	},
+	"34846": {
+		"name": "Angry giant rat bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34848": {
+		"name": "Ankou bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34850": {
+		"name": "Armoured zombie bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34852": {
+		"name": "Aviansie wing in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34854": {
+		"name": "Blue dragon bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34856": {
+		"name": "Boar bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34858": {
+		"name": "Catablepon ribs in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34860": {
+		"name": "Cave horror bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34862": {
+		"name": "Chicken wing in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34864": {
+		"name": "Colonel radick's bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34866": {
+		"name": "Cow bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34868": {
+		"name": "Crawling hand bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34870": {
+		"name": "Crocodile bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34872": {
+		"name": "Cyclops bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34874": {
+		"name": "Druid ribs in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34876": {
+		"name": "Fox bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34878": {
+		"name": "Frogeel spine in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34880": {
+		"name": "Gnome child bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34882": {
+		"name": "Goat ribs in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34884": {
+		"name": "Hill giant bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34886": {
+		"name": "Infernal mage bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34888": {
+		"name": "Lizardman bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34890": {
+		"name": "Lynx bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34892": {
+		"name": "Minotaur bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34894": {
+		"name": "Ork skull in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34896": {
+		"name": "Sorebones bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34898": {
+		"name": "Tortoise bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34900": {
+		"name": "Turoth leg in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34902": {
+		"name": "Ugthanki ribs in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34904": {
+		"name": "Wallasalki bone in vinegar",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"cost": 0
+	},
+	"34906": {
+		"name": "Angry giant rat bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34908": {
+		"name": "Ankou bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34910": {
+		"name": "Armoured zombie bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34912": {
+		"name": "Aviansie wing",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34914": {
+		"name": "Blue dragon bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34916": {
+		"name": "Boar bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34918": {
+		"name": "Catablepon ribs",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34920": {
+		"name": "Cave horror bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34922": {
+		"name": "Chicken wing",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34924": {
+		"name": "Colonel radick's bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34926": {
+		"name": "Cow bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34928": {
+		"name": "Crawling hand bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34930": {
+		"name": "Crocodile bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34932": {
+		"name": "Cyclops bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34934": {
+		"name": "Druid ribs",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34936": {
+		"name": "Fox bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34938": {
+		"name": "Frogeel spine",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34940": {
+		"name": "Gnome child bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34942": {
+		"name": "Goat ribs",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34944": {
+		"name": "Hill giant bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34946": {
+		"name": "Infernal mage bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34948": {
+		"name": "Lizardman bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34950": {
+		"name": "Lynx bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34952": {
+		"name": "Minotaur bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34954": {
+		"name": "Ork skull",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34956": {
+		"name": "Sorebones bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34958": {
+		"name": "Tortoise bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34960": {
+		"name": "Turoth leg",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34962": {
+		"name": "Ugthanki ribs",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34964": {
+		"name": "Wallasalki bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34966": {
+		"name": "Angry giant rat bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34968": {
+		"name": "Ankou bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34970": {
+		"name": "Armoured zombie bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34972": {
+		"name": "Aviansie wing",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34974": {
+		"name": "Blue dragon bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34976": {
+		"name": "Boar bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34978": {
+		"name": "Catablepon ribs",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34980": {
+		"name": "Cave horror bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34982": {
+		"name": "Chicken wing",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34984": {
+		"name": "Colonel radick's bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34986": {
+		"name": "Cow bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34988": {
+		"name": "Crawling hand bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34990": {
+		"name": "Crocodile bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34992": {
+		"name": "Cyclops bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34994": {
+		"name": "Druid ribs",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34996": {
+		"name": "Fox bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"34998": {
+		"name": "Frogeel spine",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35000": {
+		"name": "Gnome child bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35002": {
+		"name": "Goat ribs",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35004": {
+		"name": "Hill giant bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35006": {
+		"name": "Infernal mage bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35008": {
+		"name": "Lizardman bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35010": {
+		"name": "Lynx bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35012": {
+		"name": "Minotaur bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35014": {
+		"name": "Ork skull",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35016": {
+		"name": "Sorebones bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35018": {
+		"name": "Tortoise bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35020": {
+		"name": "Turoth leg",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35022": {
+		"name": "Ugthanki ribs",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35024": {
+		"name": "Wallasalki bone",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35026": {
+		"name": "Guthixian root",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"lowalch": 4,
+		"highalch": 6,
+		"cost": 10
+	},
+	"35027": {
+		"name": "Fremennik graceful ornament kit",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"lowalch": 20000,
+		"highalch": 30000,
+		"cost": 50000
+	},
+	"35029": {
+		"name": "Fremennik sail fabric",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"lowalch": 68000,
+		"highalch": 102000,
+		"cost": 170000
+	},
+	"35031": {
+		"name": "Ghostly sail fabric",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"lowalch": 200,
+		"highalch": 300,
+		"cost": 500
+	},
+	"35033": {
+		"name": "Sunken treasure",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"stackable": true,
+		"equipable": false,
+		"lowalch": 18,
+		"highalch": 27,
+		"cost": 45
+	},
+	"35060": {
+		"name": "Captain's log",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35061": {
+		"name": "Captain's log",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35062": {
+		"name": "Captain's log (e)",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35063": {
+		"name": "Arctic pine stake",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"stackable": true,
+		"equipable": false,
+		"lowalch": 40,
+		"highalch": 60,
+		"cost": 100
+	},
+	"35065": {
+		"name": "Infused arctic pine stake",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"stackable": true,
+		"equipable": false,
+		"lowalch": 40,
+		"highalch": 60,
+		"cost": 100
+	},
+	"35067": {
+		"name": "Binding stake",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"stackable": true,
+		"equipable": false,
+		"lowalch": 40,
+		"highalch": 60,
+		"cost": 100
+	},
+	"35069": {
+		"name": "Soul essence",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"stackable": true,
+		"equipable": false
+	},
+	"35071": {
+		"name": "Salt-crusted lamp",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35072": {
+		"name": "The blind seer",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35073": {
+		"name": "Waterlogged book",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35074": {
+		"name": "Soggy ownership note",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"lowalch": 4,
+		"highalch": 6,
+		"cost": 10
+	},
+	"35075": {
+		"name": "Dusty ownership note",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"lowalch": 4,
+		"highalch": 6,
+		"cost": 10
+	},
+	"35076": {
+		"name": "Scratched note",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false,
+		"lowalch": 4,
+		"highalch": 6,
+		"cost": 10
+	},
+	"35077": {
+		"name": "Red christmas present",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35078": {
+		"name": "Yellow christmas present",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35079": {
+		"name": "Blue christmas present",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35080": {
+		"name": "Letter from santa",
+		"members": true,
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35081": {
+		"name": "Magic dust",
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35082": {
+		"name": "Festive chocchip crunchies",
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": false
+	},
+	"35084": {
+		"name": "Wrapping paper (xmas26)",
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": true,
+		"lowalch": 12,
+		"highalch": 18,
+		"equipment": {
+			"attack_stab": -100,
+			"attack_slash": -100,
+			"attack_crush": -100,
+			"attack_magic": 0,
+			"attack_ranged": 0,
+			"defence_stab": 0,
+			"defence_slash": 0,
+			"defence_crush": 0,
+			"defence_magic": 0,
+			"defence_ranged": 0,
+			"melee_strength": -100,
+			"ranged_strength": 0,
+			"magic_damage": 0,
+			"prayer": 0,
+			"slot": "weapon",
+			"requirements": null
+		},
+		"weapon": {
+			"attack_speed": 4
+		},
+		"cost": 30
+	},
+	"35086": {
+		"name": "Wrapping paper",
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": true,
+		"lowalch": 12,
+		"highalch": 18,
+		"equipment": {
+			"attack_stab": -100,
+			"attack_slash": -100,
+			"attack_crush": -100,
+			"attack_magic": 0,
+			"attack_ranged": 0,
+			"defence_stab": 0,
+			"defence_slash": 0,
+			"defence_crush": 0,
+			"defence_magic": 0,
+			"defence_ranged": 0,
+			"melee_strength": -100,
+			"ranged_strength": 0,
+			"magic_damage": 0,
+			"prayer": 0,
+			"slot": "weapon",
+			"requirements": null
+		},
+		"weapon": {
+			"attack_speed": 4
+		},
+		"cost": 30
+	},
+	"35088": {
+		"name": "Wrapping paper",
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": true,
+		"lowalch": 12,
+		"highalch": 18,
+		"equipment": {
+			"attack_stab": -100,
+			"attack_slash": -100,
+			"attack_crush": -100,
+			"attack_magic": 0,
+			"attack_ranged": 0,
+			"defence_stab": 0,
+			"defence_slash": 0,
+			"defence_crush": 0,
+			"defence_magic": 0,
+			"defence_ranged": 0,
+			"melee_strength": -100,
+			"ranged_strength": 0,
+			"magic_damage": 0,
+			"prayer": 0,
+			"slot": "weapon",
+			"requirements": null
+		},
+		"weapon": {
+			"attack_speed": 4
+		},
+		"cost": 30
+	},
+	"35090": {
+		"name": "Wrapping paper",
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": true,
+		"lowalch": 12,
+		"highalch": 18,
+		"equipment": {
+			"attack_stab": -100,
+			"attack_slash": -100,
+			"attack_crush": -100,
+			"attack_magic": 0,
+			"attack_ranged": 0,
+			"defence_stab": 0,
+			"defence_slash": 0,
+			"defence_crush": 0,
+			"defence_magic": 0,
+			"defence_ranged": 0,
+			"melee_strength": -100,
+			"ranged_strength": 0,
+			"magic_damage": 0,
+			"prayer": 0,
+			"slot": "weapon",
+			"requirements": null
+		},
+		"weapon": {
+			"attack_speed": 4
+		},
+		"cost": 30
+	},
+	"35092": {
+		"name": "Pyjama top",
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": true,
+		"lowalch": 12,
+		"highalch": 18,
+		"equipment": {
+			"attack_stab": 0,
+			"attack_slash": 0,
+			"attack_crush": 0,
+			"attack_magic": 0,
+			"attack_ranged": 0,
+			"defence_stab": 0,
+			"defence_slash": 0,
+			"defence_crush": 0,
+			"defence_magic": 0,
+			"defence_ranged": 0,
+			"melee_strength": 0,
+			"ranged_strength": 0,
+			"magic_damage": 0,
+			"prayer": 0,
+			"slot": "body",
+			"requirements": null
+		},
+		"cost": 30
+	},
+	"35094": {
+		"name": "Pyjama bottoms",
+		"tradeable": false,
+		"tradeable_on_ge": false,
+		"equipable": true,
+		"lowalch": 12,
+		"highalch": 18,
+		"equipment": {
+			"attack_stab": 0,
+			"attack_slash": 0,
+			"attack_crush": 0,
+			"attack_magic": 0,
+			"attack_ranged": 0,
+			"defence_stab": 0,
+			"defence_slash": 0,
+			"defence_crush": 0,
+			"defence_magic": 0,
+			"defence_ranged": 0,
+			"melee_strength": 0,
+			"ranged_strength": 0,
+			"magic_damage": 0,
+			"prayer": 0,
+			"slot": "legs",
+			"requirements": null
+		},
+		"cost": 30
 	}
 }
