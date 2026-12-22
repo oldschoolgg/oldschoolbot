@@ -152,12 +152,24 @@ describe('Gear', () => {
 	expect(getSimilarItems(itemID('Infernal max cape'))).toEqual([itemID('Infernal max cape')]);
 
 	test('Avernic treads variants count as matching style-specific boots', () => {
-		expect(new Gear({ feet: 'Avernic treads (max)' }).hasEquipped('Avernic treads (pr)')).toEqual(true);
-		expect(new Gear({ feet: 'Avernic treads (pr)(pe)' }).hasEquipped('Avernic treads (pe)')).toEqual(true);
-		expect(new Gear({ feet: 'Avernic treads (pe)(et)' }).hasEquipped('Avernic treads (et)')).toEqual(true);
-		expect(new Gear({ feet: 'Avernic treads' }).hasEquipped('Primordial boots')).toEqual(true);
-		expect(new Gear({ feet: 'Avernic treads' }).hasEquipped('Pegasian boots')).toEqual(true);
-		expect(new Gear({ feet: 'Avernic treads' }).hasEquipped('Eternal boots')).toEqual(true);
+		const avernicTests = [
+			['Avernic treads (max)', 'Avernic treads (pr)'],
+			['Avernic treads (pr)(pe)', 'Avernic treads (pe)'],
+			['Avernic treads (pe)(et)', 'Avernic treads (et)'],
+			['Avernic treads (pr)(pe)', 'Primordial boots'],
+			['Avernic treads (pr)(et)', 'Primordial boots'],
+			['Avernic treads (max)', 'Primordial boots'],
+			['Avernic treads (pr)(pe)', 'Pegasian boots'],
+			['Avernic treads (pe)(et)', 'Pegasian boots'],
+			['Avernic treads (max)', 'Pegasian boots'],
+			['Avernic treads (pr)(et)', 'Eternal boots'],
+			['Avernic treads (pe)(et)', 'Eternal boots'],
+			['Avernic treads (max)', 'Eternal boots']
+		] as const;
+
+		for (const [equipped, expected] of avernicTests) {
+			expect(new Gear({ feet: equipped }).hasEquipped(expected)).toEqual(true);
+		}
 	});
 
 	test('toa', () => {
