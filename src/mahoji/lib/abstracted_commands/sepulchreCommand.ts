@@ -15,6 +15,8 @@ import type { SepulchreActivityTaskOptions } from '@/lib/types/minions.js';
 import { formatTripDuration } from '@/lib/util/minionUtils.js';
 
 export async function sepulchreCommand(user: MUser, channelId: string, fletching?: number) {
+	if (await user.minionIsBusy()) return `${user.minionName} is busy.`;
+
 	const skills = user.skillsAsLevels;
 	const agilityLevel = skills.agility;
 	const thievingLevel = skills.thieving;

@@ -4,6 +4,8 @@ import type { MinigameActivityTaskOptionsWithNoChanges } from '@/lib/types/minio
 import { formatTripDuration } from '@/lib/util/minionUtils.js';
 
 export async function troubleBrewingStartCommand(user: MUser, channelId: string) {
+	if (await user.minionIsBusy()) return `${user.minionName} is busy.`;
+
 	const timePerGame = Time.Minute * 20;
 	const maxTripLength = await user.calcMaxTripLength('TroubleBrewing');
 	const quantity = Math.floor(maxTripLength / timePerGame);
