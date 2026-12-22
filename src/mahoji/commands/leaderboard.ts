@@ -602,8 +602,8 @@ LIMIT ${10 * LEADERBOARD_OVERFETCH};`
 		})),
 		title: 'Weekly Movers Leaderboard',
 		render: (u, username) =>
-			`**${username}:** Gained ${u.count_increase} CL slots, from ${u.cl_completion_count} to ${
-				u.cl_completion_count + u.count_increase
+			`**${username}:** Gained ${u.count_increase} CL slots, from ${u.cl_completion_count - u.count_increase} to ${
+				u.cl_completion_count
 			}, and their global rank went from ${u.cl_global_rank - u.rank_difference} to ${u.cl_global_rank}`
 	});
 }
