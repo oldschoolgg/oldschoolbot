@@ -6,6 +6,8 @@ import type { GnomeRestaurantActivityTaskOptions } from '@/lib/types/minions.js'
 import { getPOH } from '@/mahoji/lib/abstracted_commands/pohCommand.js';
 
 export async function gnomeRestaurantCommand(rng: RNGProvider, user: MUser, channelId: string) {
+	if (await user.minionIsBusy()) return `${user.minionName} is busy.`;
+
 	let deliveryLength = Time.Minute * 7;
 
 	const itemsToRemove = new Bank();

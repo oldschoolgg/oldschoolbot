@@ -211,6 +211,8 @@ export async function barbAssaultGambleCommand(interaction: MInteraction, user: 
 }
 
 export async function barbAssaultStartCommand({ user, channelId, rng }: OSInteraction) {
+	if (await user.minionIsBusy()) return `${user.minionName} is busy.`;
+
 	const boosts = [];
 
 	let waveTime = rng.randomVariation(Time.Minute * 4, 10);

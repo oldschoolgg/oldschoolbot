@@ -14,6 +14,8 @@ export async function buyingTripCommand(
 	quantity: number | null,
 	interaction: MInteraction
 ) {
+	if (await user.minionIsBusy()) return `${user.minionName} is busy.`;
+
 	let quantityPerHour = buyable.quantityPerHour!;
 
 	if (buyable.item === EItem.COAL && user.owns('Coal bag')) {
@@ -58,6 +60,8 @@ export async function buyingTripCommand(
 	await interaction.confirmation(
 		`Buying ${quantity}x ${itemDisplayName} will cost ${totalCost.toLocaleString()} GP (avg ${averageCost.toLocaleString()} ea) and take ${formatDuration(duration)}. Please confirm.`
 	);
+
+	if (await user.minionIsBusy()) return `${user.minionName} is busy.`;
 
 	await user.transactItems({ itemsToRemove: cost });
 	await ClientSettings.updateBankSetting('buy_cost_bank', cost);

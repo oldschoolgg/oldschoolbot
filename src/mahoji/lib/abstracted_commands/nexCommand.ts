@@ -13,6 +13,8 @@ export async function nexCommand(
 	channelId: string,
 	solo: boolean | undefined
 ) {
+	if (await user.minionIsBusy()) return `${user.minionName} is busy.`;
+
 	const ownerCheck = checkNexUser(user);
 	if (ownerCheck[1]) {
 		return `You can't start a Nex mass: ${ownerCheck[1]}`;
@@ -60,6 +62,10 @@ export async function nexCommand(
 		if (!mUser.allItemsOwned.has(user.cost)) {
 			return `${mUser.usernameOrMention} doesn't have the required items: ${user.cost}.`;
 		}
+	}
+
+	if (await ActivityManager.anyMinionIsBusy(mahojiUsers)) {
+		return 'All team members must have their minions free.';
 	}
 
 	const removeResult = await Promise.all(
