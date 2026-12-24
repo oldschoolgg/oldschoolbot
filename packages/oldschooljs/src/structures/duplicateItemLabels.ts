@@ -1,5 +1,5 @@
 // Labels for duplicate-name items whose source is known (see item-groups/unobtainable.ts).
-// Items not listed here fall back to the "Noted" prefix in ItemsClass.
+// Items not listed here fall back to "(Noted)" in ItemsClass.
 export const DUPLICATE_ITEM_LABELS: Record<number, string> = {
 	20389: 'LMS', // Dragon arrow
 	20390: 'LMS', // Shark

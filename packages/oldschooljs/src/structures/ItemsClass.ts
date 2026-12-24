@@ -76,9 +76,9 @@ export class ItemsSingleton extends Collection<number, Item> {
 		// Super energy(4) [20548] vs the regular Super energy(4) [3016]). These
 		// duplicates don't work as ingredients etc., so label them by what they
 		// are (LMS, Deadman, Locked, Emir's Arena, ...) to tell them apart in
-		// banks/autocomplete, falling back to a "Noted " prefix when the source
-		// isn't known. The first item with a name stays canonical, matching
-		// existing name resolution.
+		// banks/autocomplete, falling back to "(Noted)" when the source isn't
+		// known. The first item with a name stays canonical, matching existing
+		// name resolution.
 		const canonicalIDByName = new Map<string, number>();
 		for (const [id, item] of Object.entries(items)) {
 			const numID = Number.parseInt(id);
@@ -97,13 +97,13 @@ export class ItemsSingleton extends Collection<number, Item> {
 
 			const cleanName = cleanString(item.name);
 			const isCanonical = canonicalIDByName.get(cleanName) === numID;
-			const name = isCanonical ? item.name : `${DUPLICATE_ITEM_LABELS[numID] ?? 'Noted'} ${item.name}`;
+			const name = isCanonical ? item.name : `${item.name} (${DUPLICATE_ITEM_LABELS[numID] ?? 'Noted'})`;
 			this.set(numID, { id: Number(id), ...item, name });
 
 			if (isCanonical) {
 				this.itemNameMap.set(cleanName, numID);
 			}
-			// Also allow resolving the labelled name, e.g. "LMS Super energy(4)".
+			// Also allow resolving the labelled name, e.g. "Super energy(4) (LMS)".
 			const cleanLabelledName = cleanString(name);
 			if (!this.itemNameMap.has(cleanLabelledName)) {
 				this.itemNameMap.set(cleanLabelledName, numID);
