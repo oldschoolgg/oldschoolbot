@@ -111,28 +111,28 @@ export const DUPLICATE_ITEM_LABELS: Record<number, string> = {
 	25516: 'LMS', // Dharok's greataxe
 	25517: 'LMS', // Volatile nightmare staff
 	25518: 'LMS', // Ancestral hat
-	26674: 'Emir's Arena', // Slayer helmet (i)
-	26675: 'Emir's Arena', // Black slayer helmet (i)
-	26676: 'Emir's Arena', // Green slayer helmet (i)
-	26677: 'Emir's Arena', // Red slayer helmet (i)
-	26678: 'Emir's Arena', // Purple slayer helmet (i)
-	26679: 'Emir's Arena', // Turquoise slayer helmet (i)
-	26680: 'Emir's Arena', // Hydra slayer helmet (i)
-	26681: 'Emir's Arena', // Twisted slayer helmet (i)
-	26682: 'Emir's Arena', // Tztok slayer helmet (i)
-	26683: 'Emir's Arena', // Vampyric slayer helmet (i)
-	26684: 'Emir's Arena', // Tzkal slayer helmet (i)
-	26685: 'Emir's Arena', // Granite ring (i)
-	26763: 'Emir's Arena', // Salve amulet(i)
-	26764: 'Emir's Arena', // Ring of the gods (i)
-	26765: 'Emir's Arena', // Tyrannical ring (i)
-	26766: 'Emir's Arena', // Treasonous ring (i)
-	26767: 'Emir's Arena', // Seers ring (i)
-	26768: 'Emir's Arena', // Archers ring (i)
-	26769: 'Emir's Arena', // Warrior ring (i)
-	26770: 'Emir's Arena', // Berserker ring (i)
-	26782: 'Emir's Arena', // Salve amulet(ei)
-	27086: 'Emir's Arena', // Rune pouch
+	26674: "Emir's Arena", // Slayer helmet (i)
+	26675: "Emir's Arena", // Black slayer helmet (i)
+	26676: "Emir's Arena", // Green slayer helmet (i)
+	26677: "Emir's Arena", // Red slayer helmet (i)
+	26678: "Emir's Arena", // Purple slayer helmet (i)
+	26679: "Emir's Arena", // Turquoise slayer helmet (i)
+	26680: "Emir's Arena", // Hydra slayer helmet (i)
+	26681: "Emir's Arena", // Twisted slayer helmet (i)
+	26682: "Emir's Arena", // Tztok slayer helmet (i)
+	26683: "Emir's Arena", // Vampyric slayer helmet (i)
+	26684: "Emir's Arena", // Tzkal slayer helmet (i)
+	26685: "Emir's Arena", // Granite ring (i)
+	26763: "Emir's Arena", // Salve amulet(i)
+	26764: "Emir's Arena", // Ring of the gods (i)
+	26765: "Emir's Arena", // Tyrannical ring (i)
+	26766: "Emir's Arena", // Treasonous ring (i)
+	26767: "Emir's Arena", // Seers ring (i)
+	26768: "Emir's Arena", // Archers ring (i)
+	26769: "Emir's Arena", // Warrior ring (i)
+	26770: "Emir's Arena", // Berserker ring (i)
+	26782: "Emir's Arena", // Salve amulet(ei)
+	27086: "Emir's Arena", // Rune pouch
 	27157: 'LMS', // Dragon knife
 	27158: 'LMS', // Mystic robe top (dark)
 	27159: 'LMS', // Mystic robe bottom (dark)
@@ -179,7 +179,7 @@ export const DUPLICATE_ITEM_LABELS: Record<number, string> = {
 	27201: 'LMS', // 3rd age range coif
 	27869: 'LMS', // Voidwaker
 	27870: 'LMS', // Lightbearer
-	29822: 'Emir's Arena', // Araxyte slayer helmet (i)
+	29822: "Emir's Arena", // Araxyte slayer helmet (i)
 	29840: 'LMS', // Eclipse moon chestplate
 	29841: 'LMS', // Eclipse moon tassets
 	29842: 'LMS', // Eclipse moon helm
