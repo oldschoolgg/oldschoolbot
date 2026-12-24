@@ -2,6 +2,7 @@ import deepMerge from 'deepmerge';
 
 import type { Item } from '@/meta/item.js';
 import { Collection } from '@/structures/Collection.js';
+import { DUPLICATE_ITEM_LABELS } from '@/structures/duplicateItemLabels.js';
 
 export interface ItemCollection {
 	[index: string]: Omit<Item, 'id'>;
@@ -71,15 +72,58 @@ export class ItemsSingleton extends Collection<number, Item> {
 	constructor(items: ItemCollection) {
 		super();
 
+		// Many item IDs share a name with the "real" item (e.g. LMS variants like
+		// Super energy(4) [20548] vs the regular Super energy(4) [3016]). These
+		// duplicates don't work as ingredients etc., so label them by what they
+		// are (LMS, Deadman, Locked, Emir's Arena, ...) to tell them apart in
+		// banks/autocomplete, falling back to "(Dupe)" when the source
+		// isn't known. The canonical item for a name is the one with the most
+		// real item data (tradeable/equipable/cost/...), not just the lowest
+		// ID: e.g. Snow imp costume head [21841] is a bare placeholder entry
+		// with no sprite, while [21847] is the real equipable piece, so 21847
+		// stays plain and 21841 gets the label. Ties keep the first ID,
+		// matching existing name resolution.
+		const canonicalScore = (item: Omit<Item, 'id'>): number =>
+			(item.tradeable_on_ge ? 8 : 0) +
+			(item.tradeable ? 4 : 0) +
+			(item.equipable ? 4 : 0) +
+			(item.price ? 2 : 0) +
+			(item.cost ? 1 : 0) +
+			(item.noteable ? 1 : 0);
+		const canonicalIDByName = new Map<string, number>();
+		const canonicalScoreByName = new Map<string, number>();
+		for (const [id, item] of Object.entries(items)) {
+			const numID = Number.parseInt(id);
+			if (USELESS_ITEMS.includes(numID)) continue;
+
+			const cleanName = cleanString(item.name);
+			const score = canonicalScore(item);
+			if (
+				!canonicalIDByName.has(cleanName) ||
+				(score >= 4 && score > (canonicalScoreByName.get(cleanName) ?? -1))
+			) {
+				canonicalIDByName.set(cleanName, numID);
+				canonicalScoreByName.set(cleanName, score);
+			}
+		}
+
 		for (const [id, item] of Object.entries(items)) {
 			const numID = Number.parseInt(id);
 
 			if (USELESS_ITEMS.includes(numID)) continue;
-			this.set(numID, { id: Number(id), ...item });
 
 			const cleanName = cleanString(item.name);
-			if (!this.itemNameMap.has(cleanName)) {
+			const isCanonical = canonicalIDByName.get(cleanName) === numID;
+			const name = isCanonical ? item.name : `${item.name} (${DUPLICATE_ITEM_LABELS[numID] ?? 'Dupe'})`;
+			this.set(numID, { id: Number(id), ...item, name });
+
+			if (isCanonical) {
 				this.itemNameMap.set(cleanName, numID);
+			}
+			// Also allow resolving the labelled name, e.g. "Super energy(4) (LMS)".
+			const cleanLabelledName = cleanString(name);
+			if (!this.itemNameMap.has(cleanLabelledName)) {
+				this.itemNameMap.set(cleanLabelledName, numID);
 			}
 		}
 	}

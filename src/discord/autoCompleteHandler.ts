@@ -69,10 +69,13 @@ async function handleAutocomplete(
 	) {
 		const options: Record<string, string | undefined> = Object.create(null);
 		for (const entry of autocompleteData) {
-			if ('value' in entry && entry.value != null) options[entry.name] = String(entry.value);
+			// Trim values: mobile autocorrect often inserts a leading space after
+			// the ":" (e.g. "/bank item: candy partyhat"), which would otherwise
+			// break the substring matching in autocomplete handlers.
+			if ('value' in entry && entry.value != null) options[entry.name] = String(entry.value).trim();
 		}
 		const context = {
-			value: data.value as never,
+			value: (typeof data.value === 'string' ? data.value.trim() : data.value) as never,
 			userId,
 			guildId,
 			channelId,
