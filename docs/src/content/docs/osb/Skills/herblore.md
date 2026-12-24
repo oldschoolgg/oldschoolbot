@@ -17,11 +17,11 @@ Making unfinished potions, cleaning herbs, and preparing secondary ingredients a
 - [[/mix name\:Toadflax potion (unf)]]
 - [[/mix name\:Saradomin brew (3)]]
 
-**Zahur** - You can add the `zahur:True` flag to make unfinished potions or clean herbs instantly. This costs 200gp per item. Zahur will not clean herbs that you do not have the required herblore level to clean yourself. No xp is given for cleaning herbs with Zahur.
+**Zahur** - You can add the `zahur:True` flag to make unfinished potions, clean herbs, or decant coconut milk (Half coconut + Vial) instantly. This costs 200gp per item (coconut milk is free). Zahur will not clean herbs that you do not have the required herblore level to clean yourself. No xp is given for cleaning herbs with Zahur. Making coconut milk also returns a Coconut shell for each one made.
 
 - E.g. [[/mix name\:Toadflax zahur\:True]]
 
-**Wesley** - You can add the `wesley:True` flag to crush your items instantly. This costs 50gp per item. There are no other requirements. Crushed items include: Crushed nest, Lava scale shard, Unicorn horn dust, Goat horn dust, Dragon scale dust, and Crushed superior dragon bones.
+**Wesley** - You can add the `wesley:True` flag to crush your items instantly. This costs 50gp per item. There are no other requirements. Crushed items include: Crushed nest, Lava scale shard, Unicorn horn dust, Goat horn dust, Dragon scale dust, Crushed superior dragon bones, and Coconut (crushed into Half coconut).
 
 - E.g. [[/mix name\:Crushed nest wesley\:True]]
 

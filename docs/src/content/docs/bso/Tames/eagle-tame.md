@@ -19,6 +19,7 @@ You can feed the eagle tame certain items with [[/tames feed item\:[item]]]<br /
 | **Equip, do not feed:** Demonic Jibwings e   | +30 minutes max trip length                                              |
 | **Equip, do not feed:** Third Age Jibwings   | Doubles all GP received                                                  |
 | **Equip, do not feed:** Third Age Jibwings e | +30 minutes max trip length                                              |
+| Wintertoad                                   | Chance to find Snowy mystery boxes on trips (1 per 60 hours on average) |
 
 Send your eagle on clue trips with [[/tames collect clue_tier:master]]. It completes clues by itself and benefits from the items above.
 

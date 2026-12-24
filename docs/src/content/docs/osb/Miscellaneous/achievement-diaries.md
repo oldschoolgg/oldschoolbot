@@ -102,3 +102,4 @@ You get a 10% boost to clue scrolls for having the achievement diary cape equipp
 
 - **Elite**
   3x speed boost when charging glories at the [Fountain of Rune](https://wiki.oldschool.gg/skills/magic/fountain-of-rune)
+  30% faster kills on Green Dragons in the Wilderness

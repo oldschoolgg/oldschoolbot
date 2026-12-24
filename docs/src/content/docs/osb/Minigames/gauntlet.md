@@ -2,7 +2,7 @@
 title: "Gauntlet"
 ---
 
-The Gauntlet is a solo minigame with high stat requirements. Both Normal and Corrupted Gauntlet start off with a high death chance, which is reduced over time through minion learning (down to 6%).
+The Gauntlet is a solo minigame with high stat requirements. Both Normal and Corrupted Gauntlet start off with a high death chance, which is reduced through minion learning: 53% (Normal) / 56% (Corrupted) at 0 KC, falling by 1 percentage point per KC of that type to a base rate of 3% (Normal) / 6% (Corrupted) at 50 KC.
 
 Start a run with:
 
@@ -44,6 +44,25 @@ You can obtain standard Gauntlet loot such as:
 - Crystal shards
 - Runes, gems, arrows
 - Rune and dragon alchables
+
+### Drop rates (per successful completion)
+
+Deaths give only the consolation table (adamant/mithril gear, runes, food) —
+no seeds, pet or clue. On a successful completion:
+
+| Reward | Normal | Corrupted |
+| --- | ---: | ---: |
+| Crystal shards (guaranteed) | 3–7 | 5–9 |
+| Standard loot rolls | 2 | 3 |
+| Clue scroll (elite) | 1/25 | 1/20 |
+| Crystal weapon seed | 1/120 | 1/50 |
+| Crystal armour seed | 1/120 | 1/50 |
+| Enhanced crystal weapon seed | 1/2,000 | 1/400 |
+| Youngllef (pet) | 1/2,000 | 1/800 |
+
+The Gauntlet cape is guaranteed on your first successful Corrupted completion
+(if you don't already own it). All seed/pet/clue rolls are independent, so
+several can drop from the same completion.
 
 ### Unique Rewards
 

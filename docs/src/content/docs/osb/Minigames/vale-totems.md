@@ -33,6 +33,29 @@ Vale Totems is a [[fletching]] minigame where players can obtain the [[Fletching
 - 40-second reduction for [[agility:70]]. When this reduction applies, the **Stamina Potion(4)** (if selected) will not be used.
 - Up to 10% more [[Vale offerings]] earned as your minion gains experience (Ent trails)
 
+## Offerings and rummaging
+
+Offerings per lap (8 totems), before the up-to-+10% minion-learning bonus:
+
+| Logs | Oak | Willow | Maple | Yew | Magic | Redwood |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Vale offerings/lap | 160 | 240 | 320 | 520 | 720 | 840 |
+
+Every 100 offerings rummaged guarantees 1 Vale research point and one
+rummage roll:
+
+| Reward | Rate per 100 offerings |
+| --- | ---: |
+| Bow string spool | 1/200 |
+| Fletching knife | ~1/333 |
+| Greenman mask | 1/500 |
+| Ent branch | ~1/74 (~1/80 with a Forestry kit) |
+| Seeds / bird nests / other loot | remainder |
+
+The spool, knife and mask come from a single 1/100 pre-roll (50%/30%/20%
+split), so at most one of them is received per rummage. Clue scroll nests
+(beginner–elite) are also possible but very rare. There is no pet.
+
 ## Vale Research Exchange
 
 The following items can be purchased with **Vale research points** using the [[/minigames vale_totems buy]] command.

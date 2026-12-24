@@ -22,14 +22,18 @@ Kill with [[/k name\:Vladimir Drakan]] (alias: `vd`). Uses **Ranged** setup.
 
 ## Drops
 
-Always/regular table includes:
+Always:
 
 - [[Vampyre dust]] (always)
+
+Regular table (one roll per kill; each entry below is 1/8):
+
 - Blood orange seeds (5-10)
 - Coins (100k-300k)
 - Dragon bones (30-50)
 - Crystal keys (3-5)
 - Rune/adamant gear and jewellery bundles
+- Adamantite stone spirit (3)
 
 Tertiaries:
 
@@ -40,6 +44,6 @@ Tertiaries:
 
 Special rolls per kill:
 
-- [[Echo]]: starts at **1/1000**, gets rarer with CL scaling (**x1.5 per Echo in CL**)
-- [[Vampyric plushie]]: starts at **1/250**, gets rarer with CL scaling (**x2 per plushie in CL**)
-- Vampyre hunter outfit piece: if missing any piece, **1/32** to roll one random missing piece
+- [[Echo]]: starts at **1/1000**, gets rarer with CL scaling (**x1.5 per Echo in CL**, capped at 1/10000)
+- [[Vampyric plushie]]: starts at **1/250**, gets rarer with CL scaling (**x2 per plushie in CL**, capped at 1/2500)
+- Vampyre hunter outfit piece: if missing any piece, **1/32** to roll one random missing piece (stops once you own all five pieces)

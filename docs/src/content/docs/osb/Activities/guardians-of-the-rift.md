@@ -47,12 +47,28 @@ To start a game, use [[/minigames gotr start]].
 
 ## Rewards
 
-- Each game will reward you with runes, talismans, and some untradeable items, alongside a common chance to obtain [[Abyssal pearls]] at a rate of ~1/7.
+- Each game will reward you with runes, talismans, and some untradeable items from Rewards Guardian rolls (see drop rates below). Rolls per game are your boost-derived roll count, minus 0 or 1 at random (minimum 1).
 - You can colour your Raiments of the Eye items using the Abyssal Red, Blue, and Green dyes with the create command: [[/create item\:Hat of the eye (red)]].
 - The [[Rift guardian]] pet can be turned into the [[Greatish guardian]] with the command [[/create item\:Greatish guardian]]. This requires a [[Guardian's eye]], which is bought from the reward shop.
 - [[Abyssal lantern]] and dyes can be sold to the shop for 100 and 50 pearls respectively with the [[/sell]] command.
 - Dyes can be traded using, for example, [[/create item\:Abyssal green dye (using Abyssal blue dye)]].
 - Rewards are bought using the command [[/buy]], and cost [[Abyssal pearls]].
+
+### Rewards Guardian drop rates (per roll)
+
+| Reward | Rate |
+| --- | ---: |
+| Abyssal pearls (10–20) | 18/125 (~1/6.9) |
+| Intricate pouch | 1/25 |
+| Talisman (weighted table) | 16/125 |
+| Catalytic talisman | 1/200 |
+| Abyssal needle | ~1/302 |
+| Abyssal lantern | ~1/706 |
+| Abyssal dye (any of 3) | ~1/404 |
+| Atlax's diary | 1/20 |
+| Abyssal protector (pet) | 1/4,000 |
+
+### Reward Shop
 
 | **Reward Shop Items**       | **Pearl Cost** | **Pearls Returned** |
 | --------------------------- | ---------------------- | -------------------------- |
@@ -81,9 +97,6 @@ To start a game, use [[/minigames gotr start]].
 
 ## Intricate Pouches
 
-These can be opened for a chance at the last two items on the Guardians of the Rift collection log page, these being:
-
-- [[Tarnished locket]] (1/40)
-- [[Lost bag]] (1/60)
-
-There is also a 1/10 chance to receive a [[Clue scroll (hard)]] from the pouches, among other items.
+Opening an Intricate pouch: Lamp 1/15, [[Tarnished locket]] ~1/43, [[Lost bag]]
+~1/66, Blood essence ~1/224 (sequential rolls, at most one of these), plus
+a main rune/supply drop and an independent 1/10 [[Clue scroll (hard)]].

@@ -18,7 +18,7 @@ Make feature requests on [GitHub](https://github.com/oldschoolgg/oldschoolbot/is
 
 ### How do I sell/buy items to someone?
 
-Use the Grand Exchange: [[/ge]].
+Use the Grand Exchange: [[/ge]], or trade directly with another player using [[/trade user\:@them send\:items receive\:items]] (both players confirm first; ironmen can't use direct trades).
 
 ### How do I equip gear on my minion?
 

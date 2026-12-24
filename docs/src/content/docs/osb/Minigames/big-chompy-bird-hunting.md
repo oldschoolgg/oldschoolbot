@@ -23,6 +23,11 @@ You can try to buy them from other players, or...
 
 ## Rewards
 
+Each kill guarantees Bones and Raw chompy. Base rate is 100 chompies per
+hour; Western Provinces diary boosts this by 25% (Easy), 50% (Medium) or
+100% (Elite) — only the highest completed tier applies, and there is no
+separate Hard-tier boost.
+
 - Chompy chick pet (1/250 chance after completion of Western Prov elite diary)
 - Chompy hats can be claimed in bulk with [[/activities chompy_hunt action\:claim]] or you can buy them individually with [[/buy]] after you have unlocked them, e.g. [[/buy name\:Chompy bird hat (ogre bowman)]]
 - The following table is a list of all the purchasable chompy hats:

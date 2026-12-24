@@ -22,7 +22,9 @@ Each contract uses **30** paste (3 batches of 10), except contracts using all th
 
 Every potion is processed before being handed in, giving **14** bonus Herblore XP on top of the contract's base XP.
 
-**Digweed** is occasionally found while working (roughly once every 7 minutes), and doubles both the XP and the points from that potion.
+Digweed has a 1/40 chance per contract, doubling that contract's XP and
+points. There are no random unique drops or pet from Mastering Mixology —
+all rewards are bought with points.
 
 Example point rewards:
 

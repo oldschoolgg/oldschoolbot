@@ -51,10 +51,11 @@ title: "Nihiliz"
 
 ### Unique Drop Table
 
-| **Item**                  | **Drop Rate** |
-| ------------------------- | ------------- |
-| Nihil shard               | Common        |
-| Nihil horn                | 1/2000        |
-| Zaryte vambraces          | 1/1200        |
-| Clue scroll (grandmaster) | 1/150         |
-| Nexling                   | 1/5000        |
+| **Item**                      | **Drop Rate** |
+| ----------------------------- | ------------- |
+| Nihil shard                   | 1/10 (5–20)   |
+| Clue scroll (clue table roll) | 1/12          |
+| Clue scroll (grandmaster)     | 1/150         |
+| Zaryte vambraces              | 1/1200        |
+| Nihil horn                    | 1/2000        |
+| Nexling                       | 1/5000        |

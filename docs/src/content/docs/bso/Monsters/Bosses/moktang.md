@@ -30,19 +30,23 @@ Moktang drops the Igne gear frame, which is used in creating the [Igne Claws](..
 
 ## Rewards
 
-- General loot: stone spirits (100% drop rate), clues, boxes, bars, alchables
+- General loot: 15–30 stone spirit rolls guaranteed, clues, boxes, bars, alchables
 - **Mini Moktang** – Pet for Moktang
 - **Volcanic dye** – Used to dye a DWW Hammer or Dwarven armour
 - **Volcanic shards** – Used to make Volcanic Igne Claws, Volcanic Pickaxe, and Offhand Volcanic Pickaxe
 - **Igne gear frame** – Used to make Runite Igne Claws and Dragon Igne Armour, which can be upgraded to boost your Igne tame in different ways
 - **Dragonstone upgrade kit**
 
-| **Unique Drop Table** | **Drop Rate** |
-| --------------------- | ------------- |
-| Mini moktang          | 1/1536        |
-| Volcanic dye          | 1/750         |
-| Volcanic shards       | 1/128         |
-| Igne gear frame       | 1/716         |
+| **Unique Drop Table**         | **Drop Rate**          |
+| ----------------------------- | ---------------------- |
+| Stone spirits                 | 15–30 rolls guaranteed |
+| Dragonstone upgrade kit       | 1/5                    |
+| Clue scroll (clue table roll) | 1/5                    |
+| Mystery box                   | 1/16                   |
+| Volcanic shards               | 1/128                  |
+| Igne gear frame               | 1/716                  |
+| Volcanic dye                  | 1/750                  |
+| Mini moktang                  | 1/1536                 |
 
 ## Dragonstone (u) upgrades
 

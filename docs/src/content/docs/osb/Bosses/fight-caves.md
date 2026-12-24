@@ -38,4 +38,12 @@ The table below shows the **overall survival rate** for some example attempt cou
 | 10 | 81.70% | 85.14% | 89.76% |
 | 15 | 90.25% | 94.05% | 94.05% |
 
+---
 
+## Rewards
+
+Completing the Fight Caves always gives a [[Fire cape]] and 8,032 [[Tokkul]].
+
+- [[TzRek-Jad]] pet: 1/200 per completion, or 1/100 if you are on a TzHaar slayer task (the task must be untouched — full quantity remaining — when you start).
+- Dying to TzTok-Jad gives 2,000–6,000 [[Tokkul]] and no cape. Dying before Jad refunds some supplies based on how far you got.
+- You can gamble a [[Fire cape]] with [[/gamble item item\:fire]] for a 1/200 chance at [[TzRek-Jad]].

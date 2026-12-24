@@ -39,8 +39,24 @@ The following table assumes you have the full KC boost and outfit equipped. _The
 
 ### Rewards
 
-- All rewards are dropped as your minion returns, no need to fish the reward pool. The rewards and their drop rates are exactly the same as the main game. Refer to the [OSRS Tempoross rewards page](https://oldschool.runescape.wiki/w/Reward_pool) for the various fish that will be given at your fishing level.
-- You can only acquire 1 Fish barrel, Tackle box, Big harpoonfish, and Tiny tempor. If you roll any of these items again, you will be given 25 soaked pages instead.
+- All rewards are dropped as your minion returns, no need to fish the reward pool. Refer to the [OSRS Tempoross rewards page](https://oldschool.runescape.wiki/w/Reward_pool) for the various fish that will be given at your fishing level.
+
+#### Reward pool rates
+
+Each kill gives 6 reward pool rolls (12 with an Infernal harpoon). Per roll:
+
+| Reward | Rate per roll | Expected per kill (6 rolls) |
+| --- | ---: | ---: |
+| Fish barrel | ~1/410 | ~1/68 |
+| Tackle box | ~1/410 | ~1/68 |
+| Big harpoonfish | ~1/1,640 | ~1/273 |
+| Tome of water (empty) | ~1/1,640 | ~1/273 |
+| Tiny tempor (pet) | 1/8,201 | ~1/1,367 |
+| Dragon harpoon | 1/8,201 | ~1/1,367 |
+| Soaked page (5–9) | ~1/55 | — |
+| Spirit flakes (32–64) | ~1/4.1 | — |
+
+- Only Fish barrel, Tackle box and Big harpoonfish are replaced by 25 Soaked pages on a duplicate — **Tiny tempor is not replaced** and can be received multiple times. Replacement only checks your bank at trip start, so duplicates within one trip are possible.
 - Spirit angler outfit can be acquired with [[/create]], but provides no additional boost over normal anglers.
 - Excess Spirit flakes can be used during normal fishing trips for increased yield per trip. It provides a 50% boost to quantity of fish caught per trip.
 

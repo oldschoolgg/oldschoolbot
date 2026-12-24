@@ -23,9 +23,13 @@ Akumu is a high-level melee demi-boss. It is unlocked by obtaining at least 1 ki
 
 Akumu guarantees 5–10 Nightmarish ashes per kill, alongside mystery boxes, battlestaves, black dragonhide, cannonballs, and uncut gems.
 
-| Unique Drop        | Drop Rate |
-| ------------------ | --------- |
-| Cursed onyx        | 1/4       |
-| Elder scroll piece | 1/85      |
-| Demon statuette    | 1/122     |
-| Mini akumu         | 1/1000    |
+| Unique Drop              | Drop Rate       |
+| ------------------------ | --------------- |
+| Nightmarish ashes        | 5–10 guaranteed |
+| Cursed onyx              | 1/4             |
+| Elder scroll piece       | 1/85            |
+| Elder sigil fragment (1) | 1/115           |
+| Elder sigil fragment (2) | 1/115           |
+| Elder sigil fragment (3) | 1/115           |
+| Demon statuette          | 1/122           |
+| Mini akumu               | 1/1000          |

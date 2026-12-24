@@ -38,7 +38,9 @@ Use the best melee gear you have.
 
 | **Unique Drop Table**     | **Drop Rate** |
 | ------------------------- | ------------- |
-| Baby kalphite king        | 1/6000        |
-| Perfect chitin            | 1/2500        |
-| Drygore weapon (any)      | 1/150         |
 | Clue scroll (grandmaster) | 1/18          |
+| Drygore weapon (any)      | 1/150         |
+| Perfect chitin            | 1/1250        |
+| Baby kalphite king        | 1/3000        |
+
+Drygore weapons drop least-owned first: if the 1/150 roll hits and you are missing any Drygore weapons from your collection log, you receive one of the missing weapons. Once all are owned, you receive a least-owned weapon.

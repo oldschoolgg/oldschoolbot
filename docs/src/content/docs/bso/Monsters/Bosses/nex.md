@@ -65,17 +65,20 @@ Each kill takes ~8 minutes.
 
 Nex drops broken armour pieces that must be repaired using components from God Wars sets. Torva uses Bandos pieces, Pernix uses Armadyl, and Virtus uses Ancestral - repaired via [[/create item\:revert]] then [[/create item\:[piece name]]].
 
-- **Torva, Pernix, Virtus** – Can be upgraded to best-in-slot [Gorajan armour](/bso/skills/dungeoneering/#gorajan-armour). Drop rate for hitting the gear table scales with team size; any specific piece is ~1/1600
+- **Torva, Pernix, Virtus** – Can be upgraded to best-in-slot [Gorajan armour](/bso/skills/dungeoneering/#gorajan-armour). Drop rate for hitting the gear table scales with team size (see below); the gear table has 17 equally likely pieces (broken Torva/Pernix/Virtus sets, Virtus crystal, and Zaryte bow), so any specific piece is 1/17 of the gear-table rate — 1/1394 solo. All of a kill's loot goes to one team member, weighted by damage done
 - **Zaryte Bow** – Boosts Nex performance; used to create the Hellfire Bow
 - **Virtus Crystal** – Combine with Mage's Book or Kodai Wand to create Virtus Book or Virtus Wand
 - **Ancient hilt** – Used to create the Ancient Godsword
 - **Bloodsoaked feather** – Used to create the Nex pet, Nexterminator
 - **Ancient emblem** – No current use
 
-| Unique Drop               | Drop Rate  |
-| ------------------------- | ---------- |
-| Gear table                | 1/82–1/96  |
-| Ancient hilt              | 1/86       |
-| Ancient emblem            | 1/1500     |
-| Bloodsoaked feather       | 1/3000     |
-| Clue scroll (grandmaster) | 1/20       |
+| Unique Drop               | Drop Rate |
+| ------------------------- | --------- |
+| Clue scroll (hard)        | 1/16      |
+| Clue scroll (elite)       | ~1/19.2   |
+| Clue scroll (grandmaster) | 1/20      |
+| Gear table (team roll)    | 1/(80 + 2 × team size) — 1/82 solo, 1/96 with 8 players |
+| Ancient hilt              | 1/86      |
+| Ancient emblem            | 1/1500    |
+| Clue scroll (master)      | 1/1900    |
+| Bloodsoaked feather       | 1/3000    |

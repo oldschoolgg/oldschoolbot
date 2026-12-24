@@ -48,14 +48,20 @@ You can use the command: [[/k name\:King Goldemar (Mass)]] to begin a mass, or [
 - **Athelas seed:** Plant at 99 Farming to receive Athelas.
 - **Blacksmith crate:** Drops pieces of the [Blacksmith outfit](/bso/custom-items/skilling-outfits/#blacksmith-equipment).
 
-| Unique Drop Table          | Drop Rate          |
-| -------------------------- | ------------------ |
+| Unique Drop Table          | Drop Rate |
+| -------------------------- | --------- |
 | Broken Dwarven warhammer   | Varies, see below. |
-| Dwarven armour piece (any) | 1/150              |
-| Dwarven crate              | 1/100              |
-| Dwarven ore                | ~1/1               |
-| Blacksmith crate           | 1/25               |
-| Clue scroll (Grandmaster)  | 1/4                |
+| Clue scroll (grandmaster)  | 1/4       |
+| Dwarven ore                | ~1/6.8 for at least 1 (main table 1/13, plus 1/15 tertiary, plus 1/100) |
+| Athelas seed               | 1/13 (main table) |
+| Clue scroll (master)       | 1/20      |
+| Mystery box                | 1/20      |
+| Blacksmith crate           | 1/25      |
+| Dwarven crate              | 1/100     |
+| Royal crown                | 1/100     |
+| Mystic jewel               | 1/100     |
+| Dwarven lore               | 1/100     |
+| Dwarven armour piece (any) | 1/150 (specific piece 1/750) |
 
 ## Extra Information
 
@@ -65,15 +71,17 @@ Players can equip a Ring of Luck (obtained via [Grandmaster Clue Scrolls](/bso/c
 
 It is recommended to mass for the first 50kc, as it reduces your death chance.
 
-| Team Size | Drop Rate | Drop Rate (Ring of Luck) |
-| --------- | --------- | ------------------------ |
-| 1         | 454       | 386                      |
-| 2         | 241       | 205                      |
-| 3         | 170       | 144                      |
-| 4         | 135       | 115                      |
-| 5         | 114       | 97                       |
-| 6         | 100       | 85                       |
-| 7         | 90        | 77                       |
-| 8         | 82        | 71                       |
-| 9         | 76        | 65                       |
-| 10        | 71        | 60                       |
+The rates below are for **one team roll per kill**: if the roll hits, one surviving team member is chosen at random to receive the Broken Dwarven warhammer. Your personal chance in a team is therefore the team chance divided by the number of surviving members (solo is unaffected).
+
+| Team Size | Team Drop Rate | Team Drop Rate (Ring of Luck) |
+| --------- | -------------- | ----------------------------- |
+| 1         | 1/454          | 1/385                         |
+| 2         | 1/241          | 1/204                         |
+| 3         | 1/170          | 1/144                         |
+| 4         | 1/135          | 1/114                         |
+| 5         | 1/114          | 1/96                          |
+| 6         | 1/100          | 1/85                          |
+| 7         | 1/90           | 1/76                          |
+| 8         | 1/82           | 1/69                          |
+| 9         | 1/76           | 1/64                          |
+| 10        | 1/71           | 1/60                          |

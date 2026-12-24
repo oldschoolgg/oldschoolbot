@@ -1,0 +1,34 @@
+name: Docs Build
+
+on:
+  push:
+    branches:
+      - master
+      - bso
+    paths:
+      - "docs/**"
+      - ".github/workflows/docs-build.yml"
+  pull_request:
+    paths:
+      - "docs/**"
+      - ".github/workflows/docs-build.yml"
+
+jobs:
+  docs_build:
+    name: Docs build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Project
+        uses: actions/checkout@v5
+      - run: corepack enable && corepack install && corepack prepare pnpm@10.30.1 --activate
+      - name: Use Node.js 24.8.0
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24.8.0
+      - name: Install Dependencies
+        run: pnpm install --shamefully-hoist --frozen-lockfile
+      - name: Build oldschooljs package
+        run: pnpm --dir packages/oldschooljs build
+      - name: Build docs
+        run: pnpm --dir docs build

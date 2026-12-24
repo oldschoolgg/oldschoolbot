@@ -17,7 +17,10 @@ To mine here, use [[/mine name\:Motherlode mine]].
 ## Golden Nuggets
 
 - Motherlode Mine is the only place where you can obtain [[Golden nugget]].
-- They are given at a rate of 2.73% per [[pay-dirt]] mined.
+- Golden nuggets are given at a rate of 2.73% per pay-dirt mined, rising to
+  3.13% at exactly level 43, 57, 71, 85 or 99 Mining.
+- The Rock golem pet rolls at roughly 1/247,200 per pay-dirt, improving
+  slightly with Mining level (15× better at 200m Mining XP).
 - Starting at [[mining:30]], you can expect to receive 1–5 nuggets per 30-minute trip. At level [[mining:72]], and after unlocking the upper level, you can expect around 6–11 nuggets per trip. At [[mining:99]] with all boosts, you can expect around 7–12 nuggets per trip.
 
 ## Golden Nugget Shop

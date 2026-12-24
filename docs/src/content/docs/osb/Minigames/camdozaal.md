@@ -15,25 +15,32 @@ To start a trip in Camdozaal, use: [[/activities camdozaal action\:]]
 
 ## Mining
 
-The mining section involves your minion simply gathering Barronite shards and Barronite deposits. The Barronite deposits are used in the smithing section of the activity. There are no collection log items obtained strictly from mining. You can receive the Rock golem pet from this activity.
+The mining section involves your minion simply gathering Barronite shards and Barronite deposits. The Barronite deposits are used in the smithing section of the activity. There are no collection log items obtained strictly from mining. Per rock mined, you receive Barronite shards (4–6) 76% of the time or a Barronite deposit 24% of the time, plus a gem tertiary roll (1/256, or 1/86 with an amulet of glory equipped). The Rock golem pet rolls at roughly 1/741,600 per rock.
 
 ## Smithing
 
 The smithing section involves your minion using the Barronite deposits obtained from mining. There are several collection log items you can obtain from this section:
 
+Rates below are effective rates per Barronite deposit (the uniques are
+checked in order, so later items are slightly rarer than their nominal
+rates):
+
 - Barronite head – 1/200
-- Imcando hammer (broken) – 1/300
-- Ancient globe – 1/350
-- Ancient ledger – 1/350
-- Ancient astroscope – 1/350
-- Ancient treatise – 1/350
-- Ancient carcanet – 1/350
+- Imcando hammer (broken) – ~1/302
+- Ancient astroscope – ~1/353
+- Ancient carcanet – ~1/354
+- Ancient globe – ~1/355
+- Ancient ledger – ~1/356
+- Ancient treatise – ~1/357
 
 ## Fishing
 
 The fishing section involves your minion catching various fish. There is one item for the collection log that can be found here:
 
 - Barronite handle – 1/256 (when catching any fish type)
+
+The Heron pet and clue scrolls also roll while fishing here, at roughly
+1/257,770 per catch.
 
 ## Combat
 
