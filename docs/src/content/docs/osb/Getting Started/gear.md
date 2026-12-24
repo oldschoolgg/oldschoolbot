@@ -37,6 +37,8 @@ Equip or unequip a pet, even during trips:
 - [[/gear pet equip\:petName]]
 - [[/gear pet unequip\:true]]
 
+Many pets have alternate appearances (metamorphs). Change your equipped pet's appearance with [[/gear pet change morph\:appearance]] — pick a specific form, or roll a random one with [[/gear pet change morph\:random]]. Some forms are unlocked once by consuming an item (for example [[Metamorphic dust]] for Chambers of Xeric pets, [[Sanguine dust]] for Theatre of Blood pets, or [[Guardian's eye]] for the Rift guardian); once unlocked, that form stays available. Other forms cost items each time you change to them. Rare metamorph rolls can be compared on the leaderboard with [[/lb metamorphs metamorph\:formName]].
+
 ## Gear Presets
 
 [[/gearpresets]] lets you save a gear setup for quick use.

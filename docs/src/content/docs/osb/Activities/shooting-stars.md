@@ -23,6 +23,7 @@ Start this trip by clicking the `Mine Crashed Star` button when you see it on a 
 ## Rewards
 
 - Each star you mine will give you [[star dust]].
+- After *Children of the Sun*, mining crashed stars also rolls for a [[Loop half of key (moon key)]] (1/3477 per star mined).
 - You can buy the following items using the [[/buy]] command.
 
 | Item Name                       | Cost of Dust |

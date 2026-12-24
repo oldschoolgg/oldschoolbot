@@ -137,12 +137,15 @@ ${author?.avatar ? `<img class="contributor_avatar" src="${author.avatar}" />` :
 					const [itemName, flag] = content.split('?');
 					const rawItem = WebItems.get(itemName);
 					if (rawItem.item) {
-						const { item, imageUrl, isBso } = rawItem;
+						const { item, imageUrl, fallbackImageUrl, isBso } = rawItem;
+						const onerror = fallbackImageUrl
+							? ` onerror="this.onerror=null;this.src='${fallbackImageUrl}'"`
+							: '';
 						if (flag === 'raw') {
-							html = `<img class="osrs_item_image osrs_item_image_full" data-id="item" src="${imageUrl}" alt="${item.name}" />`;
+							html = `<img class="osrs_item_image osrs_item_image_full" data-id="item" src="${imageUrl}"${onerror} alt="${item.name}" />`;
 						} else {
 							html = `<span class="osrs_item${isBso ? ' bso_item' : ''}">
-									<img class="osrs_item_image" src="${imageUrl}" alt="${item.name}" />
+									<img class="osrs_item_image" src="${imageUrl}"${onerror} alt="${item.name}" />
 									<span class="osrs_item_name">${item.name}</span>
 								</span>`;
 						}
@@ -160,6 +163,13 @@ ${author?.avatar ? `<img class="contributor_avatar" src="${author.avatar}" />` :
 					newChildren.push({
 						type: 'html',
 						value: html
+					});
+				} else if (html === null) {
+					// Unresolved item/page (e.g. a BSO item not yet in master's item
+					// snapshot): keep the name as plain text instead of dropping it.
+					newChildren.push({
+						type: 'text',
+						value: content
 					});
 				}
 

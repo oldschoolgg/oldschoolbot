@@ -89,6 +89,10 @@ Crafting tiaras is a method of runecrafting training, albeit a very slow one. Ti
 
 Tiaras don't have any level requirements for creating them. However, some tiaras including Cosmic, Death, Law & Wrath tiaras require 5, 10, 10 & 200 Quest Points respectively.
 
+## Rift Guardian
+
+The [[Rift guardian]] pet can be received while runecrafting (base rate 1/1,795,758). It has elemental forms for each rune type: the air form is always available, and every other form is unlocked permanently once you receive that form from crafting runes at the matching altar — Mind and Water runes unlock the water form, Earth, Dust and Mud runes unlock the earth form, Fire, Smoke, Steam and Lava runes unlock the fire form, and Body, Cosmic, Chaos, Astral, Nature, Law, Death, Blood and Wrath runes each unlock their own form (Soul runes at the Dark Altar unlock the soul form). Change forms with [[/gear pet change morph\:Rift guardian (blood)]].
+
 ## Dark Altar
 
 Blood runes and Soul runes can be crafted at the Dark Altar using [[/runecraft]]. This also gives some Mining and Crafting XP.

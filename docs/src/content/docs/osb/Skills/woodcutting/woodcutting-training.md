@@ -13,4 +13,8 @@ title: "Woodcutting Training"
 
 **If going for pet, powerchop Teak logs for best odds.**
 
+## Moon Key Halves
+
+After *Children of the Sun*, each log you chop rolls for a [[Loop half of key (moon key)]]. Rates vary by tree — Magic logs are 1/482 per catch, Yew logs 1/966, Maple logs 1/1479 and plain Logs 1/2117.
+
 The following table represents XP rates per hour **without** powerchopping.

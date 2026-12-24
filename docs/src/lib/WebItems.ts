@@ -31,7 +31,9 @@ for (const item of bsoItemsJson as Item[]) {
 export const WebItems = {
 	get: (
 		name: string | number
-	): { item: Item; imageUrl: string; isBso: boolean } | { item: null; imageUrl: null; isBso: null } => {
+	):
+		| { item: Item; imageUrl: string; fallbackImageUrl: string | null; isBso: boolean }
+		| { item: null; imageUrl: null; fallbackImageUrl: null; isBso: null } => {
 		if (typeof name === 'string') {
 			if (!Number.isNaN(Number(name))) {
 				name = Number(name);
@@ -44,19 +46,27 @@ export const WebItems = {
 		const osbItem = OSBItems.get(name);
 
 		if (osbItem) {
-			return { item: osbItem, imageUrl: `https://cdn.oldschool.gg/icons/items/${osbItem.id}.png`, isBso: false };
+			return {
+				item: osbItem,
+				imageUrl: `https://cdn.oldschool.gg/icons/items/${osbItem.id}.png`,
+				// The CDN lags behind item_data for newly added items (e.g. Archibald, 33149),
+				// so fall back to the same sprite source `pnpm spritesheet` uses.
+				fallbackImageUrl: `https://chisel.weirdgloop.org/static/img/osrs-sprite/${osbItem.id}.png`,
+				isBso: false
+			};
 		}
 		if (bsoItem) {
 			return {
 				item: bsoItem,
 				imageUrl: `https://raw.githubusercontent.com/oldschoolgg/oldschoolbot/refs/heads/master/src/lib/resources/images/bso_icons/${bsoItem.id}.png`,
+				fallbackImageUrl: null,
 				isBso: true
 			};
 		}
 		if (typeof name === 'string' && !Number.isNaN(Number(name))) {
 			return WebItems.get(Number(name));
 		}
-		return { item: null, imageUrl: null, isBso: null };
+		return { item: null, imageUrl: null, fallbackImageUrl: null, isBso: null };
 	},
 	itemBankToNames: (bank: Record<string | number, number>) => {
 		return Object.entries(bank)
