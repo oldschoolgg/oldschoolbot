@@ -3,10 +3,14 @@ import { formatDuration, stringMatches, stringSearch } from '@oldschoolgg/toolki
 import {
 	Bank,
 	ECreature,
+	EliteMimicTable,
+	EMonster,
 	type Item,
 	type ItemBank,
 	ItemGroups,
 	Items,
+	MasterMimicTable,
+	Monsters,
 	resolveItems,
 	ToBUniqueTable
 } from 'oldschooljs';
@@ -18,7 +22,7 @@ import { choicesOf, itemArr, itemOption, monsterOption, skillOption } from '@/di
 import { ClueTiers } from '@/lib/clues/clueTiers.js';
 import { allStashUnitsFlat } from '@/lib/clues/stashUnits.js';
 import { PerkTier } from '@/lib/constants.js';
-import { allCLItemsFiltered, allDroppedItems } from '@/lib/data/Collections.js';
+import { allCLItemsFiltered, allCollectionLogsFlat, allDroppedItems } from '@/lib/data/Collections.js';
 import { gnomeRestaurantCL, guardiansOfTheRiftCL, shadesOfMorttonCL } from '@/lib/data/CollectionsExport.js';
 import pets from '@/lib/data/pets.js';
 import killableMonsters, { effectiveMonsters, NightmareMonster } from '@/lib/minions/data/killableMonsters/index.js';
@@ -597,6 +601,43 @@ function findDryStreakEntity(sourceName: string) {
 	);
 }
 
+export function getMonsterDryStreakItems(monster: { id: number; name: string; aliases: string[] }): Set<number> {
+	const items = new Set<number>();
+	const killableMonster =
+		[...killableMonsters, NightmareMonster].find(m => m.id === monster.id && stringMatches(m.name, monster.name)) ??
+		killableMonsters.find(m => m.id === monster.id);
+
+	const table = killableMonster?.table;
+	if (table && 'allItems' in table && Array.isArray(table.allItems)) {
+		for (const itemID of table.allItems) items.add(itemID);
+	}
+	for (const itemID of (killableMonster?.uniques ?? []).flat()) items.add(itemID);
+	for (const itemID of (killableMonster?.notifyDrops ?? []).flat()) items.add(itemID);
+
+	for (const itemID of Monsters.get(monster.id)?.allItems ?? []) items.add(itemID);
+
+	if (monster.id === EMonster.MIMIC) {
+		for (const itemID of EliteMimicTable.allItems) items.add(itemID);
+		for (const itemID of MasterMimicTable.allItems) items.add(itemID);
+	}
+
+	// Some drops only exist in special loot logic or a collection log (e.g. TzRek-Jad,
+	// Phosani's Nightmare and Zalcano have no ordinary monster drop table to check).
+	const monsterNames = [monster.name, ...monster.aliases];
+	for (const cl of allCollectionLogsFlat) {
+		if (
+			monsterNames.some(
+				name => stringMatches(cl.name, name) || cl.alias?.some(alias => stringMatches(alias, name))
+			)
+		) {
+			for (const itemID of cl.items) items.add(itemID);
+			for (const itemID of cl.allItems) items.add(itemID);
+		}
+	}
+
+	return items;
+}
+
 async function dryStreakCommand(sourceName: string, itemName: string, ironmanOnly: boolean) {
 	const item = Items.getItem(itemName);
 	if (!item) return 'Invalid item.';
@@ -623,6 +664,15 @@ async function dryStreakCommand(sourceName: string, itemName: string, ironmanOnl
 	const mon = effectiveMonsters.find(mon => mon.aliases.some(alias => stringMatches(alias, sourceName)));
 	if (!mon) {
 		return "That's not a valid monster or minigame.";
+	}
+
+	const validItems = getMonsterDryStreakItems(mon);
+	if (!validItems.has(item.id)) {
+		const validItemNames =
+			validItems.size > 0 && validItems.size <= 25
+				? ` Valid items are: ${[...validItems].map(itemID => Items.itemNameFromId(itemID)).join(', ')}.`
+				: '';
+		return `${mon.name} doesn't drop ${item.name}.${validItemNames}`;
 	}
 
 	const ironmanPart = ironmanOnly ? 'AND "minion.ironman" = true' : '';
@@ -849,14 +899,13 @@ export const toolsCommand = defineCommand({
 								const entity = findDryStreakEntity(source);
 								const monster = entity
 									? undefined
-									: killableMonsters.find(m =>
+									: effectiveMonsters.find(m =>
 											[m.name, ...m.aliases].some(alias => stringMatches(alias, source))
 										);
-								const table = monster?.table;
 								const drops = entity
 									? new Set(entity.items)
-									: table && 'allItems' in table && Array.isArray(table.allItems)
-										? new Set([...table.allItems, ...(monster?.uniques ?? []).flat()])
+									: monster
+										? getMonsterDryStreakItems(monster)
 										: undefined;
 								const query = value.toLowerCase();
 								return itemArr
