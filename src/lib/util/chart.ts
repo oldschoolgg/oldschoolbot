@@ -157,7 +157,7 @@ const formatList = [
 	},
 	{ name: 'percent', format: (v: number) => `${v}%` },
 	{ name: 'hours', format: (v: number) => `${v}hrs` },
-	{ name: 'delta', format: (v: number) => (v === 0 ? '0' : v > 0 ? `+${v}` : `-${v}`) }
+	{ name: 'delta', format: (v: number) => (v === 0 ? '0' : v > 0 ? `+${v}` : `${v}`) }
 ] as const;
 type ChartNumberFormat = (typeof formatList)[number]['name'];
 

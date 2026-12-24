@@ -31,6 +31,6 @@ export const dataCommand = defineCommand({
 	],
 	run: async ({ interaction, options, user }) => {
 		await interaction.defer();
-		return statsCommand(user, options.name, options.text);
+		return statsCommand(user, options.name, options.text, interaction);
 	}
 });
