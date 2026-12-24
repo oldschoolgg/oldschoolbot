@@ -76,7 +76,7 @@ export class ItemsSingleton extends Collection<number, Item> {
 		// Super energy(4) [20548] vs the regular Super energy(4) [3016]). These
 		// duplicates don't work as ingredients etc., so label them by what they
 		// are (LMS, Deadman, Locked, Emir's Arena, ...) to tell them apart in
-		// banks/autocomplete, falling back to "(Duplicate)" when the source
+		// banks/autocomplete, falling back to "(Dupe)" when the source
 		// isn't known. The canonical item for a name is the one with the most
 		// real item data (tradeable/equipable/cost/...), not just the lowest
 		// ID: e.g. Snow imp costume head [21841] is a bare placeholder entry
@@ -114,7 +114,7 @@ export class ItemsSingleton extends Collection<number, Item> {
 
 			const cleanName = cleanString(item.name);
 			const isCanonical = canonicalIDByName.get(cleanName) === numID;
-			const name = isCanonical ? item.name : `${item.name} (${DUPLICATE_ITEM_LABELS[numID] ?? 'Duplicate'})`;
+			const name = isCanonical ? item.name : `${item.name} (${DUPLICATE_ITEM_LABELS[numID] ?? 'Dupe'})`;
 			this.set(numID, { id: Number(id), ...item, name });
 
 			if (isCanonical) {
