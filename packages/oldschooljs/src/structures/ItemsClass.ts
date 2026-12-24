@@ -71,15 +71,39 @@ export class ItemsSingleton extends Collection<number, Item> {
 	constructor(items: ItemCollection) {
 		super();
 
+		// Many item IDs share a name with the "real" item (e.g. LMS variants like
+		// Super energy(4) [20548] vs the regular Super energy(4) [3016]). These
+		// duplicates don't work as ingredients etc., so label them with a
+		// "Noted " prefix to tell them apart in banks/autocomplete. The first
+		// item with a name stays canonical, matching existing name resolution.
+		const canonicalIDByName = new Map<string, number>();
+		for (const [id, item] of Object.entries(items)) {
+			const numID = Number.parseInt(id);
+			if (USELESS_ITEMS.includes(numID)) continue;
+
+			const cleanName = cleanString(item.name);
+			if (!canonicalIDByName.has(cleanName)) {
+				canonicalIDByName.set(cleanName, numID);
+			}
+		}
+
 		for (const [id, item] of Object.entries(items)) {
 			const numID = Number.parseInt(id);
 
 			if (USELESS_ITEMS.includes(numID)) continue;
-			this.set(numID, { id: Number(id), ...item });
 
 			const cleanName = cleanString(item.name);
-			if (!this.itemNameMap.has(cleanName)) {
+			const isCanonical = canonicalIDByName.get(cleanName) === numID;
+			const name = isCanonical ? item.name : `Noted ${item.name}`;
+			this.set(numID, { id: Number(id), ...item, name });
+
+			if (isCanonical) {
 				this.itemNameMap.set(cleanName, numID);
+			}
+			// Also allow resolving the labelled name, e.g. "Noted Super energy(4)".
+			const cleanLabelledName = cleanString(name);
+			if (!this.itemNameMap.has(cleanLabelledName)) {
+				this.itemNameMap.set(cleanLabelledName, numID);
 			}
 		}
 	}
