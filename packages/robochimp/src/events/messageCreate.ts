@@ -1,6 +1,7 @@
 import type { IMessage } from '@oldschoolgg/schemas';
 import { isValidDiscordSnowflake } from '@oldschoolgg/util';
 
+import { globalConfig } from '@/constants.js';
 import { getInfoStrOfUser } from '@/lib/messageCommands.js';
 import { botReactHandler } from './messageCreate/botReactHandler.js';
 import { voteReactionHandler } from './messageCreate/voteReactionHandler.js';
@@ -23,12 +24,13 @@ async function tagHandler(msg: IMessage): Promise<void> {
 }
 
 async function userInfo(msg: IMessage) {
-	const regex = /^\.(?:<@!?)?\d+>?\s*$/;
-	if (!regex.test(msg.content)) return;
+	const regex = new RegExp(`^(?:<@!?${globalConfig.appID}>\\s+)?\\.(?:<@!?)?(\\d+)>?\\s*$`);
+	const match = msg.content.match(regex);
+	if (!match) return;
 	const user = await globalClient.fetchRUser(msg.author_id);
 	if (!user) return;
 
-	const possibleID = msg.content.replace(/[^0-9]/g, '');
+	const possibleID = match[1];
 
 	if (possibleID !== user.id.toString() && !user.isSupport()) return;
 

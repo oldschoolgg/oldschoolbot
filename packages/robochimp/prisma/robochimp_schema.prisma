@@ -82,6 +82,7 @@ model User {
 model PingableRole {
   role_id String @id
   name    String @unique @db.VarChar(32)
+  requiredBitfield Int? @map("required_bitfield")
 
   @@map("pingable_role")
 }
