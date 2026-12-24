@@ -2,6 +2,7 @@ import deepMerge from 'deepmerge';
 
 import type { Item } from '@/meta/item.js';
 import { Collection } from '@/structures/Collection.js';
+import { DUPLICATE_ITEM_LABELS } from '@/structures/duplicateItemLabels.js';
 
 export interface ItemCollection {
 	[index: string]: Omit<Item, 'id'>;
@@ -73,9 +74,11 @@ export class ItemsSingleton extends Collection<number, Item> {
 
 		// Many item IDs share a name with the "real" item (e.g. LMS variants like
 		// Super energy(4) [20548] vs the regular Super energy(4) [3016]). These
-		// duplicates don't work as ingredients etc., so label them with a
-		// "Noted " prefix to tell them apart in banks/autocomplete. The first
-		// item with a name stays canonical, matching existing name resolution.
+		// duplicates don't work as ingredients etc., so label them by what they
+		// are (LMS, Deadman, Locked, Emir's Arena, ...) to tell them apart in
+		// banks/autocomplete, falling back to a "Noted " prefix when the source
+		// isn't known. The first item with a name stays canonical, matching
+		// existing name resolution.
 		const canonicalIDByName = new Map<string, number>();
 		for (const [id, item] of Object.entries(items)) {
 			const numID = Number.parseInt(id);
@@ -94,13 +97,13 @@ export class ItemsSingleton extends Collection<number, Item> {
 
 			const cleanName = cleanString(item.name);
 			const isCanonical = canonicalIDByName.get(cleanName) === numID;
-			const name = isCanonical ? item.name : `Noted ${item.name}`;
+			const name = isCanonical ? item.name : `${DUPLICATE_ITEM_LABELS[numID] ?? 'Noted'} ${item.name}`;
 			this.set(numID, { id: Number(id), ...item, name });
 
 			if (isCanonical) {
 				this.itemNameMap.set(cleanName, numID);
 			}
-			// Also allow resolving the labelled name, e.g. "Noted Super energy(4)".
+			// Also allow resolving the labelled name, e.g. "LMS Super energy(4)".
 			const cleanLabelledName = cleanString(name);
 			if (!this.itemNameMap.has(cleanLabelledName)) {
 				this.itemNameMap.set(cleanLabelledName, numID);
