@@ -134,6 +134,8 @@ export function newMinionKillCommand(args: MinionKillOptions): string | MinionKi
 		attackStyles
 	});
 	const { skillsAsLevels } = gearBank;
+	const isMoonsOfPeril = monster.id === Monsters.MoonsofPeril.id;
+	const ignoreMaxTripLength = isMoonsOfPeril && args.inputQuantity !== undefined && args.inputQuantity <= 10;
 	if (combatMethods.includes('barrage') && skillsAsLevels.magic < 94) {
 		return `You need 94 Magic to use Ice Barrage. You have ${skillsAsLevels.magic}`;
 	}
@@ -172,6 +174,7 @@ export function newMinionKillCommand(args: MinionKillOptions): string | MinionKi
 		attackStyles,
 		isOnTask,
 		osjsMon,
+		maxTripLength: ignoreMaxTripLength ? Number.POSITIVE_INFINITY : maxTripLength,
 		primaryStyle,
 		isInWilderness: isInWilderness,
 		combatMethods,
@@ -184,7 +187,7 @@ export function newMinionKillCommand(args: MinionKillOptions): string | MinionKi
 	}
 	const quantity = speedDurationResult.finalQuantity;
 	let duration = speedDurationResult.timeToFinish * quantity;
-	if (quantity > 1 && duration > maxTripLength) {
+	if (quantity > 1 && duration > maxTripLength && !ignoreMaxTripLength) {
 		return `You can't go on PvM trips longer than ${formatDuration(
 			maxTripLength
 		)}, try a lower quantity. Killing ${quantity}x would take ${formatDuration(duration)}. The highest amount you can do for ${monster.name} is ${Math.floor(maxTripLength / speedDurationResult.timeToFinish)}.`;
