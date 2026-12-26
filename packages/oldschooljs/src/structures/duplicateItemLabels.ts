@@ -200,5 +200,5 @@ export const DUPLICATE_ITEM_LABELS: Record<number, string> = {
 	33056: 'Deadman', // Sigil of Conclusion
 	33058: 'Deadman', // Sigil of Automation
 	33060: 'Deadman', // Sigil of Eternal Belief
-	33062: 'Deadman', // Sigil of Efficiency
+	33062: 'Deadman' // Sigil of Efficiency
 };
