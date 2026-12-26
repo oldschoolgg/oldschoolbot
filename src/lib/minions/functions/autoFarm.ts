@@ -201,9 +201,7 @@ export async function autoFarm(
 	}
 
 	if (plannedSteps.length === 0) {
-		if (firstPrepareError !== null) {
-			return firstPrepareError;
-		}
+		const noCropsError = firstPrepareError ?? errorString;
 
 		const checkPatchesButton = new ButtonBuilder()
 			.setCustomId(InteractionID.Commands.CheckPatches)
@@ -213,9 +211,9 @@ export async function autoFarm(
 
 		const components: ButtonBuilder[] = [checkPatchesButton];
 
-		const noCropsResponse = new MessageBuilder().setContent(errorString).addComponents(components);
+		const noCropsResponse = new MessageBuilder().setContent(noCropsError).addComponents(components);
 
-		const repeated = await tryRepeatPreviousTrip({ user, interaction, errorString });
+		const repeated = await tryRepeatPreviousTrip({ user, interaction, errorString: noCropsError });
 		if (repeated !== null) {
 			return repeated;
 		}

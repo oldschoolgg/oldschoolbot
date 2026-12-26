@@ -843,7 +843,7 @@ for (const type of objectValues(activity_type_enum)) {
 	}
 }
 
-export async function fetchRepeatTrips(user: MUser): Promise<Activity[]> {
+export async function fetchRepeatTrips(user: MUser, take = 30): Promise<Activity[]> {
 	const res: Activity[] = await prisma.activity.findMany({
 		where: {
 			user_id: BigInt(user.id),
@@ -854,7 +854,7 @@ export async function fetchRepeatTrips(user: MUser): Promise<Activity[]> {
 		orderBy: {
 			id: 'desc'
 		},
-		take: 30
+		take
 	});
 	const filtered: Activity[] = [];
 	let tripIndex = -1;

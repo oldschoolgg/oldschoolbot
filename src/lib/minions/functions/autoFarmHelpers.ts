@@ -167,15 +167,28 @@ export async function tryRepeatPreviousTrip({
 	errorString: string;
 }): Promise<CommandResponse | null> {
 	try {
-		const repeatableTrips = await fetchRepeatTrips(user);
-		const fallbackTrip = repeatableTrips.find(trip => trip.type !== activity_type_enum.Farming);
-		if (!fallbackTrip) {
+		// Auto farm creates one activity per patch step, so the previous non-farming
+		// trip can fall outside the default 30-trip repeat window. Search deeper here.
+		const repeatableTrips = await fetchRepeatTrips(user, 500);
+		const fallbackTrips = repeatableTrips.filter(trip => trip.type !== activity_type_enum.Farming);
+		if (fallbackTrips.length === 0) {
 			return null;
 		}
-		// Same finished-slayer-task check as the Repeat Trip button, so a completed task isn't silently repeated.
-		const response = await repeatTrip(user, interaction as OSInteraction, fallbackTrip, {
-			showSlayerTaskIntervention: true
-		});
+		let response: Awaited<CommandResponse> | null = null;
+		for (const fallbackTrip of fallbackTrips) {
+			try {
+				// Same finished-slayer-task check as the Repeat Trip button, so a completed task isn't silently repeated.
+				response = await repeatTrip(user, interaction as OSInteraction, fallbackTrip, {
+					showSlayerTaskIntervention: true
+				});
+				break;
+			} catch (err) {
+				Logging.logError(err as Error);
+			}
+		}
+		if (response === null) {
+			return null;
+		}
 		if (response === SpecialResponse.SilentErrorResponse || response === SpecialResponse.PaginatedMessageResponse) {
 			return response;
 		}
