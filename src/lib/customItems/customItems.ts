@@ -16826,6 +16826,28 @@ setCustomItem(
 	},
 	400_000
 );
+setCustomItem(
+	75_783,
+	'Santa costume set (male)',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_784,
+	'Santa costume set (female)',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
 
 export const discontinuedItems = resolveItems([
 	'Turkey',

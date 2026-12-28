@@ -500,5 +500,21 @@ export const bsoArmorSetsSrc: { unpacked: Bank; packed: Item }[] = [
 	{
 		unpacked: new Bank().add('Witch hat').add('Witch top').add('Witch skirt').add('Witch cloak'),
 		packed: Items.getOrThrow('Witch set')
+	},
+	{
+		unpacked: new Bank()
+			.add('Santa costume top (male)')
+			.add('Santa costume pants')
+			.add('Santa costume gloves')
+			.add('Santa costume boots'),
+		packed: Items.getOrThrow('Santa costume set (male)')
+	},
+	{
+		unpacked: new Bank()
+			.add('Santa costume top (female)')
+			.add('Santa costume skirt')
+			.add('Santa costume gloves')
+			.add('Santa costume boots'),
+		packed: Items.getOrThrow('Santa costume set (female)')
 	}
 ];
