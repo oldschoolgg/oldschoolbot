@@ -2474,6 +2474,66 @@ const armorSetsSrc: { unpacked: Bank; packed: Item }[] = [
 	{
 		unpacked: new Bank().add('Sunfire fanatic helm').add('Sunfire fanatic cuirass').add('Sunfire fanatic chausses'),
 		packed: Items.getOrThrow('Sunfire fanatic armour set')
+	},
+	{
+		unpacked: new Bank()
+			.add('Pyromancer hood')
+			.add('Pyromancer garb')
+			.add('Pyromancer robe')
+			.add('Pyromancer boots'),
+		packed: Items.getOrThrow('Pyromancer set')
+	},
+	{
+		unpacked: new Bank().add('Oathplate helm').add('Oathplate chest').add('Oathplate legs'),
+		packed: Items.getOrThrow('Oathplate armour set')
+	},
+	{
+		unpacked: new Bank()
+			.add('Trailblazer reloaded headband (t1)')
+			.add('Trailblazer reloaded top (t1)')
+			.add('Trailblazer reloaded trousers (t1)')
+			.add('Trailblazer reloaded boots (t1)'),
+		packed: Items.getOrThrow('Trailblazer reloaded relic hunter (t1) armour set')
+	},
+	{
+		unpacked: new Bank()
+			.add('Trailblazer reloaded headband (t2)')
+			.add('Trailblazer reloaded top (t2)')
+			.add('Trailblazer reloaded trousers (t2)')
+			.add('Trailblazer reloaded boots (t2)'),
+		packed: Items.getOrThrow('Trailblazer reloaded relic hunter (t2) armour set')
+	},
+	{
+		unpacked: new Bank()
+			.add('Trailblazer reloaded headband (t3)')
+			.add('Trailblazer reloaded top (t3)')
+			.add('Trailblazer reloaded trousers (t3)')
+			.add('Trailblazer reloaded boots (t3)'),
+		packed: Items.getOrThrow('Trailblazer reloaded relic hunter (t3) armour set')
+	},
+	{
+		unpacked: new Bank()
+			.add('Raging echoes hat (t1)')
+			.add('Raging echoes top (t1)')
+			.add('Raging echoes robeskirt (t1)')
+			.add('Raging echoes boots (t1)'),
+		packed: Items.getOrThrow('Raging echoes relic hunter (t1) armour set')
+	},
+	{
+		unpacked: new Bank()
+			.add('Raging echoes hat (t2)')
+			.add('Raging echoes top (t2)')
+			.add('Raging echoes robeskirt (t2)')
+			.add('Raging echoes boots (t2)'),
+		packed: Items.getOrThrow('Raging echoes relic hunter (t2) armour set')
+	},
+	{
+		unpacked: new Bank()
+			.add('Raging echoes hat (t3)')
+			.add('Raging echoes top (t3)')
+			.add('Raging echoes robeskirt (t3)')
+			.add('Raging echoes boots (t3)'),
+		packed: Items.getOrThrow('Raging echoes relic hunter (t3) armour set')
 	}
 ];
 
