@@ -16305,6 +16305,528 @@ setCustomItem(
 	1_000_000
 );
 
+setCustomItem(
+	75_737,
+	'2nd age mage set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	4_500_000_000
+);
+setCustomItem(
+	75_738,
+	'2nd age range set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	4_500_000_000
+);
+setCustomItem(
+	75_739,
+	'Black santa set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_740,
+	'Blacksmith set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	500_000
+);
+setCustomItem(
+	75_741,
+	'Blue disco set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_742,
+	'Carapace set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_743,
+	'Celestial set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_744,
+	'Ceremonial set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true,
+			cantBeSacrificed: true,
+			isDiscontinued: true
+		}
+	},
+	500_000
+);
+setCustomItem(
+	75_745,
+	'Commander set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_746,
+	'Dragonbone set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_747,
+	'Dragonbone mage set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_748,
+	'Dunce set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	500_000
+);
+setCustomItem(
+	75_749,
+	'Easter Bunny set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_750,
+	'Elite black knight set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	50_000
+);
+setCustomItem(
+	75_751,
+	'First age set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	2_500_000_000
+);
+setCustomItem(
+	75_752,
+	'Fishing set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	400_000
+);
+setCustomItem(
+	75_753,
+	"Fletcher's set",
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	500_000
+);
+setCustomItem(
+	75_754,
+	'Ganodermic set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_755,
+	'Ghostly jester set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true,
+			cantBeSacrificed: true,
+			isDiscontinued: true
+		}
+	},
+	50_000
+);
+setCustomItem(
+	75_756,
+	'Ghostly lederhosen set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true,
+			cantBeSacrificed: true,
+			isDiscontinued: true
+		}
+	},
+	50_000
+);
+setCustomItem(
+	75_757,
+	'Ghostly ringmaster set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true,
+			cantBeSacrificed: true,
+			isDiscontinued: true
+		}
+	},
+	50_000
+);
+setCustomItem(
+	75_758,
+	'Ghostly zombie set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true,
+			cantBeSacrificed: true,
+			isDiscontinued: true
+		}
+	},
+	50_000
+);
+setCustomItem(
+	75_759,
+	'Gorajan archer set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	275_000_000
+);
+setCustomItem(
+	75_760,
+	'Gorajan occult set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	275_000_000
+);
+setCustomItem(
+	75_761,
+	'Gorajan warrior set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	275_000_000
+);
+setCustomItem(
+	75_762,
+	'Green disco set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_763,
+	'Grifolic set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_764,
+	'Imperial set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true,
+			cantBeSacrificed: true,
+			isDiscontinued: true
+		}
+	},
+	500_000
+);
+setCustomItem(
+	75_765,
+	"Inventors' set",
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true,
+			isSuperUntradeable: true
+		}
+	},
+	60_000
+);
+setCustomItem(
+	75_766,
+	'Lord marshal set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_767,
+	'Lunite set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_768,
+	'Maledict set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	800_000
+);
+setCustomItem(
+	75_769,
+	'Master farmer set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	5_000_000
+);
+setCustomItem(
+	75_770,
+	'Master runecrafter set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	4_000_000
+);
+setCustomItem(
+	75_771,
+	'Necromancer set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	30_000
+);
+setCustomItem(
+	75_772,
+	'Penguin set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	500_000
+);
+setCustomItem(
+	75_773,
+	'Pink disco set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_774,
+	"Prifddinian musician's set",
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_775,
+	"Queen's guard set",
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	50_000
+);
+setCustomItem(
+	75_776,
+	'Royal dragonhide set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_777,
+	'Solervus set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_778,
+	'Solite set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_779,
+	'Spooky graceful set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true,
+			cantBeSacrificed: true,
+			isDiscontinued: true
+		}
+	},
+	600_000
+);
+setCustomItem(
+	75_780,
+	'Tuxedo set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+setCustomItem(
+	75_781,
+	'Vampyre hunter set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	500_000
+);
+setCustomItem(
+	75_782,
+	'Witch set',
+	'Coal',
+	{
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	400_000
+);
+
 export const discontinuedItems = resolveItems([
 	'Turkey',
 	'Raw turkey',
