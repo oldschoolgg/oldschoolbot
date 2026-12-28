@@ -17,6 +17,7 @@ import type {
 	MasteringMixologyContractCreatingTaskOptions
 } from '@/lib/types/minions.js';
 import { calcMaxTripLength } from '@/lib/util/calcMaxTripLength.js';
+import { formatTripDuration } from '@/lib/util/minionUtils.js';
 
 export async function MixologyPasteCreationCommand(
 	user: MUser,
@@ -193,7 +194,7 @@ export async function MasteringMixologyContractStartCommand(user: MUser, channel
 		contractIDs
 	});
 
-	return `${user.minionName} is now attempting ${contractIDs.length} Mastering Mixology contract${contractIDs.length > 1 ? 's' : ''}. The trip will take ${formatDuration(duration)}.`;
+	return `${user.minionName} is now attempting ${contractIDs.length} Mastering Mixology contract${contractIDs.length > 1 ? 's' : ''}. The trip will return ${formatTripDuration(user, duration)}.`;
 }
 
 export async function MasteringMixologyStatusCommand(user: MUser) {

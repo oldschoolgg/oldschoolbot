@@ -20,6 +20,7 @@ import type { InfernoOptions } from '@/lib/types/minions.js';
 import { type ChartOptions, createChart } from '@/lib/util/chart.js';
 import { fetchUserStats } from '@/lib/util/fetchUserStats.js';
 import { makeBankImage } from '@/lib/util/makeBankImage.js';
+import { formatTripDuration } from '@/lib/util/minionUtils.js';
 import { collectables } from '@/mahoji/lib/collectables.js';
 
 interface DataPiece {
@@ -1277,7 +1278,7 @@ ${(
 export async function statsCommand(user: MUser, type: string, text = false): Promise<SendableMessage> {
 	const ratelimit = await Cache.tryRatelimit(user.id, 'stats_command');
 	if (!ratelimit.success) {
-		return `This command is on cooldown, you can use it again in ${formatDuration(ratelimit.timeRemainingMs)}.`;
+		return `This command is on cooldown, you can use it again ${formatTripDuration(user, ratelimit.timeRemainingMs)}.`;
 	}
 	const dataPoint = dataPoints.find(dp => stringMatches(dp.name, type));
 	if (!dataPoint) return 'Invalid stat name.';

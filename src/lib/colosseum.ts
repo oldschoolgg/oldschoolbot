@@ -3,7 +3,6 @@ import {
 	calcPercentOfNum,
 	calcWhatPercent,
 	exponentialPercentScale,
-	formatDuration,
 	GeneralBank,
 	type GeneralBankType,
 	increaseNumByPercent,
@@ -22,6 +21,7 @@ import { QuestID } from '@/lib/minions/data/quests.js';
 import { ChargeBank } from '@/lib/structures/Bank.js';
 import type { Skills } from '@/lib/types/index.js';
 import type { ColoTaskOptions } from '@/lib/types/minions.js';
+import { formatTripDuration } from '@/lib/util/minionUtils.js';
 import { formatList, formatSkillRequirements } from '@/lib/util/smallUtils.js';
 
 function combinedChance(percentages: number[]): number {
@@ -680,7 +680,8 @@ export async function colosseumCommand(itx: OSInteraction) {
 		bloodFuryCharges: res.bloodFuryCharges
 	});
 
-	return `${user.minionName} is now attempting the Colosseum. They will finish in around ${formatDuration(
+	return `${user.minionName} is now attempting the Colosseum. They will finish around ${formatTripDuration(
+		user,
 		res.fakeDuration
 	)}, unless they die early. ${messages.join(', ')}`;
 }

@@ -48,7 +48,7 @@ export async function harvestCommand({
 	const plant = Farming.findPlant(patch.lastPlanted)!;
 
 	if (!patch.ready) {
-		return `Please come back when your crops have finished growing in ${formatDuration(patch.readyIn!)}!`;
+		return `Please come back when your crops have finished growing ${formatTripDuration(user, patch.readyIn!)}!`;
 	}
 
 	const treeCheckResult = !plant

@@ -28,6 +28,7 @@ import { birdhouseSeeds } from '@/lib/skilling/skills/hunter/birdHouseTrapping.j
 import { autoslayChoices, slayerMasterChoices } from '@/lib/slayer/constants.js';
 import { setDefaultAutoslay, setDefaultSlayerMaster } from '@/lib/slayer/slayerUtil.js';
 import { BankSortMethods, isValidBankSortMethod } from '@/lib/sorts.js';
+import { formatTripDuration } from '@/lib/util/minionUtils.js';
 import { parseBank } from '@/lib/util/parseStringBank.js';
 import { isValidNickname } from '@/lib/util/smallUtils.js';
 import { toggleBitfield } from '@/lib/util.js';
@@ -52,9 +53,10 @@ const configBitFieldOverrides: Partial<Record<BitField, Partial<ExtendedBitField
 					if (user.user.gambling_lockout_expiry.getTime() > Date.now()) {
 						return {
 							result: false,
-							message: `You cannot toggle this off for another ${formatDuration(
+							message: `You cannot toggle this off yet, your gambling lockout ends ${formatTripDuration(
+								user,
 								timeRemaining
-							)}, you locked yourself from gambling!`
+							)} - you locked yourself from gambling!`
 						};
 					}
 				}

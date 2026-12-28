@@ -1,8 +1,9 @@
-import { calcWhatPercent, formatDuration, reduceNumByPercent, Time } from '@oldschoolgg/toolkit';
+import { calcWhatPercent, reduceNumByPercent, Time } from '@oldschoolgg/toolkit';
 import { Bank } from 'oldschooljs';
 
 import { getPOHObject } from '@/lib/poh/index.js';
 import type { GnomeRestaurantActivityTaskOptions } from '@/lib/types/minions.js';
+import { formatTripDuration } from '@/lib/util/minionUtils.js';
 import { getPOH } from '@/mahoji/lib/abstracted_commands/pohCommand.js';
 
 export async function gnomeRestaurantCommand(rng: RNGProvider, user: MUser, channelId: string) {
@@ -102,7 +103,8 @@ export async function gnomeRestaurantCommand(rng: RNGProvider, user: MUser, chan
 		gloriesRemoved: itemsToRemove.amount('Amulet of glory(6)')
 	});
 
-	let str = `${user.minionName} is now working at the Gnome Restaurant for ${formatDuration(
+	let str = `${user.minionName} is now working at the Gnome Restaurant, they'll return ${formatTripDuration(
+		user,
 		duration
 	)}. Removed ${itemsToRemove} from your bank.`;
 

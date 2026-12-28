@@ -54,6 +54,7 @@ import type { Skills } from '@/lib/types/index.js';
 import type { DoomActivityTrekData, DoomTaskOptions } from '@/lib/types/minions.js';
 import { arrows } from '@/lib/util/archery.js';
 import { autoDecantBank } from '@/lib/util/autoDecantBank.js';
+import { formatTripDuration } from '@/lib/util/minionUtils.js';
 import { formatList, formatSkillRequirements } from '@/lib/util/smallUtils.js';
 
 export const DOOM_UNIQUE_ITEMS = resolveItems(['Mokhaiotl cloth', 'Eye of ayak (uncharged)', 'Avernic treads', 'Dom']);
@@ -1221,7 +1222,7 @@ export async function doomCommand(
 	return [
 		`${user.usernameOrMention}'s minion is now fighting the **Doom of Mokhaiotl** ${quantityString}`,
 
-		`**Duration:** ${formatDuration(fakeDuration)} | **Stop on unique:** ${stopOnUnique ? 'Yes' : 'No'}`,
+		`**Returns:** ${formatTripDuration(user, fakeDuration)} | **Stop on unique:** ${stopOnUnique ? 'Yes' : 'No'}`,
 		buildDoomDeathChanceLine(deathChances),
 		`**Cost:** ${removedCost}\n`,
 		`**Boosts:** ${buildDoomBoostLines(state, kcReduction, skillBoostMsg).join(', ')}`,

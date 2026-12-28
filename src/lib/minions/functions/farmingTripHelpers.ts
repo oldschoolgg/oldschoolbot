@@ -15,6 +15,7 @@ import {
 import { findPlant } from '@/lib/skilling/skills/farming/utils/farmingHelpers.js';
 import type { IPatchDataDetailed } from '@/lib/skilling/skills/farming/utils/types.js';
 import type { Plant } from '@/lib/skilling/types.js';
+import { formatTripDuration } from '@/lib/util/minionUtils.js';
 
 export interface PrepareFarmingStepOptions {
 	user: MUser;
@@ -79,7 +80,7 @@ export async function prepareFarmingStep({
 	if (patchDetailed.ready === false) {
 		return {
 			success: false,
-			error: `Please come back when your crops have finished growing in ${formatDuration(patchDetailed.readyIn!)}!`
+			error: `Please come back when your crops have finished growing ${formatTripDuration(user, patchDetailed.readyIn!)}!`
 		};
 	}
 

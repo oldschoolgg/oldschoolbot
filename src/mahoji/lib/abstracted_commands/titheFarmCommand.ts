@@ -1,8 +1,9 @@
-import { Emoji, formatDuration, stringMatches, Time } from '@oldschoolgg/toolkit';
+import { Emoji, stringMatches, Time } from '@oldschoolgg/toolkit';
 import { Bank } from 'oldschooljs';
 
 import TitheFarmBuyables from '@/lib/data/buyables/titheFarmBuyables.js';
 import type { TitheFarmActivityTaskOptions } from '@/lib/types/minions.js';
+import { formatTripDuration } from '@/lib/util/minionUtils.js';
 
 async function determineDuration(user: MUser): Promise<[number, string[]]> {
 	let baseTime = Time.Second * 1500;
@@ -49,9 +50,10 @@ export async function titheFarmCommand(user: MUser, channelId: string) {
 		type: 'TitheFarm'
 	});
 
-	return `Your minion is off completing a round of the ${Emoji.MinigameIcon} Tithe Farm. It'll take ${formatDuration(
+	return `Your minion is off completing a round of the ${Emoji.MinigameIcon} Tithe Farm. They'll finish ${formatTripDuration(
+		user,
 		duration
-	)} to finish.\n\n${boostStr.length > 0 ? '**Boosts:** ' : ''}${boostStr.join(', ')}`;
+	)}.\n\n${boostStr.length > 0 ? '**Boosts:** ' : ''}${boostStr.join(', ')}`;
 }
 
 export async function titheFarmShopCommand(

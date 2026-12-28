@@ -1,10 +1,11 @@
-import { Emoji, formatDuration, isWeekend, uniqueArr } from '@oldschoolgg/toolkit';
+import { Emoji, isWeekend, uniqueArr } from '@oldschoolgg/toolkit';
 
 import { MessageBuilder } from '@/discord/MessageBuilder.js';
 import { CONSTANTS } from '@/lib/constants.js';
 import pets from '@/lib/data/pets.js';
 import { getRandomTriviaQuestions } from '@/lib/roboChimp.js';
 import dailyRoll from '@/lib/simulation/dailyTable.js';
+import { formatTripDuration } from '@/lib/util/minionUtils.js';
 
 export async function isUsersDailyReady(
 	user: MUser
@@ -102,7 +103,8 @@ async function reward(rng: RNGProvider, user: MUser, triviaCorrect: boolean): Pr
 export async function dailyCommand(rng: RNGProvider, interaction: MInteraction, user: MUser): CommandResponse {
 	const check = await isUsersDailyReady(user);
 	if (!check.isReady) {
-		return `**${Emoji.Diango} Diango says...** You can claim your next daily in ${formatDuration(
+		return `**${Emoji.Diango} Diango says...** You can claim your next daily ${formatTripDuration(
+			user,
 			check.durationUntilReady
 		)}.`;
 	}

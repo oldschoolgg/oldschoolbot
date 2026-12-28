@@ -12,6 +12,7 @@ import { toggleAutoRummage } from '@/lib/minions/data/valeTotems.js';
 import { type RunCommandArgs, runCommand } from '@/lib/settings/settings.js';
 import { Farming } from '@/lib/skilling/skills/farming/index.js';
 import { updateGiveawayMessage } from '@/lib/util/giveaway.js';
+import { formatTripDuration } from '@/lib/util/minionUtils.js';
 import { fetchRepeatTrips, repeatTrip } from '@/lib/util/repeatStoredTrip.js';
 import { autoSlayCommand } from '@/mahoji/lib/abstracted_commands/autoSlayCommand.js';
 import { cancelGEListingCommand } from '@/mahoji/lib/abstracted_commands/cancelGEListingCommand.js';
@@ -247,7 +248,7 @@ async function globalButtonInteractionHandler({
 	const ratelimit = await Cache.tryRatelimit(userID, 'global_buttons');
 	if (!ratelimit.success) {
 		return {
-			content: `You're on cooldown from clicking buttons, please wait: ${formatDuration(ratelimit.timeRemainingMs, true)}.`,
+			content: `You're on cooldown from clicking buttons, you can click again ${formatTripDuration(interaction.user, ratelimit.timeRemainingMs)}.`,
 			ephemeral: true
 		};
 	}
