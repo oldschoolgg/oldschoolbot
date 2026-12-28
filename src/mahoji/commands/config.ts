@@ -121,6 +121,8 @@ async function favFoodConfig(
 	user: MUser,
 	itemToAdd: string | undefined,
 	itemToRemove: string | undefined,
+	manyToAdd: string | undefined,
+	manyToRemove: string | undefined,
 	reset: boolean
 ): Promise<string> {
 	if (reset) {
@@ -128,11 +130,55 @@ async function favFoodConfig(
 		return 'Cleared all favorite food.';
 	}
 	const currentFavorites = user.user.favorite_food;
+
+	if (manyToAdd) {
+		const items = parseBank({ inputStr: manyToAdd, noDuplicateItems: true }).filter(i =>
+			Eatables.some(e => e.id === i.id)
+		);
+		if (items.length === 0) return 'No valid items were given.';
+		const alreadyFavorited = items.filter(i => currentFavorites.includes(i.id));
+		const toAdd = items.filter(i => !currentFavorites.includes(i.id));
+		if (toAdd.length === 0) return 'Those items are already favorited.';
+		await user.update({
+			favorite_food: uniqueArr([...currentFavorites, ...toAdd.items().map(i => i[0].id)])
+		});
+		let response = `Added ${toAdd
+			.items()
+			.map(i => i[0].name)
+			.join(', ')
+			.slice(0, 1500)} to your favorites.`;
+		if (alreadyFavorited.length > 0) {
+			response += ` ${alreadyFavorited.length} item(s) were already favorited.`;
+		}
+		return response;
+	}
+
+	if (manyToRemove) {
+		const items = parseBank({ inputStr: manyToRemove, noDuplicateItems: true }).filter(i =>
+			Eatables.some(e => e.id === i.id)
+		);
+		if (items.length === 0) return 'No valid items were given.';
+		const toRemove = items.filter(i => currentFavorites.includes(i.id));
+		if (toRemove.length === 0) return 'None of those items are favorited.';
+		const removeIds = toRemove.items().map(i => i[0].id);
+		await user.update({
+			favorite_food: currentFavorites.filter(i => !removeIds.includes(i))
+		});
+		return `Removed ${toRemove
+			.items()
+			.map(i => i[0].name)
+			.join(', ')
+			.slice(0, 1500)} from your favorites.`;
+	}
+
 	const item = Items.getItem(itemToAdd ?? itemToRemove);
 	const currentItems = `Your current favorite food is: ${
 		currentFavorites.length === 0 ? 'None' : currentFavorites.map(i => Items.itemNameFromId(i)).join(', ')
 	}.`;
-	if (!item) return currentItems;
+	if (!item) {
+		if (itemToAdd || itemToRemove) return "That item doesn't exist.";
+		return currentItems;
+	}
 	if (!Eatables.some(i => i.id === item.id)) return "That's not a valid item.";
 
 	if (itemToAdd) {
@@ -152,6 +198,8 @@ async function favItemConfig(
 	user: MUser,
 	itemToAdd: string | undefined,
 	itemToRemove: string | undefined,
+	manyToAdd: string | undefined,
+	manyToRemove: string | undefined,
 	reset: boolean
 ) {
 	if (reset) {
@@ -159,6 +207,51 @@ async function favItemConfig(
 		return 'Cleared all favorite items.';
 	}
 	const currentFavorites = user.user.favoriteItems;
+
+	if (manyToAdd) {
+		const items = parseBank({ inputStr: manyToAdd, noDuplicateItems: true });
+		if (items.length === 0) return 'No valid items were given.';
+		const alreadyFavorited = items.filter(i => currentFavorites.includes(i.id));
+		const toAdd = items.filter(i => !currentFavorites.includes(i.id));
+		if (toAdd.length === 0) return 'Those items are already favorited.';
+		const limit = ((await user.fetchPerkTier()) + 1) * 100;
+		const room = Math.max(limit - currentFavorites.length, 0);
+		if (room === 0) {
+			return `You can't favorite anymore items, you can favorite a maximum of ${limit}.`;
+		}
+		const added = toAdd.items().slice(0, room);
+		await user.update({
+			favoriteItems: uniqueArr([...currentFavorites, ...added.map(i => i[0].id)])
+		});
+		let response = `Added ${added
+			.map(i => i[0].name)
+			.join(', ')
+			.slice(0, 1500)} to your favorites.`;
+		if (alreadyFavorited.length > 0) {
+			response += ` ${alreadyFavorited.length} item(s) were already favorited.`;
+		}
+		if (toAdd.length > added.length) {
+			response += ` ${toAdd.length - added.length} item(s) couldn't be added, you can favorite a maximum of ${limit}.`;
+		}
+		return response;
+	}
+
+	if (manyToRemove) {
+		const items = parseBank({ inputStr: manyToRemove, noDuplicateItems: true });
+		if (items.length === 0) return 'No valid items were given.';
+		const toRemove = items.filter(i => currentFavorites.includes(i.id));
+		if (toRemove.length === 0) return 'None of those items are favorited.';
+		const removeIds = toRemove.items().map(i => i[0].id);
+		await user.update({
+			favoriteItems: currentFavorites.filter(i => !removeIds.includes(i))
+		});
+		return `Removed ${toRemove
+			.items()
+			.map(i => i[0].name)
+			.join(', ')
+			.slice(0, 1500)} from your favorites.`;
+	}
+
 	const item = Items.getItem(itemToAdd ?? itemToRemove);
 	const currentItems = `Your current favorite items are: ${
 		currentFavorites.length === 0
@@ -169,7 +262,10 @@ async function favItemConfig(
 					.slice(0, 1500)
 	}.`;
 
-	if (!item) return currentItems;
+	if (!item) {
+		if (itemToAdd || itemToRemove) return "That item doesn't exist.";
+		return currentItems;
+	}
 	if (itemToAdd) {
 		const limit = ((await user.fetchPerkTier()) + 1) * 100;
 		if (currentFavorites.length >= limit) {
@@ -192,6 +288,7 @@ async function favAlchConfig(
 	itemToAdd: string | undefined,
 	itemToRemove: string | undefined,
 	manyToAdd: string | undefined,
+	manyToRemove: string | undefined,
 	reset: boolean
 ) {
 	if (reset) {
@@ -214,11 +311,30 @@ async function favAlchConfig(
 			.join(', ')} to your favorites.`;
 	}
 
+	if (manyToRemove) {
+		const items = parseBank({ inputStr: manyToRemove, noDuplicateItems: true }).filter(
+			i => i.highalch !== undefined && i.highalch > 1
+		);
+		if (items.length === 0) return 'No valid items were given.';
+		const toRemove = items.filter(i => currentFavorites.includes(i.id));
+		if (toRemove.length === 0) return 'None of those items are favorited.';
+		const removeIds = toRemove.items().map(i => i[0].id);
+		await user.update({
+			favorite_alchables: currentFavorites.filter(i => !removeIds.includes(i))
+		});
+		return `Removed ${toRemove
+			.items()
+			.map(i => i[0].name)
+			.join(', ')
+			.slice(0, 1500)} from your favorites.`;
+	}
+
 	const removeItem = itemToRemove ? Items.getItem(itemToRemove) : null;
 	const addItem = itemToAdd ? Items.getItem(itemToAdd) : null;
 	const item = removeItem || addItem;
 
 	if (!item) {
+		if (itemToAdd || itemToRemove) return "That item doesn't exist.";
 		if (currentFavorites.length === 0) {
 			return 'You have no favorited alchable items.';
 		}
@@ -248,6 +364,8 @@ async function favBhSeedsConfig(
 	user: MUser,
 	itemToAdd: string | undefined,
 	itemToRemove: string | undefined,
+	manyToAdd: string | undefined,
+	manyToRemove: string | undefined,
 	reset: boolean
 ) {
 	if (reset) {
@@ -256,6 +374,46 @@ async function favBhSeedsConfig(
 	}
 
 	const currentFavorites = user.user.favorite_bh_seeds;
+
+	if (manyToAdd) {
+		const items = parseBank({ inputStr: manyToAdd, noDuplicateItems: true }).filter(i =>
+			birdhouseSeeds.some(seed => seed.item.id === i.id)
+		);
+		if (items.length === 0) return 'No valid items were given.';
+		const alreadyFavorited = items.filter(i => currentFavorites.includes(i.id));
+		const toAdd = items.filter(i => !currentFavorites.includes(i.id));
+		if (toAdd.length === 0) return 'Those items are already favorited.';
+		await user.update({
+			favorite_bh_seeds: uniqueArr([...currentFavorites, ...toAdd.items().map(i => i[0].id)])
+		});
+		let response = `Added ${toAdd
+			.items()
+			.map(i => i[0].name)
+			.join(', ')
+			.slice(0, 1500)} to your favorites.`;
+		if (alreadyFavorited.length > 0) {
+			response += ` ${alreadyFavorited.length} item(s) were already favorited.`;
+		}
+		return response;
+	}
+
+	if (manyToRemove) {
+		const items = parseBank({ inputStr: manyToRemove, noDuplicateItems: true }).filter(i =>
+			birdhouseSeeds.some(seed => seed.item.id === i.id)
+		);
+		if (items.length === 0) return 'No valid items were given.';
+		const toRemove = items.filter(i => currentFavorites.includes(i.id));
+		if (toRemove.length === 0) return 'None of those items are favorited.';
+		const removeIds = toRemove.items().map(i => i[0].id);
+		await user.update({
+			favorite_bh_seeds: currentFavorites.filter(i => !removeIds.includes(i))
+		});
+		return `Removed ${toRemove
+			.items()
+			.map(i => i[0].name)
+			.join(', ')
+			.slice(0, 1500)} from your favorites.`;
+	}
 	if (itemToAdd || itemToRemove) {
 		const item = Items.getItem(itemToAdd ?? itemToRemove);
 		if (!item) return "That item doesn't exist.";
@@ -861,6 +1019,12 @@ export const configCommand = defineCommand({
 							required: false
 						},
 						{
+							type: 'String',
+							name: 'remove_many',
+							description: 'Remove many from your favorite alchables at once.',
+							required: false
+						},
+						{
 							type: 'Boolean',
 							name: 'reset',
 							description: 'Reset all of your favorite alchs',
@@ -909,6 +1073,18 @@ export const configCommand = defineCommand({
 							})
 						},
 						{
+							type: 'String',
+							name: 'add_many',
+							description: 'Add many to your favorite birdhouse seeds at once.',
+							required: false
+						},
+						{
+							type: 'String',
+							name: 'remove_many',
+							description: 'Remove many from your favorite birdhouse seeds at once.',
+							required: false
+						},
+						{
 							type: 'Boolean',
 							name: 'reset',
 							description: 'Reset all of your favorite birdhouse seeds.',
@@ -953,6 +1129,18 @@ export const configCommand = defineCommand({
 							})
 						},
 						{
+							type: 'String',
+							name: 'add_many',
+							description: 'Add many to your favorite food at once.',
+							required: false
+						},
+						{
+							type: 'String',
+							name: 'remove_many',
+							description: 'Remove many from your favorite food at once.',
+							required: false
+						},
+						{
 							type: 'Boolean',
 							name: 'reset',
 							description: 'Reset all of your favorite foods',
@@ -975,6 +1163,18 @@ export const configCommand = defineCommand({
 							...itemOption(),
 							name: 'remove',
 							description: 'Remove an item from your favorite items.',
+							required: false
+						},
+						{
+							type: 'String',
+							name: 'add_many',
+							description: 'Add many to your favorite items at once.',
+							required: false
+						},
+						{
+							type: 'String',
+							name: 'remove_many',
+							description: 'Remove many from your favorite items at once.',
 							required: false
 						},
 						{
@@ -1188,20 +1388,37 @@ LIMIT 20;`;
 					favorite_alchs.add,
 					favorite_alchs.remove,
 					favorite_alchs.add_many,
+					favorite_alchs.remove_many,
 					Boolean(favorite_alchs.reset)
 				);
 			}
 			if (favorite_food) {
-				return favFoodConfig(user, favorite_food.add, favorite_food.remove, Boolean(favorite_food.reset));
+				return favFoodConfig(
+					user,
+					favorite_food.add,
+					favorite_food.remove,
+					favorite_food.add_many,
+					favorite_food.remove_many,
+					Boolean(favorite_food.reset)
+				);
 			}
 			if (favorite_items) {
-				return favItemConfig(user, favorite_items.add, favorite_items.remove, Boolean(favorite_items.reset));
+				return favItemConfig(
+					user,
+					favorite_items.add,
+					favorite_items.remove,
+					favorite_items.add_many,
+					favorite_items.remove_many,
+					Boolean(favorite_items.reset)
+				);
 			}
 			if (favorite_bh_seeds) {
 				return favBhSeedsConfig(
 					user,
 					favorite_bh_seeds.add,
 					favorite_bh_seeds.remove,
+					favorite_bh_seeds.add_many,
+					favorite_bh_seeds.remove_many,
 					Boolean(favorite_bh_seeds.reset)
 				);
 			}
