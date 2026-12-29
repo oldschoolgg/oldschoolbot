@@ -2,10 +2,12 @@ import { notEmpty } from '@oldschoolgg/toolkit';
 import { Bank, type Item, Items } from 'oldschooljs';
 
 import { BitField } from '@/lib/constants.js';
+import { Offerables } from '@/lib/data/offerData.js';
 import { unlockPetMetamorph } from '@/lib/minions/functions/unlockPetMetamorph.js';
 import { getPetVariation, petUnlockItemIds } from '@/lib/petVariations.js';
 import { assert } from '@/lib/util/logError.js';
 import { flowerTable } from '@/mahoji/lib/abstracted_commands/hotColdCommand.js';
+import { birdEggs, offerBirdEgg, offerItem } from '@/mahoji/lib/abstracted_commands/offerCommand.js';
 
 interface Usable {
 	items: Item[];
@@ -143,7 +145,9 @@ for (const genericU of genericUsables) {
 }
 export const allUsableItems = new Set([
 	...usables.flatMap(usable => usable.items.map(item => item.id)),
-	...petUnlockItemIds
+	...petUnlockItemIds,
+	Items.getOrThrow('Unsired').id,
+	...birdEggs.map(egg => egg.id)
 ]);
 
 export function getUseItemPartners(user: MUser, item: Item) {
@@ -169,12 +173,24 @@ export function getUseItemPartners(user: MUser, item: Item) {
 	});
 }
 
-export async function useCommand(user: MUser, _firstItem: string, _secondItem?: string) {
+export async function useCommand(rng: RNGProvider, user: MUser, _firstItem: string, _secondItem?: string) {
 	const firstItem = Items.getItem(_firstItem);
 	const secondItem = _secondItem === undefined ? null : Items.getItem(_secondItem);
 	if (!firstItem || (_secondItem !== undefined && !secondItem)) return "That's not a valid item.";
 	const items = [firstItem, secondItem].filter(notEmpty);
 	assert(items.length === 1 || items.length === 2);
+
+	const offerable = Offerables.find(item => item.name === 'Unsired' && item.itemID === firstItem.id);
+	if (offerable && !secondItem) {
+		if (await user.minionIsBusy()) return 'Your minion must not be busy to use this command.';
+		return offerItem(rng, user, offerable);
+	}
+
+	const egg = birdEggs.find(egg => egg.id === firstItem.id);
+	if (egg && !secondItem) {
+		if (await user.minionIsBusy()) return 'Your minion must not be busy to use this command.';
+		return offerBirdEgg(rng, user, egg);
+	}
 
 	const unlockItem = items.find(item => petUnlockItemIds.has(item.id));
 	if (unlockItem) {
