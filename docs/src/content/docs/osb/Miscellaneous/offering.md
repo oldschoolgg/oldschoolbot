@@ -6,7 +6,9 @@ Apart from [offering bones](../skills/prayer/) to the Chaos Altar in the Wildern
 
 ### Unsired
 
-[[/offer name\:Unsired]]
+Use [[/use item\:Unsired]] to offer all your unsireds to the Font of Consumption. Your minion must be idle.
+
+[[/offer name\:Unsired]] also works, and lets you specify a quantity.
 
 ### Chewed Bones
 
@@ -24,6 +26,10 @@ Provides 6,750 Construction XP per bone
 
 ### Bird Eggs
 
-[[/offer name\:Red bird egg]]  
-[[/offer name\:Green bird egg]]  
-[[/offer name\:Blue bird egg]]
+- [[/use item\:Red bird egg]]
+- [[/use item\:Green bird egg]]
+- [[/use item\:Blue bird egg]]
+
+Each command offers all your eggs of the selected colour to the Shrine. Your minion must be idle. You receive 100 Prayer XP per egg, along with loot.
+
+[[/offer name\:Red bird egg]], [[/offer name\:Green bird egg]] and [[/offer name\:Blue bird egg]] also work, and let you specify a quantity.

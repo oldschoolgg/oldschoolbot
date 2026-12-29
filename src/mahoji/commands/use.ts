@@ -16,7 +16,7 @@ export const mahojiUseCommand = defineCommand({
 	description: 'Use items/things.',
 	attributes: {
 		requiresMinion: true,
-		examples: ['/use item:Mithril seeds']
+		examples: ['/use item:Mithril seeds', '/use item:Unsired', '/use item:Red bird egg']
 	},
 	options: [
 		{
@@ -54,7 +54,8 @@ export const mahojiUseCommand = defineCommand({
 			})
 		}
 	],
-	run: async ({ options, user }) => {
-		return useCommand(user, options.item, options.secondary_item);
+	run: async ({ options, user, interaction, rng }) => {
+		await interaction.defer();
+		return useCommand(rng, user, options.item, options.secondary_item);
 	}
 });

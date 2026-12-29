@@ -6,7 +6,7 @@ description: For all the random stuff people keep asking
 ### FAQ
 
 **Q: How do I use an unsired / Chewed bones?**
-A: Use [[/offering]]. [[/offer name\:Unsired]] and [[/offer name\:Chewed bones]]
+A: Use [[/use item\:Unsired]] for unsireds, or [[/offer name\:Chewed bones]] for chewed bones. [[/offer name\:Unsired]] also works and lets you specify a quantity. Both unsired commands use all your unsireds by default and require an idle minion.
 
 **Q: What unlocks should I prioritise?**
 A: Superiors, blocks, task extensions. Slayer helm offers no advantages over a black mask.
