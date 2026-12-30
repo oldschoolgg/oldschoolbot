@@ -4,6 +4,8 @@ import type { MinigameActivityTaskOptionsWithNoChanges } from '@/lib/types/minio
 import { formatTripDuration } from '@/lib/util/minionUtils.js';
 
 export async function fishingTrawlerCommand(user: MUser, channelId: string) {
+	if (await user.minionIsBusy()) return `${user.minionName} is busy.`;
+
 	if (user.skillLevel('fishing') < 15) {
 		return 'You need at least level 15 Fishing to do the Fishing Trawler.';
 	}

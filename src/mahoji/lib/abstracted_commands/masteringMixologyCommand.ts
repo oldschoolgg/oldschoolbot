@@ -137,6 +137,8 @@ export async function MasteringMixologyBuyCommand(user: MUser, input = '', quant
 }
 
 export async function MasteringMixologyContractStartCommand(user: MUser, channelID: string, contracts?: number) {
+	if (await user.minionIsBusy()) return `${user.minionName} is busy.`;
+
 	const currentLevel = user.skillLevel('herblore');
 
 	if (currentLevel < 60) return 'You need at least 60 Herblore to participate in the mixology.';

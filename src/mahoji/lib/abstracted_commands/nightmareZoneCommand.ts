@@ -308,6 +308,8 @@ export async function nightmareZoneStatsCommand(user: MUser) {
 }
 
 export async function nightmareZoneStartCommand(user: MUser, strategy: NMZStrategy, channelId: string) {
+	if (await user.minionIsBusy()) return `${user.minionName} is busy.`;
+
 	const skillReqs: Skills = {
 		defence: 70,
 		strength: 70,

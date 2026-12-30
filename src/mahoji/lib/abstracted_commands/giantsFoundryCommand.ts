@@ -153,6 +153,8 @@ export async function giantsFoundryStartCommand(
 	quantity: number | undefined,
 	channelId: string
 ) {
+	if (await user.minionIsBusy()) return `${user.minionName} is busy.`;
+
 	let timePerSection = Time.Minute * 0.84;
 	const userSmithingLevel = user.skillsAsLevels.smithing;
 

@@ -91,6 +91,8 @@ export const VolcanicMineShop: { name: string; output: Bank; cost: number; clOnl
 ];
 
 export async function volcanicMineCommand(user: MUser, channelId: string, gameQuantity: number | undefined) {
+	if (await user.minionIsBusy()) return `${user.minionName} is busy.`;
+
 	const skills = user.skillsAsLevels;
 	if (!hasSkillReqs(user, skillReqs)[0]) {
 		return `You are not skilled enough to participate in the Volcanic Mine. You need the following requirements: ${objectEntries(

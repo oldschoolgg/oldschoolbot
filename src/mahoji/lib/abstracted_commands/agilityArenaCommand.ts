@@ -58,6 +58,8 @@ export async function agilityArenaCommand(
 	channelId: string,
 	quantity: number | undefined
 ): CommandResponse {
+	if (await user.minionIsBusy()) return `${user.minionName} is busy.`;
+
 	const userMaxTrip = await user.calcMaxTripLength('AgilityArena');
 	const maxQuantity = userMaxTrip / Time.Minute;
 

@@ -312,6 +312,8 @@ function checkCremationRequirements(user: MUser, log: ShadesLog, shade: Shade): 
 }
 
 export async function shadesOfMortonStartCommand(user: MUser, channelId: string, logStr: string, shadeStr: string) {
+	if (await user.minionIsBusy()) return `${user.minionName} is busy.`;
+
 	const messages: string[] = [];
 	let totalTime = await user.calcMaxTripLength('ShadesOfMorton');
 	for (let i = coffins.length - 1; i >= 0; i--) {
@@ -382,6 +384,8 @@ export async function shadesOfMortonStartCommand(user: MUser, channelId: string,
 }
 
 export async function shadesOfMortonSacredOilCommand(user: MUser, channelId: string) {
+	if (await user.minionIsBusy()) return `${user.minionName} is busy.`;
+
 	const oliveOilItem = Items.getOrThrow('Olive oil(4)');
 	const sacredOilItem = Items.getOrThrow('Sacred oil(4)');
 
@@ -421,6 +425,8 @@ export async function shadesOfMortonCreatePyreLogsCommand(
 	logStr: string,
 	quantity?: number
 ) {
+	if (await user.minionIsBusy()) return `${user.minionName} is busy.`;
+
 	const sacredOilItem = Items.getOrThrow('Sacred oil(4)');
 
 	const recipe = pyreLogRecipes.find(r => r.log.name.toLowerCase() === logStr.toLowerCase());

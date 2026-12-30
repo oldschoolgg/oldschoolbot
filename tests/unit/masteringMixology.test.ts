@@ -26,6 +26,7 @@ function mockMixologyUser(overrides: Record<string, unknown> = {}) {
 		bank: new Bank(),
 		user: {},
 		skillLevel: () => 99,
+		minionIsBusy: async () => false,
 		fetchStats: async () => ({
 			mixology_mox_points: 0,
 			mixology_aga_points: 0,
@@ -59,6 +60,15 @@ describe('Mastering Mixology', () => {
 				user: { finished_quest_ids: [QuestID.ChildrenOfTheSun] }
 			});
 		}
+
+		test('rejects busy minions before scheduling contracts', async () => {
+			const user = contractUser(new Bank().add('Mox paste', 30));
+			vi.spyOn(user, 'minionIsBusy').mockResolvedValue(true);
+
+			await expect(MasteringMixologyContractStartCommand(user, '1')).resolves.toEqual('Test minion is busy.');
+			expect(ActivityManager.startTrip).not.toHaveBeenCalled();
+			expect(tripLength.calcMaxTripLength).not.toHaveBeenCalled();
+		});
 
 		test.each([undefined, 5])('shortens a trip to one affordable contract (requested: %s)', async requested => {
 			const user = contractUser(new Bank().add('Mox paste', 30));

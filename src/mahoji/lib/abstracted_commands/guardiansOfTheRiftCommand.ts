@@ -14,6 +14,8 @@ export async function guardiansOfTheRiftStartCommand(
 	channelId: string,
 	combinationRunes: boolean | undefined
 ) {
+	if (await user.minionIsBusy()) return `${user.minionName} is busy.`;
+
 	const rcLevel = user.skillLevel('runecraft');
 	if (rcLevel < 27) {
 		return 'You need 27 Runecraft to access the Temple of the Eye.';
