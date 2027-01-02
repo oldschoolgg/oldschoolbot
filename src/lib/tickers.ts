@@ -1,5 +1,5 @@
 import { ButtonBuilder, ButtonStyle } from '@oldschoolgg/discord';
-import { stringMatches, Time } from '@oldschoolgg/toolkit';
+import { RoboChimpBit, stringMatches, Time } from '@oldschoolgg/toolkit';
 import { TimerManager } from '@sapphire/timer-manager';
 
 import type { User } from '@/prisma/main.js';
@@ -59,6 +59,41 @@ import { handleGiveawayCompletion } from '@/lib/util/giveaway.js';
 /**
  * Tickers should idempotent, and be able to run at any time.
  */
+/** Accounts whose patron tier (3 or higher) or premium time earns farming reminders, plus their linked accounts. */
+async function fetchFarmingReminderPatronIDs(): Promise<string[]> {
+	const patrons = await roboChimpClient.user.findMany({
+		where: {
+			OR: [
+				{
+					bits: {
+						hasSome: [
+							RoboChimpBit.MagnaTier3,
+							RoboChimpBit.MagnaTier4,
+							RoboChimpBit.MagnaTier5,
+							RoboChimpBit.MagnaTier6,
+							RoboChimpBit.CyrTier3,
+							RoboChimpBit.CyrTier4,
+							RoboChimpBit.CyrTier5,
+							RoboChimpBit.CyrTier6,
+							RoboChimpBit.CyrTier7
+						]
+					}
+				},
+				{ premium_time: { some: { tier: { gte: 3 }, expires_at: { gt: new Date() } } } }
+			]
+		},
+		select: { id: true, user_group_id: true }
+	});
+	const groupIDs = patrons.flatMap(patron => (patron.user_group_id ? [patron.user_group_id] : []));
+	const linked = groupIDs.length
+		? await roboChimpClient.user.findMany({
+				where: { user_group_id: { in: groupIDs } },
+				select: { id: true }
+			})
+		: [];
+	return [...new Set([...patrons, ...linked].map(account => account.id.toString()))];
+}
+
 export const tickers: {
 	name: string;
 	startupWait?: number;
@@ -192,16 +227,14 @@ export const tickers: {
 				'farmingPatches.mushroom',
 				'farmingPatches.belladonna'
 			];
-			const users = await prisma.$queryRawUnsafe<User[]>(`SELECT *
+			const patronIDs = await fetchFarmingReminderPatronIDs();
+			const users = await prisma.$queryRawUnsafe<User[]>(
+				`SELECT *
 FROM users u
 WHERE
-  bitfield && ARRAY[
-    4,  -- PatronTier3
-    5,  -- PatronTier4
-    6,  -- PatronTier5
-    21, -- PatronTier6
+  (u.id = ANY($1::text[]) OR bitfield && ARRAY[
     7   -- Moderator
-  ]::int[]
+  ]::int[])
 AND last_command_date > now() - INTERVAL '5 days'
 AND EXISTS (
   SELECT 1
@@ -216,7 +249,9 @@ AND (
   ${keys.map(_key => `("${_key}" IS NOT NULL AND NOT "${_key}"::jsonb ? 'wasReminded')`).join(' OR ')}
 )
 ORDER BY random()
-LIMIT 10;`);
+LIMIT 10;`,
+				patronIDs
+			);
 			for (const u of users) {
 				const user = new MUserClass(u);
 				const { patches } = Farming.getFarmingInfoFromUser(user);

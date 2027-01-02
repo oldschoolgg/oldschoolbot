@@ -245,6 +245,19 @@ export async function migrateUser(_source: string | MUser, _dest: string | MUser
 	if (!roboChimpTarget || roboChimpTarget.migrated_user_id !== BigInt(sourceUser.id)) {
 		// Only migrate robochimp data if it's not already been migrated:
 		const robochimpTx = [];
+		// Keep the destination's premium time and used free weeks; deleting its row would drop them.
+		robochimpTx.push(roboChimpClient.$executeRaw`
+			INSERT INTO premium_time AS p (user_id, tier, is_cyr, expires_at)
+			SELECT ${BigInt(sourceUser.id)}, tier, is_cyr, expires_at FROM premium_time
+			WHERE user_id = ${BigInt(destUser.id)}
+				AND EXISTS (SELECT 1 FROM "user" WHERE id = ${BigInt(sourceUser.id)})
+			ON CONFLICT (user_id, tier, is_cyr)
+			DO UPDATE SET expires_at = GREATEST(p.expires_at, EXCLUDED.expires_at)`);
+		robochimpTx.push(roboChimpClient.$executeRaw`
+			UPDATE "user" AS source
+			SET legacy_extensions_used = GREATEST(source.legacy_extensions_used, dest.legacy_extensions_used)
+			FROM "user" AS dest
+			WHERE source.id = ${BigInt(sourceUser.id)} AND dest.id = ${BigInt(destUser.id)}`);
 		robochimpTx.push(roboChimpClient.user.deleteMany({ where: { id: BigInt(destUser.id) } }));
 		robochimpTx.push(
 			roboChimpClient.user.updateMany({

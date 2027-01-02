@@ -40,7 +40,7 @@ export const roboChimpBitData: Record<RoboChimpBit, RoboChimpBitDescription> = {
 	[RoboChimpBit.Trusted]: { description: 'Trusted' },
 	[RoboChimpBit.WikiContributor]: { description: 'Wiki Contributor' },
 	[RoboChimpBit.Contributor]: { description: 'Contributor' },
-	[RoboChimpBit.BothBotsMaxedFreeTierOnePerks]: { description: 'Maxed patron perks for both bots' },
+	[RoboChimpBit.BothBotsMaxedFreeTierOnePerks]: { description: 'Free Tier 1 perks (maxed in both bots)' },
 	[RoboChimpBit.HasPermanentTierOne]: { description: 'Has permanent Tier 1 perks' },
 	[RoboChimpBit.MagnaTier1]: { description: 'Magna Tier 1 patron' },
 	[RoboChimpBit.MagnaTier2]: { description: 'Magna Tier 2 patron' },
@@ -93,16 +93,24 @@ export type PremiumPerk = {
 
 export type LocalPerk = {
 	tier: PerkTier;
-	source: 'courtesy' | 'legacy';
+	source: 'courtesy';
 };
 
 export type PerkTierEntitlement = PatreonPerk | PremiumPerk | LocalPerk;
 
+/** A row of the `premium_time` table. `tier` is the Patreon tier number, not a PerkTier. */
+export type PremiumTimeRow = {
+	tier: number;
+	is_cyr: boolean;
+	expires_at: Date;
+};
+
+/** Free weeks offered to people whose old free perks were switched off. */
+export const LEGACY_EXTENSION_LIMIT: number = 3;
+export const LEGACY_EXTENSION_DURATION: number = Time.Week;
+
 export type PerkTierInput = {
 	patreonBits: number[] | null | undefined;
-	premiumTier?: PerkTier | number | null;
-	premiumIsCyr?: boolean | null;
-	premiumExpiry?: bigint | number | Date | null;
 	premiumEntitlements?: Array<{
 		tier: PerkTier | number | null | undefined;
 		isCyr?: boolean | null | undefined;
@@ -112,7 +120,6 @@ export type PerkTierInput = {
 
 export type PerkTierOptions = {
 	courtesyTier?: PerkTier | number | null;
-	legacyTier?: PerkTier | number | null;
 	now?: number;
 };
 
@@ -178,7 +185,7 @@ export const cyrTiers: PatronTier[] = [
 	{ bit: RoboChimpBit.CyrTier3, perkTier: PerkTier.Four, number: 3, source: 'cyr' },
 	{ bit: RoboChimpBit.CyrTier2, perkTier: PerkTier.Three, number: 2, source: 'cyr' },
 	{ bit: RoboChimpBit.CyrTier1, perkTier: PerkTier.Two, number: 1, source: 'cyr' },
-	{ bit: RoboChimpBit.CyrTier0, perkTier: PerkTier.One, number: 0, source: 'cyr' }
+	{ bit: RoboChimpBit.CyrTier0, perkTier: PerkTier.CyrTierZero, number: 0, source: 'cyr' }
 ] as PatronTier[];
 
 export const paidTiers: PatronTier[] = [...magnaTiers, ...cyrTiers];
@@ -196,10 +203,9 @@ function bestTier(details: PerkTierEntitlement[]): PerkTierEntitlement | null {
 		[...details].sort((a, b) => {
 			if (b.tier !== a.tier) return b.tier - a.tier;
 			const order: Record<PerkTierEntitlement['source'], number> = {
-				patreon: 4,
-				premium: 3,
-				courtesy: 2,
-				legacy: 1
+				patreon: 3,
+				premium: 2,
+				courtesy: 1
 			};
 			return order[b.source] - order[a.source];
 		})[0] ?? null
@@ -226,21 +232,27 @@ export function formatUserPaidTiers(bits: number[] | null | undefined): string {
 	return labels.length === 0 ? 'None' : labels.join(', ');
 }
 
-function premiumEntitlements(user: PerkTierInput, now = Date.now()) {
-	const temporaryEntitlement =
-		user.premiumTier && user.premiumExpiry
-			? [{ tier: user.premiumTier, isCyr: user.premiumIsCyr, expiry: user.premiumExpiry }]
-			: [];
-	const entitlements = [...(user.premiumEntitlements ?? []), ...temporaryEntitlement];
+/** Converts a Patreon tier number to the PerkTier it grants. */
+export function premiumPerkTier(tier: number, isCyr: boolean): PerkTier {
+	const tiers = isCyr ? cyrTiers : magnaTiers;
+	return tiers.find(candidate => candidate.number === tier)?.perkTier ?? PerkTier.Zero;
+}
 
-	return entitlements.filter((premium, index) => {
+export function toPremiumEntitlements(
+	rows: readonly PremiumTimeRow[]
+): Array<{ tier: PerkTier; isCyr: boolean; expiry: Date }> {
+	return rows.map(row => ({
+		tier: premiumPerkTier(row.tier, row.is_cyr),
+		isCyr: row.is_cyr,
+		expiry: row.expires_at
+	}));
+}
+
+function premiumEntitlements(user: PerkTierInput, now = Date.now()) {
+	const entitlements = user.premiumEntitlements ?? [];
+	return entitlements.filter(premium => {
 		const expiry = normalizeExpiry(premium.expiry);
-		if (!premium.tier || !expiry || expiry <= now) return false;
-		return (
-			entitlements.findIndex(
-				other => other.tier === premium.tier && other.isCyr === premium.isCyr && other.expiry === premium.expiry
-			) === index
-		);
+		return Boolean(premium.tier) && expiry !== null && expiry > now;
 	});
 }
 
@@ -256,20 +268,20 @@ export function hasCyrPerkTier(user: PerkTierInput, minimumTier: PerkTier | numb
 
 export function getCyrTripBonus(user: PerkTierInput | number[]): number {
 	const input = Array.isArray(user) ? { patreonBits: user } : user;
-	const highestTier =
-		cyrTiers.find(tier => input.patreonBits?.includes(tier.bit))?.number ??
-		premiumEntitlements(input)
+	const tierNumbers = [
+		...cyrTiers.filter(tier => input.patreonBits?.includes(tier.bit)),
+		...premiumEntitlements(input)
 			.filter(premium => premium.isCyr)
-			.map(premium => cyrTiers.find(tier => tier.perkTier === premium.tier)?.number)
-			.find((tier): tier is number => tier !== undefined);
-	if (highestTier === undefined && (input.patreonBits?.length ?? 0) === 0) return 0;
+			.flatMap(premium => cyrTiers.filter(tier => tier.perkTier === premium.tier))
+	].map(tier => tier.number);
+	// Only an active Cyr tier earns this bonus; other RoboChimp bits don't.
+	if (tierNumbers.length === 0) return 0;
 
+	const highestTier = Math.max(...tierNumbers);
 	let bonus = Time.Minute * 3;
-	if (highestTier !== undefined) {
-		if (highestTier === 1) bonus = Time.Minute * 7;
-		else if (highestTier === 2) bonus = Time.Minute * 11;
-		else if (highestTier >= 3) bonus = Time.Minute * 16;
-	}
+	if (highestTier === 1) bonus = Time.Minute * 7;
+	else if (highestTier === 2) bonus = Time.Minute * 11;
+	else if (highestTier >= 3) bonus = Time.Minute * 16;
 
 	if (input.patreonBits?.includes(RoboChimpBit.CyrsOriginalPatrons)) {
 		bonus += Time.Minute * 2;
@@ -306,10 +318,6 @@ export function getPerkTierDetails(user: PerkTierInput, options: PerkTierOptions
 		details.push({ tier: options.courtesyTier as PerkTier, source: 'courtesy' });
 	}
 
-	if (options.legacyTier && options.legacyTier > 0) {
-		details.push({ tier: options.legacyTier as PerkTier, source: 'legacy' });
-	}
-
 	return details.sort((a, b) => b.tier - a.tier);
 }
 
@@ -329,12 +337,8 @@ export function getPerkTierDisplay(user: PerkTierInput, options?: PerkTierOption
 		PerkTier.Zero,
 		...details.filter(tier => tier.source === 'courtesy').map(tier => tier.tier)
 	);
-	const legacyTier = Math.max(
-		PerkTier.Zero,
-		...details.filter(tier => tier.source === 'legacy').map(tier => tier.tier)
-	);
 
-	if (premium && premium.tier > patreonTier && premium.tier >= courtesyTier && premium.tier >= legacyTier) {
+	if (premium && premium.tier > patreonTier && premium.tier >= courtesyTier) {
 		return premiumTiers
 			.map((tier, index) => {
 				const name = `Tier ${tier.tier - 1}`;
@@ -344,12 +348,8 @@ export function getPerkTierDisplay(user: PerkTierInput, options?: PerkTierOption
 			.join(', ');
 	}
 
-	if (courtesyTier > patreonTier && courtesyTier > (premium?.tier ?? PerkTier.Zero) && courtesyTier >= legacyTier) {
+	if (courtesyTier > patreonTier && courtesyTier > (premium?.tier ?? PerkTier.Zero)) {
 		return `**Courtesy** __Tier ${courtesyTier - 1}__`;
-	}
-
-	if (legacyTier > patreonTier && legacyTier > (premium?.tier ?? PerkTier.Zero) && legacyTier > courtesyTier) {
-		return `🔴 **Legacy** __Tier ${legacyTier - 1}__`;
 	}
 
 	const paidTierDisplay = formatUserPaidTiers(user.patreonBits);

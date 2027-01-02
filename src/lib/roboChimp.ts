@@ -1,54 +1,33 @@
-import { calcWhatPercent, formatOrdinal, PerkTier, RoboChimpBit, round, sumArr } from '@oldschoolgg/toolkit';
+import { calcWhatPercent, formatOrdinal, RoboChimpBit, round, sumArr } from '@oldschoolgg/toolkit';
 import type { Bank } from 'oldschooljs';
 import { isDeepEqual } from 'remeda';
 
-import type { TriviaQuestion, User } from '@/prisma/clients/robochimp/client.js';
+import type { PremiumTime, TriviaQuestion, User } from '@/prisma/clients/robochimp/client.js';
 import { invalidateAutocompleteCache } from '@/discord/autocompleteCache.js';
 import { BitField, BOT_TYPE, globalConfig, masteryKey } from '@/lib/constants.js';
 import { getTotalCl } from '@/lib/data/Collections.js';
 import { calculateMastery } from '@/lib/mastery.js';
 import { MUserStats } from '@/lib/structures/MUserStats.js';
 
-export type RobochimpUser = User;
-type RoboChimpPerkData = Pick<
-	RobochimpUser,
-	'bits' | 'premium_balance_tier' | 'premium_balance_is_cyr' | 'premium_balance_expiry_date'
->;
-
-function bestPremium(users: RoboChimpPerkData[]) {
-	const now = Date.now();
-	return (
-		users
-			.filter(user => user.premium_balance_tier && user.premium_balance_expiry_date)
-			.filter(user => Number(user.premium_balance_expiry_date) > now)
-			.sort(
-				(a, b) =>
-					(b.premium_balance_tier ?? PerkTier.Zero) - (a.premium_balance_tier ?? PerkTier.Zero) ||
-					Number(b.premium_balance_expiry_date) - Number(a.premium_balance_expiry_date)
-			)[0] ?? null
-	);
-}
-
+export type RobochimpUser = User & { premium_time: PremiumTime[] };
+// Linked accounts share their bits, premium time and free weeks.
 function mergeRoboChimpPerks(users: RobochimpUser[]): RobochimpUser[] {
-	const premium = bestPremium(users);
 	const bits = [...new Set(users.flatMap(groupUser => groupUser.bits))];
+	const premiumTime = users.flatMap(groupUser => groupUser.premium_time);
+	const extensionsUsed = Math.max(...users.map(groupUser => groupUser.legacy_extensions_used));
 	return users.map(user => ({
 		...user,
 		bits,
-		premium_balance_tier: premium?.premium_balance_tier ?? null,
-		premium_balance_is_cyr: premium?.premium_balance_is_cyr ?? null,
-		premium_balance_expiry_date: premium?.premium_balance_expiry_date ?? null
+		premium_time: premiumTime,
+		legacy_extensions_used: extensionsUsed
 	}));
 }
 
-export async function loadRoboChimpGroup(user: RobochimpUser): Promise<RobochimpUser[]> {
-	const users = user.user_group_id
-		? await roboChimpClient.user.findMany({
-				where: {
-					user_group_id: user.user_group_id
-				}
-			})
-		: [user];
+export async function loadRoboChimpGroup(user: Pick<User, 'id' | 'user_group_id'>): Promise<RobochimpUser[]> {
+	const users = await roboChimpClient.user.findMany({
+		where: user.user_group_id ? { user_group_id: user.user_group_id } : { id: user.id },
+		include: { premium_time: true }
+	});
 	return mergeRoboChimpPerks(users);
 }
 
@@ -136,6 +115,7 @@ export async function roboChimpSyncData(user: MUser, newCL?: Bank) {
 	} as const;
 
 	const newUser: RobochimpUser = await roboChimpClient.user.upsert({
+		include: { premium_time: true },
 		where: {
 			id: BigInt(user.id)
 		},

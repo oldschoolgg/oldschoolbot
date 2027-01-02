@@ -3,16 +3,17 @@ import {
 	getPerkTierEx,
 	getPerkTierDisplay as getSharedDisplay,
 	getPerkTierDetails as getSharedPerks,
-	type PerkTier
+	type PerkTier,
+	toPremiumEntitlements
 } from '@oldschoolgg/toolkit';
-import { RedisKeys } from '@oldschoolgg/util';
-import type { Prisma, User } from '@prisma/robochimp';
+import type { PremiumTime, Prisma, User } from '@prisma/robochimp';
 
-import { redis, rUserTTL } from '@/lib/redis.js';
+import { invalidatePerkCaches } from '@/lib/redis.js';
 import { Bits, type PatronTier, tiers } from '@/util.js';
 
-export type RUserGroupUser = Pick<User, 'id' | 'bits'> &
-	Partial<Pick<User, 'premium_balance_tier' | 'premium_balance_is_cyr' | 'premium_balance_expiry_date'>>;
+export type RUserGroupUser = Pick<User, 'id' | 'bits'> & { premium_time?: PremiumTime[] };
+
+const groupUserSelect = { id: true, bits: true, premium_time: true } as const;
 
 export class RUser {
 	private _user: User;
@@ -40,37 +41,11 @@ export class RUser {
 		return this._user.github_id;
 	}
 
-	private get activePremium(): { tier: number; isCyr: boolean; expiry: bigint } | null {
-		return this.premiumEntitlements[0] ?? null;
-	}
-
-	get premiumEntitlements(): Array<{ tier: number; isCyr: boolean; expiry: bigint }> {
+	get premiumEntitlements() {
 		const now = Date.now();
-		return this._groupUsers
-			.flatMap(user => {
-				if (!user.premium_balance_tier || !user.premium_balance_expiry_date) return [];
-				if (Number(user.premium_balance_expiry_date) <= now) return [];
-				return [
-					{
-						tier: user.premium_balance_tier,
-						isCyr: Boolean(user.premium_balance_is_cyr),
-						expiry: user.premium_balance_expiry_date
-					}
-				];
-			})
-			.sort((a, b) => b.tier - a.tier || Number(b.expiry - a.expiry));
-	}
-
-	get premiumTier(): number | null {
-		return this.activePremium?.tier ?? null;
-	}
-
-	get premiumExpiry(): bigint | null {
-		return this.activePremium?.expiry ?? null;
-	}
-
-	get premiumIsCyr(): boolean | undefined {
-		return this.activePremium?.isCyr;
+		return toPremiumEntitlements(this._groupUsers.flatMap(user => user.premium_time ?? []))
+			.filter(premium => premium.expiry.getTime() > now)
+			.sort((a, b) => b.tier - a.tier || b.expiry.getTime() - a.expiry.getTime());
 	}
 
 	get perkTierDetails() {
@@ -141,13 +116,7 @@ export class RUser {
 			where: {
 				user_group_id: this._user.user_group_id
 			},
-			select: {
-				id: true,
-				bits: true,
-				premium_balance_tier: true,
-				premium_balance_is_cyr: true,
-				premium_balance_expiry_date: true
-			}
+			select: groupUserSelect
 		});
 		this._groupUsers = group;
 		return group.map(u => u.id.toString());
@@ -170,9 +139,9 @@ export class RUser {
 			},
 			data
 		});
-		redis.set(RedisKeys.RoboChimpUser(this.id), JSON.stringify(newUser), 'EX', rUserTTL());
 		this._user = newUser;
 		this._groupUsers = await fetchRUserGroupUsers(newUser);
+		await invalidatePerkCaches(this._groupUsers.map(groupUser => groupUser.id));
 		return this;
 	}
 
@@ -209,40 +178,10 @@ export class RUser {
 	}
 }
 
-export async function fetchRUserGroupUsers(
-	user: Pick<
-		User,
-		| 'id'
-		| 'bits'
-		| 'premium_balance_tier'
-		| 'premium_balance_is_cyr'
-		| 'premium_balance_expiry_date'
-		| 'user_group_id'
-	>
-): Promise<RUserGroupUser[]> {
-	if (!user.user_group_id) {
-		return [
-			{
-				id: user.id,
-				bits: user.bits,
-				premium_balance_tier: user.premium_balance_tier,
-				premium_balance_is_cyr: user.premium_balance_is_cyr,
-				premium_balance_expiry_date: user.premium_balance_expiry_date
-			}
-		];
-	}
-
+export async function fetchRUserGroupUsers(user: Pick<User, 'id' | 'user_group_id'>): Promise<RUserGroupUser[]> {
 	return roboChimpClient.user.findMany({
-		where: {
-			user_group_id: user.user_group_id
-		},
-		select: {
-			id: true,
-			bits: true,
-			premium_balance_tier: true,
-			premium_balance_is_cyr: true,
-			premium_balance_expiry_date: true
-		},
+		where: user.user_group_id ? { user_group_id: user.user_group_id } : { id: user.id },
+		select: groupUserSelect,
 		orderBy: {
 			id: 'asc'
 		}

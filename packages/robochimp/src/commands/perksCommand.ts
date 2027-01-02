@@ -1,28 +1,22 @@
-import { formatDuration, Time } from '@oldschoolgg/toolkit';
+import { formatDuration, Time, toPremiumEntitlements } from '@oldschoolgg/toolkit';
 
-import { applyPremiumTimeGrant, calculatePremiumTimeGrant, fetchPremiumTimeBalance } from '@/lib/premiumTime.js';
+import { grantPremiumTime } from '@/lib/premiumTime.js';
 import { cyrTiers, hasCyrPerkTier, type PatronTier } from '@/util.js';
 
-type GiftTier = { tier: PatronTier; duration: number; isCyr?: boolean };
+type GiftTier = { tier: PatronTier; duration: number };
 
-function hasCurrentMonthGift(lastGift: bigint | null, now = Date.now()) {
-	if (lastGift === null) return false;
-	const giftDate = new Date(Number(lastGift));
-	const nowDate = new Date(now);
-	return giftDate.getUTCFullYear() === nowDate.getUTCFullYear() && giftDate.getUTCMonth() === nowDate.getUTCMonth();
+function startOfMonth(now: number) {
+	const date = new Date(now);
+	return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
 }
 
 function getGiftTier(user: {
 	bits: number[];
-	premium_balance_tier: number | null;
-	premium_balance_is_cyr: boolean | null;
-	premium_balance_expiry_date: bigint | null;
+	premium_time: Parameters<typeof toPremiumEntitlements>[0];
 }): GiftTier | null {
 	const perkInput = {
 		patreonBits: user.bits,
-		premiumTier: user.premium_balance_tier,
-		premiumIsCyr: user.premium_balance_is_cyr,
-		premiumExpiry: user.premium_balance_expiry_date
+		premiumEntitlements: toPremiumEntitlements(user.premium_time)
 	};
 	const cyrTier2 = cyrTiers.find(tier => tier.number === 2);
 	const cyrTier3 = cyrTiers.find(tier => tier.number === 3);
@@ -43,7 +37,7 @@ function getGiftTier(user: {
 		}
 	}
 
-	return tier ? { tier, duration, isCyr: true } : null;
+	return tier ? { tier, duration } : null;
 }
 
 export const perksCommand = defineCommand({
@@ -72,63 +66,59 @@ export const perksCommand = defineCommand({
 				},
 				select: {
 					bits: true,
-					premium_balance_tier: true,
-					premium_balance_is_cyr: true,
-					premium_balance_expiry_date: true,
+					premium_time: true,
 					last_patreon_gift: true
 				}
 			});
 			const giftTier = getGiftTier(donor);
 
 			if (!giftTier) {
-				return "You need Cyr's Tier 4 or higher to donate patron time.";
+				return 'You need Cyr Tier 4 or higher to gift perk time.';
 			}
 
-			if (hasCurrentMonthGift(donor.last_patreon_gift)) {
-				return 'You have already donated patron time this month. You can donate again on the 1st of next month.';
+			const alreadyGifted =
+				'You have already donated patron time this month. You can donate again on the 1st of next month.';
+			if (donor.last_patreon_gift !== null && Number(donor.last_patreon_gift) >= startOfMonth(Date.now())) {
+				return alreadyGifted;
 			}
 
 			const targetUser = await globalClient.fetchRUser(options.donate_tier.user.user.id);
-			const now = Date.now();
-			const currentBalance = await fetchPremiumTimeBalance(targetUser.id);
-			// premium_balance_tier is always active when is_active = true;
-			if (currentBalance.is_active && giftTier.tier.perkTier < currentBalance.premium_balance_tier!) {
-				return 'You cannot donate Perks to a user with a higher tier.';
+			// A lower tier would only run out unused underneath their higher one.
+			if (targetUser.premiumEntitlements.some(premium => premium.tier > giftTier.tier.perkTier)) {
+				return "They've already got a fancier tier running, so this gift would go to waste!";
 			}
 
-			const grant = calculatePremiumTimeGrant({
-				currentBalance,
-				timeMs: giftTier.duration,
-				tier: giftTier.tier.perkTier,
-				isCyr: giftTier.isCyr === true,
-				now
-			});
-
+			const label = `Cyr Tier ${giftTier.tier.number}`;
 			await interaction.confirmation(
-				`Donate ${formatDuration(giftTier.duration)} of ${giftTier.isCyr ? 'Cyr' : 'Patron'} Tier ${giftTier.tier.number} perks to ${targetUser.mention}? This uses your monthly Patreon gift, it will reset on the 1st.`
+				`Donate ${formatDuration(giftTier.duration)} of ${label} perks to ${targetUser.mention}? This uses your monthly Patreon gift, it will reset on the 1st.`
 			);
 
-			await roboChimpClient.$transaction(async tx => {
-				await applyPremiumTimeGrant({
-					client: tx,
-					userID: targetUser.id,
-					grant
-				});
-				await tx.user.update({
+			// The gift is marked used first, in the same transaction, so confirming twice can't send two.
+			const grant = await roboChimpClient.$transaction(async tx => {
+				const now = Date.now();
+				const { count } = await tx.user.updateMany({
 					where: {
-						id: user.id
+						id: user.id,
+						OR: [{ last_patreon_gift: null }, { last_patreon_gift: { lt: startOfMonth(now) } }]
 					},
 					data: {
 						last_patreon_gift: now
 					}
 				});
+				if (count === 0) return null;
+				return grantPremiumTime({
+					client: tx,
+					userID: targetUser.id,
+					timeMs: giftTier.duration,
+					tier: giftTier.tier.number,
+					isCyr: true
+				});
 			});
+			if (!grant) return alreadyGifted;
 
 			await Promise.all([globalClient.fetchRUser(targetUser.id), globalClient.fetchRUser(user.id)]);
 
-			return `Donated ${formatDuration(giftTier.duration)} of Cyr Tier ${giftTier.tier.number} patron to ${targetUser.mention}. They have ${formatDuration(
-				grant.remainingTime
-			)} remaining.`;
+			return `Donated ${formatDuration(giftTier.duration)} of ${label} perks to ${targetUser.mention}. It lasts until <t:${Math.floor(grant.expiresAt.getTime() / 1000)}:f>.`;
 		}
 
 		return 'Invalid command.';

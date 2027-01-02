@@ -1,11 +1,10 @@
 import { type APIApplication, type APIUser, DiscordClient, type DiscordClientOptions } from '@oldschoolgg/discord';
-import { RedisKeys } from '@oldschoolgg/util';
 import type { DiscordUser } from '@prisma/robochimp';
 import { DiscordSnowflake } from '@sapphire/snowflake';
 
 import { mentionCommand } from '@/discord/utils.js';
 import { allCommands } from '@/commands/allCommands.js';
-import { redis, rUserTTL } from '@/lib/redis.js';
+import { invalidatePerkCaches } from '@/lib/redis.js';
 import { fetchRUserGroupUsers, RUser } from '@/structures/RUser.js';
 
 // @ts-expect-error ignore
@@ -55,8 +54,9 @@ export class RoboChimpBotClient extends DiscordClient {
 			},
 			update: {}
 		});
-		redis.set(RedisKeys.RoboChimpUser(user.id), JSON.stringify(user), 'EX', rUserTTL());
-		return new RUser(user, await fetchRUserGroupUsers(user));
+		const groupUsers = await fetchRUserGroupUsers(user);
+		await invalidatePerkCaches(groupUsers.map(groupUser => groupUser.id));
+		return new RUser(user, groupUsers);
 	}
 
 	mentionCommand(name: string, subCommand?: string, subSubCommand?: string) {

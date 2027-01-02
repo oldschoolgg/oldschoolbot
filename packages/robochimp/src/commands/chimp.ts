@@ -5,15 +5,10 @@ import { globalConfig } from '@/constants.js';
 import { type BotService, botServiceChoices, getBotShutdown, setBotShutdown } from '@/lib/botControl.js';
 import { detectMischief } from '@/lib/mischiefDetection.js';
 import { patreonTask } from '@/lib/patreon.js';
-import {
-	fetchPremiumTimeBalance,
-	formatPremiumTimeGrant,
-	grantPremiumTime,
-	validatePremiumTimeGrant
-} from '@/lib/premiumTime.js';
+import { formatPremiumTimeGrant, grantPremiumTime, validatePremiumTimeGrant } from '@/lib/premiumTime.js';
 import type { RUser } from '@/structures/RUser.js';
 import { serviceManager } from '@/structures/ServiceManager.js';
-import { Bits, bitsDescriptions, CHANNELS, paidTiers } from '@/util.js';
+import { Bits, bitsDescriptions, CHANNELS, getPatronTierLabel, type PatronTier, paidTiers } from '@/util.js';
 
 const bitChoices = Object.values(Bits)
 	.filter(bit => bit !== Bits.Admin)
@@ -40,37 +35,20 @@ function findTier(input: string) {
 		: undefined;
 }
 
-async function addPatreonTime(
-	timeMs: number,
-	tier: number,
-	isCyr: boolean,
-	userToGive: RUser,
-	interaction: MInteraction
-) {
-	if (!validatePremiumTimeGrant(timeMs, tier)) return 'Invalid input.';
-
-	const currentUser = await fetchPremiumTimeBalance(userToGive.id);
-	const currentBalanceTier = currentUser.premium_balance_tier;
-	const currentBalanceRemaining = Math.max(0, Number(currentUser.premium_balance_expiry_date ?? 0) - Date.now());
-
-	if (
-		currentBalanceRemaining > 0 &&
-		currentBalanceTier !== null &&
-		(currentBalanceTier !== tier || Boolean(currentUser.premium_balance_is_cyr) !== isCyr)
-	) {
-		await interaction.confirmation(
-			`❗They already have **__Tier: ${currentBalanceTier - 1}__** (||PerkTier: ${currentBalanceTier}||) with ${formatDuration(currentBalanceRemaining)} remaining, this will replace the existing balance entirely, are you sure?`
-		);
+async function addPatreonTime(timeMs: number, tier: PatronTier, userToGive: RUser, interaction: MInteraction) {
+	const isCyr = tier.source === 'cyr';
+	if (!validatePremiumTimeGrant(timeMs, tier.number, isCyr)) {
+		return 'Give a duration between 1 second and 3 years.';
 	}
+
 	await interaction.confirmation(
-		`🤔❓Are you sure you want to add ${formatDuration(timeMs)} of **__Tier ${tier - 1}__** premium perks to ${userToGive.mention}?`
+		`Add ${formatDuration(timeMs)} of **${getPatronTierLabel(tier)}** perks to ${userToGive.mention}?`
 	);
 
-	const grant = await grantPremiumTime({ userID: userToGive.id, timeMs, tier, isCyr });
+	const grant = await grantPremiumTime({ userID: userToGive.id, timeMs, tier: tier.number, isCyr });
+	await globalClient.fetchRUser(userToGive.id);
 
-	return `Gave ${formatPremiumTimeGrant(grant)} Perks to ${userToGive.mention}. They have ${formatDuration(
-		grant.remainingTime
-	)} remaining.`;
+	return `Gave ${userToGive.mention} ${formatPremiumTimeGrant(grant)} perks. They last until <t:${Math.floor(grant.expiresAt.getTime() / 1000)}:f>.`;
 }
 
 function botWarning(action: 'start' | 'stop', bot: BotService) {
@@ -159,7 +137,7 @@ export const chimpCommand = defineCommand({
 						{
 							type: 'String',
 							name: 'tier',
-							description: 'The perk tier number.',
+							description: 'Pick a Magna or Cyr tier.',
 							required: false,
 							autocomplete: async ({ value }: StringAutoComplete) => {
 								const normalizedValue = value?.toLowerCase() ?? '';
@@ -192,7 +170,7 @@ export const chimpCommand = defineCommand({
 						{
 							type: 'String',
 							name: 'tier',
-							description: 'The perk tier number.',
+							description: 'Pick a Magna or Cyr tier.',
 							required: true,
 							autocomplete: async ({ value }: StringAutoComplete) => {
 								const normalizedValue = value?.toLowerCase() ?? '';
@@ -343,7 +321,7 @@ export const chimpCommand = defineCommand({
 				github_id: num
 			});
 			await patreonTask.syncGithub();
-			return `Set ${options.setgithubid.user.user.username}'s github ID to ${githubSetUser.githubId}, and synced their patron tier to: ${githubSetUser.perkTier}.`;
+			return `Set ${options.setgithubid.user.user.username}'s github ID to ${githubSetUser.githubId}, and synced their perks to: ${(await globalClient.fetchRUser(githubSetUser.id)).perkTierDisplay}.`;
 		}
 		if (!user.isAdmin() && !user.isMod()) return 'Ook?';
 		if (options.patreon?.add_time) {
@@ -353,13 +331,7 @@ export const chimpCommand = defineCommand({
 				return `Invalid tier: \`${tierInput}\`.\nAvailable tiers:\n${availableTiersString()}`;
 			}
 			const ms = parseDuration(time);
-			return addPatreonTime(
-				ms,
-				tier.perkTier,
-				tier.source === 'cyr',
-				await globalClient.fetchRUser(targetUser.user.id),
-				interaction
-			);
+			return addPatreonTime(ms, tier, await globalClient.fetchRUser(targetUser.user.id), interaction);
 		}
 		if (options.patreon?.change_tier) {
 			const changeTier = options.patreon.change_tier;
@@ -368,11 +340,11 @@ export const chimpCommand = defineCommand({
 
 			if (changeTier.remove) {
 				await patreonTask.removePerks(targetUser, `Admin command by ${user.id}`);
-				return `Removed patron perks from ${targetMention}.`;
+				return `Removed Patreon perks from ${targetMention}. Any premium time is still ticking.`;
 			}
 
 			if (!changeTier.tier) {
-				return `Pick a tier, or enter its perk tier number:\n${availableTiersString()}`;
+				return `Pick a tier:\n${availableTiersString()}`;
 			}
 
 			const tier = findTier(changeTier.tier);

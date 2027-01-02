@@ -12,7 +12,7 @@ async function determineLimit(user: MUser) {
 	if (perkTier >= PerkTier.Four) return 100_000;
 	if (perkTier === PerkTier.Three) return 40_000;
 	if (perkTier === PerkTier.Two) return 20_000;
-	if (perkTier === PerkTier.One) return 1000;
+	if (perkTier === PerkTier.CyrTierZero) return 1000;
 
 	return 50;
 }

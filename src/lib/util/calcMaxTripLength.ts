@@ -1,4 +1,11 @@
-import { calcPercentOfNum, calcWhatPercent, getCyrTripBonus, RoboChimpBit, Time } from '@oldschoolgg/toolkit';
+import {
+	calcPercentOfNum,
+	calcWhatPercent,
+	getCyrTripBonus,
+	RoboChimpBit,
+	Time,
+	toPremiumEntitlements
+} from '@oldschoolgg/toolkit';
 
 import type { activity_type_enum } from '@/prisma/main/enums.js';
 import { PerkTier } from '@/lib/constants.js';
@@ -19,9 +26,7 @@ export function calcMaxTripLengthSync(user: MUser, roboUser: RobochimpUser, acti
 		patronMaxTripBonus(perkTier),
 		getCyrTripBonus({
 			patreonBits: roboBits,
-			premiumTier: roboUser.premium_balance_tier,
-			premiumIsCyr: roboUser.premium_balance_is_cyr,
-			premiumExpiry: roboUser.premium_balance_expiry_date
+			premiumEntitlements: toPremiumEntitlements(roboUser.premium_time)
 		})
 	);
 

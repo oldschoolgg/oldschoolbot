@@ -8,6 +8,7 @@ import { giveawayCache } from '@/lib/cache.js';
 import type { ClueTier } from '@/lib/clues/clueTiers.js';
 import { BitField } from '@/lib/constants.js';
 import { InteractionID } from '@/lib/InteractionID.js';
+import { claimLegacyExtension, LEGACY_EXTENSION_BUTTON } from '@/lib/legacyPerks.js';
 import { toggleAutoRummage } from '@/lib/minions/data/valeTotems.js';
 import { type RunCommandArgs, runCommand } from '@/lib/settings/settings.js';
 import { Farming } from '@/lib/skilling/skills/farming/index.js';
@@ -511,6 +512,21 @@ export async function globalButtonInteractionHandlerWrapper(
 ) {
 	const id = rawInteraction.data.custom_id;
 	if (!id) return;
+	if (id.startsWith(LEGACY_EXTENSION_BUTTON)) {
+		const [ownerID, used] = id.slice(LEGACY_EXTENSION_BUTTON.length).split('_');
+		if (ownerID !== interaction.userId) {
+			await interaction.reply({ content: "That offer isn't yours!", ephemeral: true });
+			return;
+		}
+		// Claiming can take longer than Discord's 3 seconds, so answer first.
+		await interaction.defer({ ephemeral: true });
+		const content = await claimLegacyExtension(interaction.user, Number(used)).catch(err => {
+			Logging.logError(err as Error);
+			return 'Something went wrong there. Give it another go in a minute!';
+		});
+		await interaction.reply({ content, ephemeral: true });
+		return;
+	}
 	if ((ignoredInteractionIDs as string[]).includes(id)) return;
 	if (['DYN_', 'LP_'].some(s => id.startsWith(s))) return;
 	const response = await globalButtonInteractionHandler({ interaction, id, rng: cryptoRng });

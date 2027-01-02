@@ -375,8 +375,9 @@ class CacheManager {
 		return users.find(groupUser => groupUser.id === BigInt(userId)) ?? users[0];
 	}
 
-	async setPerkTier(userId: string, tier: number): Promise<void> {
-		const ttlSeconds = TTL.Hour * 2 + Math.floor(Math.random() * TTL.Hour);
+	async setPerkTier(userId: string, tier: number, expiresAt = Number.POSITIVE_INFINITY): Promise<void> {
+		const untilExpiry = Math.max(1, Math.ceil((expiresAt - Date.now()) / 1000));
+		const ttlSeconds = Math.min(untilExpiry, TTL.Hour * 2 + Math.floor(Math.random() * TTL.Hour));
 		await this.setString(BotKeys.PerkTier(userId), tier.toString(), ttlSeconds);
 	}
 
@@ -389,6 +390,14 @@ class CacheManager {
 
 	async resetPerkTier(userId: string): Promise<void> {
 		await this.client.del(BotKeys.PerkTier(userId));
+	}
+
+	/** True if this user hasn't been shown the expired perks notice recently; remembers that they now have. */
+	async takePerkNotice(userId: string, quietSeconds: number): Promise<boolean> {
+		const key = `${BotKeys.PerkTier(userId)}:notice`;
+		if (await this.getString(key)) return false;
+		await this.setString(key, '1', quietSeconds);
+		return true;
 	}
 
 	// Users

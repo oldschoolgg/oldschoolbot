@@ -985,7 +985,9 @@ class PatreonTask {
 					: groupedUser.bits
 		}));
 		const groupPerkTier = Math.max(
-			...desiredUsers.map(groupedUser => getPerkTierFromPaidBits(groupedUser.nextBits)),
+			...desiredUsers.map(groupedUser =>
+				Math.max(getRoboChimpRolePerkTier(groupedUser.nextBits), getPerkTierFromPaidBits(groupedUser.nextBits))
+			),
 			PerkTier.Zero
 		);
 
@@ -1041,7 +1043,9 @@ class PatreonTask {
 					: groupedUser.bits
 		}));
 		const groupPerkTier = Math.max(
-			...desiredUsers.map(groupedUser => getPerkTierFromPaidBits(groupedUser.nextBits)),
+			...desiredUsers.map(groupedUser =>
+				Math.max(getRoboChimpRolePerkTier(groupedUser.nextBits), getPerkTierFromPaidBits(groupedUser.nextBits))
+			),
 			PerkTier.Zero
 		);
 
@@ -1103,10 +1107,16 @@ class PatreonTask {
 		const roboUsers = await this.fetchUsersToReconcile(entitledDiscordIDs);
 		const desiredUsers = new Map<string, DesiredRobochimpUserState>();
 
+		// A campaign we couldn't ask about keeps whatever it granted last time.
+		const checkedSources = new Set(getPatreonCampaignConfigs().map(config => config.source));
+
 		for (const user of roboUsers) {
 			const discordID = user.id.toString();
 			const entitlements = entitlementsByUserID[discordID] ?? [];
-			const paidBits = uniqueArr(entitlements.map(entitlement => entitlement.bit));
+			const uncheckedBits = paidTiers
+				.filter(tier => !checkedSources.has(tier.source) && user.bits.includes(tier.bit))
+				.map(tier => tier.bit);
+			const paidBits = uniqueArr([...entitlements.map(entitlement => entitlement.bit), ...uncheckedBits]);
 			const nextBits = normalizeBits({
 				bits: user.bits,
 				paidBits,
@@ -1119,11 +1129,7 @@ class PatreonTask {
 			) {
 				nextBits.push(Bits.CyrsOriginalPatrons);
 			}
-			const nextPerkTier = Math.max(
-				getRoboChimpRolePerkTier(user.bits),
-				...entitlements.map(tier => tier.perkTier),
-				PerkTier.Zero
-			);
+			const nextPerkTier = Math.max(getRoboChimpRolePerkTier(user.bits), getPerkTierFromPaidBits(nextBits));
 
 			desiredUsers.set(discordID, {
 				...user,
@@ -1132,6 +1138,17 @@ class PatreonTask {
 				nextCyrPatreonID: patreonIDsByUserID[discordID]?.cyr ?? user.cyr_patreon_id,
 				nextPerkTier
 			});
+		}
+
+		// Linked accounts share their best tier, the same as the webhook does.
+		const groupTiers = new Map<string, number>();
+		for (const user of desiredUsers.values()) {
+			if (!user.user_group_id) continue;
+			const best = Math.max(groupTiers.get(user.user_group_id) ?? PerkTier.Zero, user.nextPerkTier);
+			groupTiers.set(user.user_group_id, best);
+		}
+		for (const user of desiredUsers.values()) {
+			if (user.user_group_id) user.nextPerkTier = groupTiers.get(user.user_group_id)!;
 		}
 
 		const tierChanges: Array<{

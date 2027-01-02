@@ -46,6 +46,7 @@ export function mockUser(): RUser {
 
 		perk_tier: 0,
 		premium_balance_tier: null,
+		legacy_extensions_used: 0,
 		premium_balance_expiry_date: null
 	};
 	const user = new TestRUser(rawUser);

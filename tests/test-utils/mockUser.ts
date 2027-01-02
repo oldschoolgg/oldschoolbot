@@ -1,5 +1,6 @@
 import assert from 'node:assert';
 import type { IUser } from '@oldschoolgg/schemas';
+import { RoboChimpBit } from '@oldschoolgg/toolkit';
 import { MathRNG } from 'node-rng';
 import { cryptoRng } from 'node-rng/crypto';
 import { Bank, convertLVLtoXP, EItem, type EMonster, type ItemBank, Items, Monsters } from 'oldschooljs';
@@ -41,11 +42,13 @@ export class TestUser extends MUserClass {
 	}
 
 	async givePatronTier(tier: number) {
-		await this.update({
-			bitfield: {
-				push: tier + 1
-			}
+		await roboChimpClient.user.upsert({
+			where: { id: BigInt(this.id) },
+			create: { id: BigInt(this.id), bits: [RoboChimpBit.MagnaTier1 + tier - 1] },
+			update: { bits: { push: RoboChimpBit.MagnaTier1 + tier - 1 } }
 		});
+		await Cache.getRoboChimpUser(this.id, true);
+		await this.fetchPerkTier({ forceNoCache: true });
 		return this;
 	}
 

@@ -51,26 +51,23 @@ webhooksServer.post('/get-user-entitlements', async c => {
 	const user = await roboChimpClient.user.findUnique({
 		where: { id: BigInt(discordID) },
 		select: {
+			id: true,
 			bits: true,
-			premium_balance_tier: true,
-			premium_balance_is_cyr: true,
-			premium_balance_expiry_date: true
+			user_group_id: true
 		}
 	});
 	if (!user) return httpErr.NOT_FOUND({ message: 'Robochimp user not found' });
 
 	const cyrPatreonTier = cyrTiers.find(tier => user.bits.includes(tier.bit));
 	const perks: CyrPaymentPerk[] = cyrPatreonTier ? [{ number: cyrPatreonTier.number, isCyr: true }] : [];
-	const isActivePremium =
-		user.premium_balance_tier !== null &&
-		user.premium_balance_expiry_date !== null &&
-		Number(user.premium_balance_expiry_date) > Date.now();
-	if (isActivePremium) {
-		perks.push({
-			number: user.premium_balance_tier! - 1,
-			isCyr: Boolean(user.premium_balance_is_cyr),
-			isGift: true
-		});
+	const premiumTime = await roboChimpClient.premiumTime.findMany({
+		where: {
+			user: user.user_group_id ? { user_group_id: user.user_group_id } : { id: user.id },
+			expires_at: { gt: new Date() }
+		}
+	});
+	for (const premium of premiumTime) {
+		perks.push({ number: premium.tier, isCyr: premium.is_cyr, isGift: true });
 	}
 
 	const hasCyrTier6Or7 = perks.some(perk => perk.isCyr && perk.number >= 6);

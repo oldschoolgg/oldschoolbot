@@ -136,6 +136,54 @@ export function formatDuration(ms: number, short = false, precise = false): stri
 		.join(short ? '' : ', ');
 }
 
+export interface RelativeDurationSettings {
+	short?: boolean;
+	precise?: boolean;
+	segments?: number;
+	prefix?: string;
+}
+
+/** Like `formatDurationReal`, worded as a time away: "in 2 hours" or "2 hours ago". */
+export function formatRelativeDuration(
+	ms: number,
+	{ short = false, precise = false, segments = 2, prefix = '' }: RelativeDurationSettings = {}
+): string {
+	const prefixWithSpace = prefix ? `${prefix}${prefix.endsWith(' ') ? '' : ' '}` : '';
+	const result = `${prefixWithSpace}${formatDurationReal(ms, short, precise, segments)}`;
+	return ms < 0 ? `${result} ago` : `in ${result}`;
+}
+
+/** Like `formatDuration`, but counts years and keeps only the largest `segments` units (0 keeps them all). */
+export function formatDurationReal(ms: number, shortTime = false, precise = false, segments = 2): string {
+	if (ms < 0) ms = -ms;
+	const units = [
+		{ key: 'year', short: 'y', value: Math.floor(ms / Time.Year) },
+		{ key: 'day', short: 'd', value: Math.floor(ms / Time.Day) % 365 },
+		{ key: 'hour', short: 'h', value: Math.floor(ms / Time.Hour) % 24 },
+		{ key: 'minute', short: 'm', value: Math.floor(ms / Time.Minute) % 60 },
+		{ key: 'second', short: 's', value: Math.floor(ms / Time.Second) % 60 }
+	];
+
+	const nums = units
+		.filter(unit => unit.value !== 0)
+		.map(({ key, short, value }) => ({
+			key: shortTime ? short : key,
+			value
+		}));
+	if (precise && ms % Time.Second !== 0) {
+		nums.push({
+			key: shortTime ? 'ms' : 'millisecond',
+			value: ms % Time.Second
+		});
+	}
+	if (nums.length === 0) {
+		return precise ? `${ms}ms` : 'less than 1 second';
+	}
+	return (segments > 0 ? nums.slice(0, segments) : nums)
+		.map(kv => `${kv.value}${shortTime ? '' : ' '}${kv.key}${kv.value === 1 || shortTime ? '' : 's'}`)
+		.join(shortTime ? '' : ', ');
+}
+
 export function discordTimestampRemaining(durationMs: number): string {
 	const finishDate = new Date(Date.now() + durationMs);
 	return `${relativeTimestamp(finishDate)} (${timeOnly(finishDate)})`;
