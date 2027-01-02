@@ -1,6 +1,13 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { discordTimestampRemaining, formatDurationModern, parseDuration, Time } from '../src/util/datetime.js';
+import {
+	discordTimestampRemaining,
+	formatDurationModern,
+	formatDurationReal,
+	formatRelativeDuration,
+	parseDuration,
+	Time
+} from '../src/util/datetime.js';
 
 afterEach(() => {
 	vi.useRealTimers();
@@ -40,4 +47,15 @@ test('parseDuration returns zero for invalid input', () => {
 	expect(parseDuration('abc')).toBe(0);
 	expect(parseDuration('1')).toBe(0);
 	expect(parseDuration('1q')).toBe(0);
+});
+
+test('formatDurationReal keeps the largest units and can count years', () => {
+	expect(formatDurationReal(Time.Day * 400 + Time.Hour)).toBe('1 year, 35 days');
+	expect(formatDurationReal(Time.Hour + Time.Minute + Time.Second, true, false, 0)).toBe('1h1m1s');
+});
+
+test('formatRelativeDuration words a duration as a time away', () => {
+	expect(formatRelativeDuration(Time.Minute * 2)).toBe('in 2 minutes');
+	expect(formatRelativeDuration(-Time.Minute)).toBe('1 minute ago');
+	expect(formatRelativeDuration(Time.Minute, { prefix: 'about' })).toBe('in about 1 minute');
 });
