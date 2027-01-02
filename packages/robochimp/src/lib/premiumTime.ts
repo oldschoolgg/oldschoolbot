@@ -48,5 +48,5 @@ export async function grantPremiumTime({
 }
 
 export function formatPremiumTimeGrant(grant: PremiumTimeGrant) {
-	return `${formatDuration(grant.timeMs)} of ${grant.isCyr ? 'Cyr ' : ''}Tier ${grant.tier}`;
+	return `${formatDuration(grant.timeMs)} of ${grant.isCyr ? 'Cyr' : 'Magna'} Tier ${grant.tier}`;
 }

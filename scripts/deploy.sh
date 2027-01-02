@@ -102,6 +102,11 @@ schema_changed=false
 if ! git diff --quiet "$before_pull" "$after_pull" -- "$SCHEMA_PATH"; then
 	schema_changed=true
 fi
+# The client is generated from the RoboChimp schema too, which `db push` here must never touch.
+generate=$schema_changed
+if ! git diff --quiet "$before_pull" "$after_pull" -- prisma/robochimp.prisma; then
+	generate=true
+fi
 record "Pull complete: $BOT_REMOTE/$BOT_BRANCH schema_changed=$schema_changed"
 
 if $backup; then
@@ -111,12 +116,12 @@ else
 	record 'Backup skipped by --nobk'
 fi
 
-if $schema_changed; then
+if $generate; then
 	pnpm gen && pnpm build:packages && pnpm build:quick
 else
 	pnpm build:packages && pnpm build:quick
 fi
-record "Build complete: prisma_generate=$schema_changed"
+record "Build complete: prisma_generate=$generate"
 
 if [[ "$db_sync" != 'never' ]]; then
 	pnpm shutdown

@@ -514,10 +514,16 @@ export async function globalButtonInteractionHandlerWrapper(
 	if (!id) return;
 	if (id.startsWith(LEGACY_EXTENSION_BUTTON)) {
 		const [ownerID, used] = id.slice(LEGACY_EXTENSION_BUTTON.length).split('_');
-		const content =
-			ownerID === interaction.userId
-				? await claimLegacyExtension(interaction.user, Number(used))
-				: "That offer isn't yours!";
+		if (ownerID !== interaction.userId) {
+			await interaction.reply({ content: "That offer isn't yours!", ephemeral: true });
+			return;
+		}
+		// Claiming can take longer than Discord's 3 seconds, so answer first.
+		await interaction.defer({ ephemeral: true });
+		const content = await claimLegacyExtension(interaction.user, Number(used)).catch(err => {
+			Logging.logError(err as Error);
+			return 'Something went wrong there. Give it another go in a minute!';
+		});
 		await interaction.reply({ content, ephemeral: true });
 		return;
 	}

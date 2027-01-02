@@ -39,14 +39,14 @@ const claimables = [
 				return 'You already claimed this!';
 			}
 			globalClient.sendMessage(Channel.ServerGeneral, {
-				content: `${user.mention} just claimed free T1 patron perks for being maxed in both bots!`
+				content: `${user.mention} just claimed free Tier 1 perks for being maxed in both bots!`
 			});
 			await user.update({
 				bitfield: {
 					push: BitField.BothBotsMaxedFreeTierOnePerks
 				}
 			});
-			return 'You claimed free T1 patron perks in OSB for being maxed in both bots. You can claim this on BSO too for free patron perks on BSO.';
+			return 'You claimed free Tier 1 perks in OSB for being maxed in both bots. You can claim them on BSO too!';
 		}
 	},
 	{

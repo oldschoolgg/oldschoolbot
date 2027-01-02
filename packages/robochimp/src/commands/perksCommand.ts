@@ -73,7 +73,7 @@ export const perksCommand = defineCommand({
 			const giftTier = getGiftTier(donor);
 
 			if (!giftTier) {
-				return "You need Cyr's Tier 4 or higher to donate patron time.";
+				return 'You need Cyr Tier 4 or higher to gift perk time.';
 			}
 
 			const alreadyGifted =
@@ -85,7 +85,7 @@ export const perksCommand = defineCommand({
 			const targetUser = await globalClient.fetchRUser(options.donate_tier.user.user.id);
 			// A lower tier would only run out unused underneath their higher one.
 			if (targetUser.premiumEntitlements.some(premium => premium.tier > giftTier.tier.perkTier)) {
-				return 'You cannot donate Perks to a user with a higher tier.';
+				return "They've already got a fancier tier running, so this gift would go to waste!";
 			}
 
 			const label = `Cyr Tier ${giftTier.tier.number}`;
@@ -118,7 +118,7 @@ export const perksCommand = defineCommand({
 
 			await Promise.all([globalClient.fetchRUser(targetUser.id), globalClient.fetchRUser(user.id)]);
 
-			return `Donated ${formatDuration(giftTier.duration)} of ${label} patron to ${targetUser.mention}. It lasts until <t:${Math.floor(grant.expiresAt.getTime() / 1000)}:f>.`;
+			return `Donated ${formatDuration(giftTier.duration)} of ${label} perks to ${targetUser.mention}. It lasts until <t:${Math.floor(grant.expiresAt.getTime() / 1000)}:f>.`;
 		}
 
 		return 'Invalid command.';

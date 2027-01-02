@@ -21,7 +21,7 @@ export function legacyExtensionMessage(userID: string, legacyTier: number, used:
 		};
 	}
 	return {
-		content: `⌛ Your free **${tierName}** perks have expired. Have another week on the house! You have ${freeWeeks(left)} left.`,
+		content: `⌛ Your free **${tierName}** perks have expired. Fancy a week on the house? You've got ${freeWeeks(left)} left.`,
 		components: [
 			new ButtonBuilder()
 				.setCustomId(`${LEGACY_EXTENSION_BUTTON}${userID}_${used}`)
@@ -62,9 +62,14 @@ export async function claimLegacyExtension(user: MUser, expectedUsed: number): P
 	const id = BigInt(user.id);
 	const tier = legacyTier - 1;
 	const seconds = LEGACY_EXTENSION_DURATION / Time.Second;
+	const { user_group_id: groupID } = await roboChimpClient.user.findUniqueOrThrow({
+		where: { id },
+		select: { user_group_id: true }
+	});
+	const lockKey = `legacy_perk_extension:${groupID ?? id}`;
 	const result = await roboChimpClient.$transaction(async tx => {
-		// One claim at a time, so linked accounts can't race each other past the limit.
-		await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('legacy_perk_extension', 0))`;
+		// One claim at a time per person, so linked accounts can't race each other past the limit.
+		await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
 		const account = await tx.user.findUniqueOrThrow({ where: { id }, select: { user_group_id: true } });
 		const where = account.user_group_id ? { user_group_id: account.user_group_id } : { id };
 		const group = await tx.user.findMany({
@@ -88,7 +93,7 @@ export async function claimLegacyExtension(user: MUser, expectedUsed: number): P
 		return { expiresAt: row.expires_at, left: LEGACY_EXTENSION_LIMIT - used - 1, group: group.map(m => m.id) };
 	});
 
-	if (!result) return 'That button has already had its turn. A fresh one shows up when your perks run out.';
+	if (!result) return 'That button has already had its turn!';
 
 	const users = await loadRoboChimpGroup({
 		id,

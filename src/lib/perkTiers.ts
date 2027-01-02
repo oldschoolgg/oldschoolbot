@@ -3,6 +3,7 @@ import {
 	getPerkTierEx,
 	getPerkTierDisplay as getSharedPerkDisplay,
 	type PerkTierEntitlement,
+	RoboChimpBit,
 	Time,
 	toPremiumEntitlements
 } from '@oldschoolgg/toolkit';
@@ -35,11 +36,24 @@ export function getPerkTierCached(userId: string) {
 	return null;
 }
 
-export function getCourtesyTier(user: MUser): PerkTier {
+// Some roles are only set in RoboChimp, or on a linked account, so both places are checked.
+const staffBits: number[] = [
+	RoboChimpBit.Admin,
+	RoboChimpBit.Moderator,
+	RoboChimpBit.WikiContributor,
+	RoboChimpBit.Contributor
+];
+
+export function getCourtesyTier(user: MUser, roboChimpBits: number[] = []): PerkTier {
 	const tiers: number[] = [];
-	if (user.isContributor || user.isModOrAdmin || user.isWikiContrib) {
+	if (
+		user.isContributor ||
+		user.isModOrAdmin ||
+		user.isWikiContrib ||
+		staffBits.some(bit => roboChimpBits.includes(bit))
+	) {
 		tiers.push(PerkTier.Four);
-	} else if (user.isTrusted) {
+	} else if (user.isTrusted || roboChimpBits.includes(RoboChimpBit.Trusted)) {
 		tiers.push(PerkTier.Three);
 	}
 	if (
@@ -79,13 +93,13 @@ export function getMUserPerkDetails(
 	patreonBits?: number[]
 ): PerkTierEntitlement[] {
 	return getPerkTierDetails(userPerkInput(roboUser, patreonBits), {
-		courtesyTier: getCourtesyTier(user)
+		courtesyTier: getCourtesyTier(user, roboUser.bits)
 	});
 }
 
 export function getMUserPerkDisplay(user: MUser, roboUser: RobochimpUser, patreonBits?: number[]): string {
 	return getSharedPerkDisplay(userPerkInput(roboUser, patreonBits), {
-		courtesyTier: getCourtesyTier(user)
+		courtesyTier: getCourtesyTier(user, roboUser.bits)
 	});
 }
 
@@ -103,13 +117,14 @@ export async function getUsersPerkTier({
 		}
 		const redisCacheEntry = await Cache.getPerkTier(user.id);
 		if (redisCacheEntry) {
-			setHotCache(user.id, redisCacheEntry);
+			// Redis knows when this runs out and we don't, so only hold onto it briefly.
+			setHotCache(user.id, redisCacheEntry, Date.now() + Time.Minute);
 			return redisCacheEntry as PerkTier;
 		}
 	}
 
-	const options = { courtesyTier: getCourtesyTier(user) };
 	const roboChimpUser = await Cache.getRoboChimpUser(user.id);
+	const options = { courtesyTier: getCourtesyTier(user, roboChimpUser.bits) };
 	const input = userPerkInput(roboChimpUser);
 	const tier = getPerkTierEx(input, options);
 

@@ -137,7 +137,7 @@ export const chimpCommand = defineCommand({
 						{
 							type: 'String',
 							name: 'tier',
-							description: 'The perk tier number.',
+							description: 'Pick a Magna or Cyr tier.',
 							required: false,
 							autocomplete: async ({ value }: StringAutoComplete) => {
 								const normalizedValue = value?.toLowerCase() ?? '';
@@ -170,7 +170,7 @@ export const chimpCommand = defineCommand({
 						{
 							type: 'String',
 							name: 'tier',
-							description: 'The perk tier number.',
+							description: 'Pick a Magna or Cyr tier.',
 							required: true,
 							autocomplete: async ({ value }: StringAutoComplete) => {
 								const normalizedValue = value?.toLowerCase() ?? '';
@@ -321,7 +321,7 @@ export const chimpCommand = defineCommand({
 				github_id: num
 			});
 			await patreonTask.syncGithub();
-			return `Set ${options.setgithubid.user.user.username}'s github ID to ${githubSetUser.githubId}, and synced their patron tier to: ${githubSetUser.perkTier}.`;
+			return `Set ${options.setgithubid.user.user.username}'s github ID to ${githubSetUser.githubId}, and synced their perks to: ${(await globalClient.fetchRUser(githubSetUser.id)).perkTierDisplay}.`;
 		}
 		if (!user.isAdmin() && !user.isMod()) return 'Ook?';
 		if (options.patreon?.add_time) {
@@ -340,11 +340,11 @@ export const chimpCommand = defineCommand({
 
 			if (changeTier.remove) {
 				await patreonTask.removePerks(targetUser, `Admin command by ${user.id}`);
-				return `Removed patron perks from ${targetMention}.`;
+				return `Removed Patreon perks from ${targetMention}. Any premium time is still ticking.`;
 			}
 
 			if (!changeTier.tier) {
-				return `Pick a tier, or enter its perk tier number:\n${availableTiersString()}`;
+				return `Pick a tier:\n${availableTiersString()}`;
 			}
 
 			const tier = findTier(changeTier.tier);

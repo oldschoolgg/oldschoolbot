@@ -40,7 +40,7 @@ export const roboChimpBitData: Record<RoboChimpBit, RoboChimpBitDescription> = {
 	[RoboChimpBit.Trusted]: { description: 'Trusted' },
 	[RoboChimpBit.WikiContributor]: { description: 'Wiki Contributor' },
 	[RoboChimpBit.Contributor]: { description: 'Contributor' },
-	[RoboChimpBit.BothBotsMaxedFreeTierOnePerks]: { description: 'Maxed patron perks for both bots' },
+	[RoboChimpBit.BothBotsMaxedFreeTierOnePerks]: { description: 'Free Tier 1 perks (maxed in both bots)' },
 	[RoboChimpBit.HasPermanentTierOne]: { description: 'Has permanent Tier 1 perks' },
 	[RoboChimpBit.MagnaTier1]: { description: 'Magna Tier 1 patron' },
 	[RoboChimpBit.MagnaTier2]: { description: 'Magna Tier 2 patron' },
