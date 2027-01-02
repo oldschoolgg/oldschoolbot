@@ -1,14 +1,7 @@
-import { MockedRedis } from '@oldschoolgg/util';
+import { MockedRedis, RedisKeys } from '@oldschoolgg/util';
 import { Redis } from 'ioredis';
 
 import { globalConfig } from '@/constants.js';
-
-const RUSER_CACHE_TTL_SECONDS = 24 * 60 * 60;
-
-export function rUserTTL() {
-	const jitter = RUSER_CACHE_TTL_SECONDS * 0.1;
-	return Math.round(RUSER_CACHE_TTL_SECONDS - jitter + Math.random() * jitter * 2);
-}
 
 function makeRedis() {
 	if (globalConfig.isProduction) {
@@ -28,3 +21,15 @@ function makeRedis() {
 }
 
 export const redis: Redis = makeRedis();
+
+/** Makes both bots reload perks from the database on their next command. */
+export async function invalidatePerkCaches(userIDs: readonly bigint[]) {
+	if (userIDs.length === 0) return;
+	await redis.del(
+		...userIDs.flatMap(id => [
+			RedisKeys.RoboChimpUser(id),
+			RedisKeys.OSB.PerkTier(id.toString()),
+			RedisKeys.BSO.PerkTier(id.toString())
+		])
+	);
+}

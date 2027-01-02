@@ -32,6 +32,15 @@ export const ZRoboChimpUser = z.object({
 	premium_balance_is_cyr: z.boolean().nullable(),
 	premium_balance_expiry_date: ZNullableBigInt,
 	last_patreon_gift: ZNullableBigInt,
-	user_group_id: z.string().nullable()
+	user_group_id: z.string().nullable(),
+	legacy_extensions_used: z.number().int(),
+	premium_time: z.array(
+		z.object({
+			user_id: ZBigInt,
+			tier: z.number().int(),
+			is_cyr: z.boolean(),
+			expires_at: z.coerce.date()
+		})
+	)
 });
 export type IRoboChimpUser = z.infer<typeof ZRoboChimpUser>;

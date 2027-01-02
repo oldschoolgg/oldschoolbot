@@ -36,9 +36,9 @@ export enum PerkTier {
 	 */
 	Zero = 0,
 	/**
-	 * Boosters
+	 * Cyr Tier 0 Patron. Small, but still better than nothing.
 	 */
-	One = 1,
+	CyrTierZero = 1,
 	/**
 	 * Tier 1 Patron
 	 */

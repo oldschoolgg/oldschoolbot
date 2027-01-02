@@ -3,7 +3,8 @@ import {
 	getPerkTierEx,
 	getPerkTierDisplay as getSharedPerkDisplay,
 	type PerkTierEntitlement,
-	Time
+	Time,
+	toPremiumEntitlements
 } from '@oldschoolgg/toolkit';
 import { LRUCache } from 'lru-cache';
 
@@ -22,8 +23,8 @@ const perkTierHotCache = new LRUCache<string, PerkTierHotCacheEntry>({
 	updateAgeOnGet: false
 });
 
-export function setHotCache(userId: string, tier: number) {
-	perkTierHotCache.set(userId, { tier, expires: Date.now() + PerkTierHotTTL });
+export function setHotCache(userId: string, tier: number, expiresAt = Number.POSITIVE_INFINITY) {
+	perkTierHotCache.set(userId, { tier, expires: Math.min(Date.now() + PerkTierHotTTL, expiresAt) });
 }
 
 export function getPerkTierCached(userId: string) {
@@ -50,7 +51,11 @@ export function getCourtesyTier(user: MUser): PerkTier {
 	return Math.max(...tiers, PerkTier.Zero) as PerkTier;
 }
 
-export function getLegacyTier(user: MUser): PerkTier {
+/**
+ * Old free perks, left over in the bot bitfield by long-gone code. They no longer grant anything;
+ * they only decide which tier `legacyPerks.ts` offers free weeks of.
+ */
+export function getExpiredLegacyTier(user: MUser): PerkTier {
 	const bitfield = user.bitfield;
 	if (bitfield.includes(BitField.PatronTier6)) return PerkTier.Seven;
 	if (bitfield.includes(BitField.PatronTier5)) return PerkTier.Six;
@@ -64,9 +69,7 @@ export function getLegacyTier(user: MUser): PerkTier {
 function userPerkInput(roboUser: RobochimpUser, patreonBits: number[] = roboUser.bits) {
 	return {
 		patreonBits,
-		premiumTier: roboUser.premium_balance_tier,
-		premiumIsCyr: roboUser.premium_balance_is_cyr,
-		premiumExpiry: roboUser.premium_balance_expiry_date
+		premiumEntitlements: toPremiumEntitlements(roboUser.premium_time)
 	};
 }
 
@@ -76,15 +79,13 @@ export function getMUserPerkDetails(
 	patreonBits?: number[]
 ): PerkTierEntitlement[] {
 	return getPerkTierDetails(userPerkInput(roboUser, patreonBits), {
-		courtesyTier: getCourtesyTier(user),
-		legacyTier: getLegacyTier(user)
+		courtesyTier: getCourtesyTier(user)
 	});
 }
 
 export function getMUserPerkDisplay(user: MUser, roboUser: RobochimpUser, patreonBits?: number[]): string {
 	return getSharedPerkDisplay(userPerkInput(roboUser, patreonBits), {
-		courtesyTier: getCourtesyTier(user),
-		legacyTier: getLegacyTier(user)
+		courtesyTier: getCourtesyTier(user)
 	});
 }
 
@@ -107,22 +108,16 @@ export async function getUsersPerkTier({
 		}
 	}
 
-	const options = { courtesyTier: getCourtesyTier(user), legacyTier: getLegacyTier(user) };
-	const roboChimpCached = await Cache.getRoboChimpUser(user.id);
-	const sharedTier = roboChimpCached
-		? getPerkTierEx(
-				{
-					patreonBits: roboChimpCached.bits,
-					premiumTier: roboChimpCached.premium_balance_tier,
-					premiumIsCyr: roboChimpCached.premium_balance_is_cyr,
-					premiumExpiry: roboChimpCached.premium_balance_expiry_date
-				},
-				options
-			)
-		: getPerkTierEx({ patreonBits: [] }, options);
-	const tier = Math.max(sharedTier, roboChimpCached?.perk_tier ?? PerkTier.Zero);
+	const options = { courtesyTier: getCourtesyTier(user) };
+	const roboChimpUser = await Cache.getRoboChimpUser(user.id);
+	const input = userPerkInput(roboChimpUser);
+	const tier = getPerkTierEx(input, options);
 
-	setHotCache(user.id, tier);
-	await Cache.setPerkTier(user.id, tier);
-	return tier as PerkTier;
+	// Don't keep a tier cached past the moment any of its premium time runs out.
+	const expiresAt = Math.min(
+		...input.premiumEntitlements.map(premium => premium.expiry.getTime()).filter(expiry => expiry > Date.now())
+	);
+	setHotCache(user.id, tier, expiresAt);
+	await Cache.setPerkTier(user.id, tier, expiresAt);
+	return tier;
 }

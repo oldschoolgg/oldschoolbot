@@ -294,7 +294,7 @@ export async function handleTripFinish(
 	const perkTier = await user.fetchPerkTier();
 
 	const { last_tears_of_guthix_timestamp, last_daily_timestamp } =
-		perkTier > PerkTier.One
+		perkTier > PerkTier.CyrTierZero
 			? await user.fetchStats()
 			: { last_tears_of_guthix_timestamp: null, last_daily_timestamp: null };
 

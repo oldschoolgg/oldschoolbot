@@ -62,7 +62,9 @@ model User {
   testing_points         Float @default(0)
   testing_points_balance Float @default(0)
 
-  perk_tier                   Int      @default(0)
+  legacy_extensions_used      Int           @default(0) @db.SmallInt
+  premium_time                PremiumTime[]
+  perk_tier                   Int           @default(0)
   premium_balance_tier        Int?
   premium_balance_is_cyr      Boolean?
   premium_balance_expiry_date BigInt?
@@ -76,6 +78,18 @@ model User {
   secrets UserSecrets[]
 
   @@map("user")
+}
+
+/// Time-limited perks. One row per (user, Patreon tier number, isCyr); the same pair stacks time.
+model PremiumTime {
+  user_id    BigInt
+  tier       Int      @db.SmallInt
+  is_cyr     Boolean
+  expires_at DateTime @db.Timestamptz(3)
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([user_id, tier, is_cyr])
+  @@map("premium_time")
 }
 
 model PingableRole {

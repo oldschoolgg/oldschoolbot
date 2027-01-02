@@ -18,7 +18,7 @@ async function determineCoxLimit(user: MUser) {
 		return 1000;
 	}
 
-	if (perkTier === PerkTier.One) {
+	if (perkTier === PerkTier.CyrTierZero) {
 		return 100;
 	}
 

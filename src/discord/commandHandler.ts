@@ -6,6 +6,7 @@ import { convertAPIOptionsToCommandOptions } from '@/discord/index.js';
 import { preCommand } from '@/discord/preCommand.js';
 import { sendCommandResponse } from '@/discord/sendCommandResponse.js';
 import { BitField, busyImmuneCommands, SILENT_ERROR } from '@/lib/constants.js';
+import { offerLegacyExtension } from '@/lib/legacyPerks.js';
 import { RawSQL } from '@/lib/rawSql.js';
 
 export async function rawCommandHandlerInner({
@@ -147,4 +148,5 @@ export async function commandHandler(
 		return;
 	}
 	await sendCommandResponse(interaction, response);
+	await offerLegacyExtension(interaction).catch(err => Logging.logError(err as Error));
 }

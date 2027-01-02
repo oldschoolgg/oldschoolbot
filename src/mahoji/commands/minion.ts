@@ -92,19 +92,11 @@ export async function getUserInfo(user: MUser) {
 	);
 
 	const perkTierDisplay = user.getPerkTierDisplay(roboChimpUser);
-	const premiumTimeActive = Boolean(
-		roboChimpUser.premium_balance_tier &&
-			roboChimpUser.premium_balance_expiry_date &&
-			roboChimpUser.premium_balance_expiry_date > Date.now()
-	);
-
 	result.perkDebugInfo.push(`**Raw perk tier**: ${user.perkTier}`);
-	result.perkDebugInfo.push(`**Robo perk tier**: ${roboChimpUser.perk_tier}`);
 
-	if (roboChimpUser.premium_balance_tier || roboChimpUser.premium_balance_expiry_date) {
-		result.perkDebugInfo.push(`**Premium Balance Tier**: ${roboChimpUser.premium_balance_tier}`);
+	for (const premium of roboChimpUser.premium_time) {
 		result.perkDebugInfo.push(
-			`**Premium Balance Expiry**: ${premiumTimeActive ? '🟢' : '🔴'} ${roboChimpUser.premium_balance_expiry_date} (${formatDuration(Number(roboChimpUser.premium_balance_expiry_date))}))`
+			`**Premium Time**: ${premium.expires_at > new Date() ? '🟢' : '🔴'} ${premium.is_cyr ? 'Cyr ' : ''}Tier ${premium.tier}, <t:${Math.floor(premium.expires_at.getTime() / 1000)}:R>`
 		);
 	}
 

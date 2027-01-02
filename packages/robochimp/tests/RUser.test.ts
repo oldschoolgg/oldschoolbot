@@ -6,6 +6,10 @@ import { RUser } from '@/structures/RUser.js';
 import { Bits } from '@/util.js';
 import { mockUser } from './util.js';
 
+function premium(tier: number, expiresAt: number) {
+	return { user_id: 1n, tier, is_cyr: false, expires_at: new Date(expiresAt) };
+}
+
 describe('RUser', async () => {
 	test('isMod', async () => {
 		const user = mockUser();
@@ -56,14 +60,12 @@ describe('RUser', async () => {
 			{
 				id: 1n,
 				bits: [],
-				premium_balance_tier: PerkTier.Six,
-				premium_balance_expiry_date: now - 1n
+				premium_time: [premium(5, Number(now) - 1)]
 			},
 			{
 				id: 2n,
 				bits: [],
-				premium_balance_tier: PerkTier.Three,
-				premium_balance_expiry_date: now + 60_000n
+				premium_time: [premium(2, Number(now) + 60_000)]
 			}
 		]);
 
@@ -78,14 +80,12 @@ describe('RUser', async () => {
 			{
 				id: 1n,
 				bits: [],
-				premium_balance_tier: PerkTier.Six,
-				premium_balance_expiry_date: now + 30_000n
+				premium_time: [premium(5, Number(now) + 30_000)]
 			},
 			{
 				id: 2n,
 				bits: [],
-				premium_balance_tier: PerkTier.Three,
-				premium_balance_expiry_date: now + 60_000n
+				premium_time: [premium(2, Number(now) + 60_000)]
 			}
 		]);
 

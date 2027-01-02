@@ -32,7 +32,7 @@ async function determineKillLimit(user: MUser) {
 		return 100_000;
 	}
 
-	if (perkTier === PerkTier.One) {
+	if (perkTier === PerkTier.CyrTierZero) {
 		return 50_000;
 	}
 
